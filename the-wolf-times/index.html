@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>The Wolf Times — Original Daily Games &amp; Unbelievable News</title>
-  <meta name="description" content="The Wolf Times — One original creative daily game every day, paired with deadpan reporting on events that could never possibly happen.">
+  <title>The Wolf Times — 7 Original Daily Games &amp; Unbelievable News</title>
+  <meta name="description" content="The Wolf Times — A different original creative game for every day of the week, paired with deadpan reporting on events that could never possibly happen.">
   <link rel="stylesheet" href="/the-wolf-times/style.css">
 </head>
 <body>
@@ -14,7 +14,7 @@
       <div class="edition-left">
         <span class="meta-item">VOL. I &middot; NO. 1</span>
         <span class="meta-sep" aria-hidden="true">|</span>
-        <span class="meta-item">ONE ORIGINAL GAME A DAY</span>
+        <span class="meta-item">7 DAYS &middot; 7 ORIGINAL GAMES</span>
       </div>
       <div class="edition-center">
         <time id="currentDate" datetime="2026-11-29">SUNDAY, NOVEMBER 29, 2026</time>
@@ -50,7 +50,7 @@
       <div class="masthead-subbar">
         <span>NEW YORK &amp; THE MOON</span>
         <span class="diamond" aria-hidden="true">&diams;</span>
-        <span>ONE ORIGINAL PUZZLE EVERY DAY</span>
+        <span>A DIFFERENT ORIGINAL GAME EVERY DAY OF THE WEEK</span>
         <span class="diamond" aria-hidden="true">&diams;</span>
         <span>DIABOLICAL DISPATCHES</span>
       </div>
@@ -67,15 +67,15 @@
 
     <main class="broadsheet-main">
       <!-- =================================================================
-           THE WOLF TIMES GAMES — ONE ORIGINAL GAME A DAY PAVILION
+           THE WOLF TIMES GAMES — 7 DAYS, 7 DIFFERENT ORIGINAL GAMES
            ================================================================= -->
-      <section class="games-pavilion" id="daily-games" aria-label="The Wolf Times Original Daily Games">
+      <section class="games-pavilion" id="daily-games" aria-label="The Wolf Times 7-Day Original Games">
         <div class="games-header">
           <div class="games-header-left">
-            <p class="kicker-small">THE WOLF TIMES GAMES &middot; ORIGINAL DAILY EDITION</p>
+            <p class="kicker-small">THE WOLF TIMES GAMES &middot; 7 DAYS, 7 UNIQUE ORIGINALS</p>
             <h2 class="games-title" id="gamesSectionTitle">Today’s Daily Game</h2>
             <p class="games-subtitle" id="gamesSectionSubtitle">
-              One original newspaper-crafted game unlocks every midnight. Play today’s featured challenge or switch tabs to try all three Wolf Times originals.
+              Every day of the week features a completely different original Wolf Times game. Today’s official game opens automatically—click any day below to sample the full weekly lineup.
             </p>
           </div>
           <div class="games-header-right">
@@ -90,34 +90,16 @@
           </div>
         </div>
 
-        <!-- 7-Day Rotation Strip -->
-        <div class="rotation-strip" id="rotationStrip" aria-label="Weekly game schedule"></div>
-
-        <!-- Game Selector Tabs -->
-        <div class="games-tabs" role="tablist" aria-label="Select Wolf Times Original Game">
-          <button type="button" class="game-tab" role="tab" data-game="proofreader" id="tab-proofreader">
-            <span class="tab-name">PROOFREADER</span>
-            <span class="tab-desc">Catch 5 sneaky sabotages before the press rolls</span>
-            <span class="tab-badge" id="badge-proofreader"></span>
-          </button>
-          <button type="button" class="game-tab" role="tab" data-game="witness" id="tab-witness">
-            <span class="tab-name">THE WITNESS</span>
-            <span class="tab-desc">3 suspects tell the truth; expose the 1 liar</span>
-            <span class="tab-badge" id="badge-witness"></span>
-          </button>
-          <button type="button" class="game-tab" role="tab" data-game="chronicle" id="tab-chronicle">
-            <span class="tab-name">CHRONICLE</span>
-            <span class="tab-desc">Order 5 wild real events from earliest to latest</span>
-            <span class="tab-badge" id="badge-chronicle"></span>
-          </button>
-        </div>
+        <!-- Unified 7-Day Game Selector Strip (Each Day = A Different Original Game) -->
+        <div class="rotation-strip" id="rotationStrip" role="tablist" aria-label="7-Day Original Game Schedule"></div>
 
         <!-- Game Stage -->
         <div class="game-stage">
-          <!-- GAME 1: PROOFREADER (Copy-Desk Sabotage Hunt) -->
-          <div class="game-panel" id="panel-proofreader" role="tabpanel" aria-labelledby="tab-proofreader">
+          <!-- SUNDAY: PROOFREADER -->
+          <div class="game-panel" id="panel-proofreader" role="tabpanel" hidden>
             <div class="panel-meta">
               <div>
+                <p class="day-feature-kicker">SUNDAY ORIGINAL</p>
                 <h3 class="panel-title">PROOFREADER <span class="puzzle-edition-num" id="proofIssueNum"></span></h3>
                 <p class="panel-instructions">A rogue intern slipped <strong>5 sabotages</strong> (typos, homophone traps, or absurd imposter words) into tonight’s wire copy. Click each sabotaged word to fix it before running out of red-pencil strikes.</p>
               </div>
@@ -147,12 +129,13 @@
             </div>
           </div>
 
-          <!-- GAME 2: THE WITNESS (4-Suspect Newsroom Whodunit) -->
-          <div class="game-panel" id="panel-witness" role="tabpanel" aria-labelledby="tab-witness" hidden>
+          <!-- MONDAY: THE WITNESS -->
+          <div class="game-panel" id="panel-witness" role="tabpanel" hidden>
             <div class="panel-meta">
               <div>
+                <p class="day-feature-kicker">MONDAY ORIGINAL</p>
                 <h3 class="panel-title">THE WITNESS <span class="puzzle-edition-num" id="witnessIssueNum"></span></h3>
-                <p class="panel-instructions"><strong>The Rule:</strong> Exactly <strong>3 suspects tell the truth</strong> and <strong>only the 1 culprit is lying</strong>. Rule out innocents, then accuse the liar to print the front-page scoop.</p>
+                <p class="panel-instructions"><strong>The Rule:</strong> Exactly <strong>3 suspects tell the truth</strong> and <strong>only the 1 culprit is lying</strong>. Rule out innocents, then accuse the sole liar to print the scoop.</p>
               </div>
               <div class="mistakes-wrap" aria-live="polite">
                 <span class="mistakes-label">Accusations Left:</span>
@@ -180,10 +163,11 @@
             </div>
           </div>
 
-          <!-- GAME 3: CHRONICLE (Mind-Bending Real History Timeline) -->
-          <div class="game-panel" id="panel-chronicle" role="tabpanel" aria-labelledby="tab-chronicle" hidden>
+          <!-- TUESDAY: CHRONICLE -->
+          <div class="game-panel" id="panel-chronicle" role="tabpanel" hidden>
             <div class="panel-meta">
               <div>
+                <p class="day-feature-kicker">TUESDAY ORIGINAL</p>
                 <h3 class="panel-title">CHRONICLE <span class="puzzle-edition-num" id="chronicleIssueNum"></span></h3>
                 <p class="panel-instructions">Arrange these <strong>5 astonishing real historical events</strong> from <strong>Earliest (1)</strong> to <strong>Latest (5)</strong>. Click two cards to swap them (or use &uarr;/&darr;). You have <strong>3 Press Checks</strong>.</p>
               </div>
@@ -207,6 +191,145 @@
               <button type="button" class="editorial-btn editorial-btn-primary" id="chronicleSubmitBtn">Lock Timeline</button>
               <button type="button" class="editorial-btn" id="chronicleNextBtn">Try Another Era</button>
               <button type="button" class="editorial-btn editorial-btn-share" id="chronicleShareBtn" hidden>Copy Result Grid</button>
+            </div>
+          </div>
+
+          <!-- WEDNESDAY: BLACKOUT -->
+          <div class="game-panel" id="panel-blackout" role="tabpanel" hidden>
+            <div class="panel-meta">
+              <div>
+                <p class="day-feature-kicker">WEDNESDAY ORIGINAL</p>
+                <h3 class="panel-title">BLACKOUT <span class="puzzle-edition-num" id="blackoutIssueNum"></span></h3>
+                <p class="panel-instructions">Our censors blacked out <strong>4 key words</strong> in this leaked Wolf Times headline. Select a redacted bar, read its clue, and choose the right word from the 8-word dossier (4 true + 4 decoys).</p>
+              </div>
+              <div class="mistakes-wrap" aria-live="polite">
+                <span class="mistakes-label">Censor Strikes Left:</span>
+                <span class="mistake-pips" id="blackoutStrikes"></span>
+              </div>
+            </div>
+
+            <div class="pack-toast" id="blackoutToast" role="status" aria-live="polite"></div>
+
+            <div class="redact-dossier">
+              <div class="galley-header">
+                <span class="galley-stamp" id="blackoutStamp">CLASSIFIED DISPATCH</span>
+                <span class="galley-slug">4 REDACTIONS &middot; 4 DECOYS</span>
+              </div>
+              <p class="redact-headline" id="blackoutHeadline"></p>
+              <div class="redact-clues" id="blackoutClues"></div>
+            </div>
+
+            <div class="redact-bank-wrap">
+              <p class="kicker-small">DOSSIER WORD BANK</p>
+              <div class="redact-bank" id="blackoutBank"></div>
+            </div>
+
+            <div class="game-controls">
+              <button type="button" class="editorial-btn" id="blackoutClearBtn">Clear Unlocked</button>
+              <button type="button" class="editorial-btn editorial-btn-primary" id="blackoutSubmitBtn" disabled>Declassify Headline</button>
+              <button type="button" class="editorial-btn" id="blackoutNextBtn">Try Another Dossier</button>
+              <button type="button" class="editorial-btn editorial-btn-share" id="blackoutShareBtn" hidden>Copy Result Grid</button>
+            </div>
+          </div>
+
+          <!-- THURSDAY: PRESS BUDGET -->
+          <div class="game-panel" id="panel-budget" role="tabpanel" hidden>
+            <div class="panel-meta">
+              <div>
+                <p class="day-feature-kicker">THURSDAY ORIGINAL</p>
+                <h3 class="panel-title">PRESS BUDGET <span class="puzzle-edition-num" id="budgetIssueNum"></span></h3>
+                <p class="panel-instructions" id="budgetRuleText">Fill the front page to the exact column-inch budget while honoring the publisher’s rule.</p>
+              </div>
+              <div class="mistakes-wrap" aria-live="polite">
+                <span class="mistakes-label">Press Runs Left:</span>
+                <span class="mistake-pips" id="budgetRuns"></span>
+              </div>
+            </div>
+
+            <div class="pack-toast" id="budgetToast" role="status" aria-live="polite"></div>
+
+            <div class="budget-sheet">
+              <div class="galley-header">
+                <span class="galley-stamp" id="budgetStamp">FRONT-PAGE LAYOUT DESK</span>
+                <span class="galley-slug" id="budgetMeterText">0 / 100 COLUMN-INCHES</span>
+              </div>
+              <div class="ink-meter-track" aria-hidden="true">
+                <div class="ink-meter-fill" id="budgetMeterFill"></div>
+              </div>
+              <div class="budget-rules-bar" id="budgetStatusBar"></div>
+              <div class="budget-grid" id="budgetGrid"></div>
+            </div>
+
+            <div class="game-controls">
+              <button type="button" class="editorial-btn" id="budgetClearBtn">Clear Layout</button>
+              <button type="button" class="editorial-btn editorial-btn-primary" id="budgetSubmitBtn">Send to Press</button>
+              <button type="button" class="editorial-btn" id="budgetNextBtn">Try Another Issue</button>
+              <button type="button" class="editorial-btn editorial-btn-share" id="budgetShareBtn" hidden>Copy Result Grid</button>
+            </div>
+          </div>
+
+          <!-- FRIDAY: REAL OR WOLF -->
+          <div class="game-panel" id="panel-realwolf" role="tabpanel" hidden>
+            <div class="panel-meta">
+              <div>
+                <p class="day-feature-kicker">FRIDAY ORIGINAL</p>
+                <h3 class="panel-title">REAL OR WOLF <span class="puzzle-edition-num" id="realwolfIssueNum"></span></h3>
+                <p class="panel-instructions">Five outrageous headlines just crossed the wire. Stamp each one <strong>REAL FACT</strong> (verified history) or <strong>WOLF FICTION</strong> (invented by our staff). Score at least <strong>4/5</strong> to pass Fact-Check.</p>
+              </div>
+              <div class="mistakes-wrap" aria-live="polite">
+                <span class="mistakes-label">Score: <strong id="realwolfScore">0 / 5</strong></span>
+              </div>
+            </div>
+
+            <div class="pack-toast" id="realwolfToast" role="status" aria-live="polite"></div>
+
+            <div class="realwolf-desk">
+              <div class="galley-header">
+                <span class="galley-stamp" id="realwolfStamp">FACT-CHECK DESK</span>
+                <span class="galley-slug" id="realwolfProgress">HEADLINE 1 OF 5</span>
+              </div>
+              <div class="realwolf-list" id="realwolfList"></div>
+            </div>
+
+            <div class="game-controls">
+              <button type="button" class="editorial-btn" id="realwolfNextBtn">Try Another Wire</button>
+              <button type="button" class="editorial-btn editorial-btn-share" id="realwolfShareBtn" hidden>Copy Result Grid</button>
+            </div>
+          </div>
+
+          <!-- SATURDAY: HEADLINE CHAIN -->
+          <div class="game-panel" id="panel-chain" role="tabpanel" hidden>
+            <div class="panel-meta">
+              <div>
+                <p class="day-feature-kicker">SATURDAY ORIGINAL</p>
+                <h3 class="panel-title">HEADLINE CHAIN <span class="puzzle-edition-num" id="chainIssueNum"></span></h3>
+                <p class="panel-instructions">Build a <strong>6-word compound-phrase bridge</strong> from the Start word to the End word so every neighboring pair forms a real phrase or compound word. Pick 4 links from the 6-word tray (2 are decoys).</p>
+              </div>
+              <div class="mistakes-wrap" aria-live="polite">
+                <span class="mistakes-label">Wire Checks Left:</span>
+                <span class="mistake-pips" id="chainChecks"></span>
+              </div>
+            </div>
+
+            <div class="pack-toast" id="chainToast" role="status" aria-live="polite"></div>
+
+            <div class="chain-desk">
+              <div class="galley-header">
+                <span class="galley-stamp" id="chainStamp">TELEGRAPH BRIDGE</span>
+                <span class="galley-slug">EVERY ADJACENT PAIR FORMS A PHRASE</span>
+              </div>
+              <div class="chain-track" id="chainTrack"></div>
+              <div class="chain-bank-wrap">
+                <p class="kicker-small">WIRE WORD TRAY (4 BRIDGE LINKS &middot; 2 DECOYS)</p>
+                <div class="chain-bank" id="chainBank"></div>
+              </div>
+            </div>
+
+            <div class="game-controls">
+              <button type="button" class="editorial-btn" id="chainClearBtn">Clear Unlocked</button>
+              <button type="button" class="editorial-btn editorial-btn-primary" id="chainSubmitBtn" disabled>Test the Wire</button>
+              <button type="button" class="editorial-btn" id="chainNextBtn">Try Another Bridge</button>
+              <button type="button" class="editorial-btn editorial-btn-share" id="chainShareBtn" hidden>Copy Result Grid</button>
             </div>
           </div>
         </div>
@@ -370,7 +493,7 @@
               </div>
               <div class="almanac-row">
                 <dt>Originals Solved</dt>
-                <dd id="ledgerSolvedCount">0 / 3</dd>
+                <dd id="ledgerSolvedCount">0 / 7</dd>
               </div>
               <div class="almanac-row">
                 <dt>Current Streak</dt>
@@ -439,7 +562,7 @@
             <p class="kicker-small">THE DAILY DISPATCH &amp; PUZZLE ALERT</p>
             <h2 class="subscribe-heading">Receive The Wolf Times Every Morning</h2>
             <p class="subscribe-desc">
-              One fresh original daily game at midnight and a front page full of stories that have zero business being true.
+              A brand-new original game every day of the week and a front page full of stories that have zero business being true.
             </p>
           </div>
           <form class="subscribe-form" id="subscribeForm" novalidate>
@@ -464,7 +587,7 @@
       <div class="colophon-rule" aria-hidden="true"></div>
       <p class="colophon-brand">The Wolf Times</p>
       <p class="colophon-meta">
-        Original Daily Games &amp; Satirical Broadsheet &middot; Typeset Strictly in Times New Roman &middot; &copy; 2026 The Wolf Times.
+        7 Original Daily Games &amp; Satirical Broadsheet &middot; Typeset Strictly in Times New Roman &middot; &copy; 2026 The Wolf Times.
       </p>
       <div class="colophon-links">
         <a href="#top">Back to Top</a>

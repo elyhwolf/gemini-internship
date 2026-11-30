@@ -113,26 +113,22 @@
   };
 
   /* =========================================================================
-     ORIGINAL DAILY GAMES SCHEDULE (1 ORIGINAL GAME A DAY)
+     7-DAY UNIQUE WEEKLY SCHEDULE — 7 COMPLETELY DIFFERENT ORIGINAL GAMES
      ========================================================================= */
   const WEEKLY_SCHEDULE = [
-    { dow: 0, label: 'SUN', game: 'proofreader', name: 'PROOFREADER' },
-    { dow: 1, label: 'MON', game: 'witness', name: 'THE WITNESS' },
-    { dow: 2, label: 'TUE', game: 'chronicle', name: 'CHRONICLE' },
-    { dow: 3, label: 'WED', game: 'proofreader', name: 'PROOFREADER' },
-    { dow: 4, label: 'THU', game: 'witness', name: 'THE WITNESS' },
-    { dow: 5, label: 'FRI', game: 'chronicle', name: 'CHRONICLE' },
-    { dow: 6, label: 'SAT', game: 'proofreader', name: 'PROOFREADER' }
+    { dow: 0, label: 'SUN', game: 'proofreader', name: 'PROOFREADER', subtitle: 'Copy-Desk Hunt' },
+    { dow: 1, label: 'MON', game: 'witness', name: 'THE WITNESS', subtitle: '4-Suspect Whodunit' },
+    { dow: 2, label: 'TUE', game: 'chronicle', name: 'CHRONICLE', subtitle: 'History Timeline' },
+    { dow: 3, label: 'WED', game: 'blackout', name: 'BLACKOUT', subtitle: 'Declassify Headline' },
+    { dow: 4, label: 'THU', game: 'budget', name: 'PRESS BUDGET', subtitle: 'Column-Inch Math' },
+    { dow: 5, label: 'FRI', game: 'realwolf', name: 'REAL OR WOLF', subtitle: 'Fact vs. Fiction' },
+    { dow: 6, label: 'SAT', game: 'chain', name: 'HEADLINE CHAIN', subtitle: 'Phrase Bridge' }
   ];
 
-  const GAME_META = {
-    proofreader: { name: 'PROOFREADER', subtitle: 'Copy-Desk Sabotage Hunt' },
-    witness: { name: 'THE WITNESS', subtitle: 'Newsroom Whodunit' },
-    chronicle: { name: 'CHRONICLE', subtitle: 'Real History Timeline' }
-  };
+  const ALL_GAME_IDS = WEEKLY_SCHEDULE.map((item) => item.game);
 
   /* =========================================================================
-     GAME 1 BANK: PROOFREADER (Copy-Desk Sabotage Hunt)
+     SUN: PROOFREADER PUZZLES
      ========================================================================= */
   const PROOF_PUZZLES = [
     {
@@ -186,8 +182,7 @@
   ];
 
   /* =========================================================================
-     GAME 2 BANK: THE WITNESS (4-Suspect Whodunit — Mathematically Unique!)
-     Rule: Exactly 3 suspects tell the truth; ONLY the 1 culprit is lying.
+     MON: THE WITNESS CASES (Unique Mathematically Verified Solutions)
      ========================================================================= */
   const WITNESS_CASES = [
     {
@@ -197,30 +192,10 @@
       culprit: 'margo',
       explanation: 'Margo is the sole liar: she claims the culprit works the Early Shift, even though Margo herself works the Night Shift. Meanwhile Clara (culprit wears glasses), Otto (Clara is truthful), and Felix (even badge #4; culprit Margo has odd badge #3) all tell the truth!',
       suspects: [
-        {
-          id: 'clara',
-          name: 'Clara',
-          traits: ['Badge #1', 'Glasses', 'Early Shift'],
-          statement: '“I didn’t do it, and the culprit wears glasses.”'
-        },
-        {
-          id: 'otto',
-          name: 'Otto',
-          traits: ['Badge #2', 'No Glasses', 'Night Shift'],
-          statement: '“Clara is telling the truth.”'
-        },
-        {
-          id: 'margo',
-          name: 'Margo',
-          traits: ['Badge #3', 'Glasses', 'Night Shift'],
-          statement: '“The culprit works the Early Shift.”'
-        },
-        {
-          id: 'felix',
-          name: 'Felix',
-          traits: ['Badge #4', 'Glasses', 'Night Shift'],
-          statement: '“My badge number is even, and the culprit has an odd badge number.”'
-        }
+        { id: 'clara', name: 'Clara', traits: ['Badge #1', 'Glasses', 'Early Shift'], statement: '“I didn’t do it, and the culprit wears glasses.”' },
+        { id: 'otto', name: 'Otto', traits: ['Badge #2', 'No Glasses', 'Night Shift'], statement: '“Clara is telling the truth.”' },
+        { id: 'margo', name: 'Margo', traits: ['Badge #3', 'Glasses', 'Night Shift'], statement: '“The culprit works the Early Shift.”' },
+        { id: 'felix', name: 'Felix', traits: ['Badge #4', 'Glasses', 'Night Shift'], statement: '“My badge number is even, and the culprit has an odd badge number.”' }
       ]
     },
     {
@@ -230,30 +205,10 @@
       culprit: 'toby',
       explanation: 'Toby is the sole liar: he accuses Nadine of lying, but Nadine is telling the truth (Toby is a Reporter). Victor (Floor 4) and Priya (Red Tie) are also completely truthful about Toby!',
       suspects: [
-        {
-          id: 'victor',
-          name: 'Victor',
-          traits: ['Floor 2', 'Red Tie', 'Intern'],
-          statement: '“The culprit works on Floor 4.”'
-        },
-        {
-          id: 'nadine',
-          name: 'Nadine',
-          traits: ['Floor 4', 'Blue Scarf', 'Editor'],
-          statement: '“The culprit is a Reporter.”'
-        },
-        {
-          id: 'toby',
-          name: 'Toby',
-          traits: ['Floor 4', 'Red Tie', 'Reporter'],
-          statement: '“Nadine is lying.”'
-        },
-        {
-          id: 'priya',
-          name: 'Priya',
-          traits: ['Floor 4', 'Blue Scarf', 'Reporter'],
-          statement: '“The culprit wears a Red Tie.”'
-        }
+        { id: 'victor', name: 'Victor', traits: ['Floor 2', 'Red Tie', 'Intern'], statement: '“The culprit works on Floor 4.”' },
+        { id: 'nadine', name: 'Nadine', traits: ['Floor 4', 'Blue Scarf', 'Editor'], statement: '“The culprit is a Reporter.”' },
+        { id: 'toby', name: 'Toby', traits: ['Floor 4', 'Red Tie', 'Reporter'], statement: '“Nadine is lying.”' },
+        { id: 'priya', name: 'Priya', traits: ['Floor 4', 'Blue Scarf', 'Reporter'], statement: '“The culprit wears a Red Tie.”' }
       ]
     },
     {
@@ -263,30 +218,10 @@
       culprit: 'sonia',
       explanation: 'Sonia is the sole liar: she claims Vera is lying, yet Vera is telling the truth—Gus is right that Sonia operates on Track C, Sonia carries a Whistle, and Lenny is right that Sonia wears a Cap!',
       suspects: [
-        {
-          id: 'gus',
-          name: 'Gus',
-          traits: ['Track A', 'Cap', 'Whiskers'],
-          statement: '“The culprit operates on Track C.”'
-        },
-        {
-          id: 'vera',
-          name: 'Vera',
-          traits: ['Track C', 'Trench Coat', 'Whistle'],
-          statement: '“Gus is telling the truth, and the culprit carries a Whistle.”'
-        },
-        {
-          id: 'lenny',
-          name: 'Lenny',
-          traits: ['Track C', 'Trench Coat', 'Clipboard'],
-          statement: '“The culprit wears a Cap.”'
-        },
-        {
-          id: 'sonia',
-          name: 'Sonia',
-          traits: ['Track C', 'Cap', 'Whistle'],
-          statement: '“Vera is lying.”'
-        }
+        { id: 'gus', name: 'Gus', traits: ['Track A', 'Cap', 'Whiskers'], statement: '“The culprit operates on Track C.”' },
+        { id: 'vera', name: 'Vera', traits: ['Track C', 'Trench Coat', 'Whistle'], statement: '“Gus is telling the truth, and the culprit carries a Whistle.”' },
+        { id: 'lenny', name: 'Lenny', traits: ['Track C', 'Trench Coat', 'Clipboard'], statement: '“The culprit wears a Cap.”' },
+        { id: 'sonia', name: 'Sonia', traits: ['Track C', 'Cap', 'Whistle'], statement: '“Vera is lying.”' }
       ]
     },
     {
@@ -296,36 +231,16 @@
       culprit: 'celeste',
       explanation: 'Celeste is the sole liar: she claims the culprit is Right-Handed, even though Celeste is Left-Handed! Beatrice (Stage), Desmond (Bowtie), and Arthur (Beatrice is truthful and culprit is Left-Handed) all tell the truth!',
       suspects: [
-        {
-          id: 'arthur',
-          name: 'Arthur',
-          traits: ['Kitchen', 'Bowtie', 'Left-Handed'],
-          statement: '“Beatrice is telling the truth, and the culprit is Left-Handed.”'
-        },
-        {
-          id: 'beatrice',
-          name: 'Beatrice',
-          traits: ['Stage', 'Blazer', 'Right-Handed'],
-          statement: '“The culprit was spotted near the Stage.”'
-        },
-        {
-          id: 'celeste',
-          name: 'Celeste',
-          traits: ['Stage', 'Bowtie', 'Left-Handed'],
-          statement: '“The culprit is Right-Handed.”'
-        },
-        {
-          id: 'desmond',
-          name: 'Desmond',
-          traits: ['Stage', 'Blazer', 'Left-Handed'],
-          statement: '“The culprit wears a Bowtie.”'
-        }
+        { id: 'arthur', name: 'Arthur', traits: ['Kitchen', 'Bowtie', 'Left-Handed'], statement: '“Beatrice is telling the truth, and the culprit is Left-Handed.”' },
+        { id: 'beatrice', name: 'Beatrice', traits: ['Stage', 'Blazer', 'Right-Handed'], statement: '“The culprit was spotted near the Stage.”' },
+        { id: 'celeste', name: 'Celeste', traits: ['Stage', 'Bowtie', 'Left-Handed'], statement: '“The culprit is Right-Handed.”' },
+        { id: 'desmond', name: 'Desmond', traits: ['Stage', 'Blazer', 'Left-Handed'], statement: '“The culprit wears a Bowtie.”' }
       ]
     }
   ];
 
   /* =========================================================================
-     GAME 3 BANK: CHRONICLE (Mind-Bending Real Historical Timelines)
+     TUE: CHRONICLE PUZZLES
      ========================================================================= */
   const CHRONICLE_PUZZLES = [
     {
@@ -371,9 +286,261 @@
   ];
 
   /* =========================================================================
+     WED: BLACKOUT PUZZLES (Classified Headline Declassifier)
+     ========================================================================= */
+  const BLACKOUT_PUZZLES = [
+    {
+      id: 1,
+      template: [
+        'NASA Confirms the ',
+        { slot: 0, answer: 'MOON', clue: 'Earth’s nightly silver neighbor' },
+        ' Has Formed an HOA, Fines Earth $4.2 Trillion for Unapproved ',
+        { slot: 1, answer: 'TIDES', clue: 'Oceans rising and falling on schedule' },
+        ' and Threatens to ',
+        { slot: 2, answer: 'TOW', clue: 'What happens to a badly parked sedan' },
+        ' the Pacific Ocean by ',
+        { slot: 3, answer: 'TUESDAY', clue: 'The weekday right after Monday' },
+        '.'
+      ],
+      decoys: ['MARS', 'CLOUDS', 'PAINT', 'FRIDAY']
+    },
+    {
+      id: 2,
+      template: [
+        'New York ',
+        { slot: 0, answer: 'PIGEONS', clue: 'Feathered Fifth Avenue regulars' },
+        ' Unionize, Demand ',
+        { slot: 1, answer: 'BREADCRUMBS', clue: 'Tiny leftover bakery morsels' },
+        ' Be Replaced With ',
+        { slot: 2, answer: 'ARTISANAL', clue: 'Handcrafted and wildly overpriced' },
+        ' ',
+        { slot: 3, answer: 'SOURDOUGH', clue: 'Tangy, fermented crusty loaf' },
+        '.'
+      ],
+      decoys: ['SQUIRRELS', 'BAGELS', 'MICROWAVED', 'BRIOCHE']
+    },
+    {
+      id: 3,
+      template: [
+        'FCC Approves Rule Requiring Wi-Fi ',
+        { slot: 0, answer: 'ROUTERS', clue: 'Blinking black internet boxes' },
+        ' to Speak Only in ',
+        { slot: 1, answer: 'MEDIEVAL', clue: 'Era of knights and castles' },
+        ' ',
+        { slot: 2, answer: 'RIDDLES', clue: 'Cryptic brain-teasing questions' },
+        ' Before Restoring ',
+        { slot: 3, answer: 'SIGNAL', clue: 'The bars in the top corner of your phone' },
+        '.'
+      ],
+      decoys: ['TOASTERS', 'VICTORIAN', 'SONNETS', 'VOLTAGE']
+    },
+    {
+      id: 4,
+      template: [
+        'Federal Reserve Grants ',
+        { slot: 0, answer: 'GOLDEN', clue: 'Sunny shade of a beloved retriever' },
+        ' Retrievers Power to Set ',
+        { slot: 1, answer: 'INTEREST', clue: 'Percentage rate watched by Wall Street' },
+        ' Rates Based Solely on ',
+        { slot: 2, answer: 'TENNIS', clue: 'Sport played with fuzzy yellow balls' },
+        ' Ball ',
+        { slot: 3, answer: 'VIBES', clue: 'Unscientific gut-feeling energy' },
+        '.'
+      ],
+      decoys: ['SILVER', 'PARKING', 'BOWLING', 'CHARTS']
+    }
+  ];
+
+  /* =========================================================================
+     THU: PRESS BUDGET PUZZLES (Column-Inch Exact Math + Constraint)
+     ========================================================================= */
+  const BUDGET_PUZZLES = [
+    {
+      id: 1,
+      target: 100,
+      exactCount: 4,
+      requiredCat: null,
+      ruleLabel: 'Select EXACTLY 4 stories totaling EXACTLY 100 column-inches.',
+      solutionIds: ['a', 'b', 'c', 'd'],
+      stories: [
+        { id: 'a', cat: 'WORLD', size: 34, title: 'Moon HOA Threatens to Tow Pacific Ocean' },
+        { id: 'e', cat: 'WORLD', size: 31, title: 'Lost Socks Declare Independence Behind Dryer' },
+        { id: 'b', cat: 'METRO', size: 28, title: 'NYC Pigeons Demand Artisanal Sourdough' },
+        { id: 'h', cat: 'ECONOMY', size: 25, title: 'Golden Retrievers Take Over Federal Reserve' },
+        { id: 'c', cat: 'TECH', size: 22, title: 'Microwaves Admit Heating Only the Bowl' },
+        { id: 'f', cat: 'TECH', size: 19, title: 'Routers Switch Exclusively to Medieval Riddles' },
+        { id: 'd', cat: 'OPINION', size: 16, title: 'Why Wednesday Should Become a Weekend' },
+        { id: 'g', cat: 'ECONOMY', size: 14, title: 'Gravity+ Launches $19.99 Grounded Tier' }
+      ]
+    },
+    {
+      id: 2,
+      target: 90,
+      exactCount: 4,
+      requiredCat: 'TECH',
+      ruleLabel: 'Select EXACTLY 4 stories totaling EXACTLY 90 column-inches, including at least 1 TECH story.',
+      solutionIds: ['a', 'b', 'c', 'd'],
+      stories: [
+        { id: 'e', cat: 'WORLD', size: 33, title: 'Mars Files Noise Complaint Against Rovers' },
+        { id: 'a', cat: 'TECH', size: 29, title: 'Toasters Form Union Over Setting #3' },
+        { id: 'h', cat: 'TECH', size: 27, title: 'Smart Fridge Judges Late-Night Cheese Run' },
+        { id: 'b', cat: 'WORLD', size: 24, title: 'Antarctic Penguins Open Iceberg Toll Booth' },
+        { id: 'c', cat: 'METRO', size: 21, title: 'Subway Rats Introduce Express Turnstile Lane' },
+        { id: 'f', cat: 'ECONOMY', size: 18, title: 'Coin Flip Replaces Quarterly Earnings Calls' },
+        { id: 'd', cat: 'OPINION', size: 16, title: 'Open Letter to My Missing Tupperware Lid' },
+        { id: 'g', cat: 'METRO', size: 15, title: 'Traffic Light Refuses to Turn Green Out of Spite' }
+      ]
+    },
+    {
+      id: 3,
+      target: 120,
+      exactCount: 4,
+      requiredCat: 'WORLD',
+      ruleLabel: 'Select EXACTLY 4 stories totaling EXACTLY 120 column-inches, including at least 1 WORLD story.',
+      solutionIds: ['a', 'b', 'c', 'd'],
+      stories: [
+        { id: 'a', cat: 'WORLD', size: 42, title: 'Atlantic & Pacific Negotiate Ocean Border Fence' },
+        { id: 'e', cat: 'METRO', size: 37, title: 'Downtown Pothole Gains Historic Landmark Status' },
+        { id: 'b', cat: 'TECH', size: 33, title: 'Office Printers Confirm They Can Smell Fear' },
+        { id: 'f', cat: 'TECH', size: 28, title: 'Autocorrect Declares Sovereignty Over “Duck”' },
+        { id: 'c', cat: 'ECONOMY', size: 26, title: 'Coffee Prices Tied to Monday Morale Index' },
+        { id: 'g', cat: 'ECONOMY', size: 21, title: 'Wobbly-Wheel Shopping Cart Runs for Mayor' },
+        { id: 'd', cat: 'OPINION', size: 19, title: 'The Case for Banning 8 A.M. Calendar Invites' },
+        { id: 'h', cat: 'OPINION', size: 14, title: 'Why Blankets Never Face the Long Way' }
+      ]
+    }
+  ];
+
+  /* =========================================================================
+     FRI: REAL OR WOLF PUZZLES (Bizarre True Facts vs. Absurd Wolf Fiction)
+     ========================================================================= */
+  const REALWOLF_PUZZLES = [
+    {
+      id: 1,
+      items: [
+        {
+          headline: 'Australia Once Deployed Soldiers With Machine Guns Against Emus—and Officially Lost.',
+          isReal: true,
+          fact: 'REAL FACT — In the 1932 Great Emu War, fast-moving flocks outmaneuvered Royal Australian Artillery units.'
+        },
+        {
+          headline: 'Switzerland Banned Whistling on Tuesdays After Cows Reportedly Missed Afternoon Naps.',
+          isReal: false,
+          fact: 'WOLF FICTION — Purely fabricated by our Geneva bureau. Swiss cows remain unbothered by Tuesday tunes.'
+        },
+        {
+          headline: 'A Cat Named Stubbs Served 20 Years as the Honorary Mayor of Talkeetna, Alaska.',
+          isReal: true,
+          fact: 'REAL FACT — Locals elected Stubbs in a 1997 write-in campaign, and he held office until 2017.'
+        },
+        {
+          headline: 'NASA Lost a $125 Million Mars Orbiter Because One Team Used Metric and Another Used Inches.',
+          isReal: true,
+          fact: 'REAL FACT — The 1999 Mars Climate Orbiter burned up after a pound-force vs. newton conversion error.'
+        },
+        {
+          headline: 'The Eiffel Tower Was Briefly Listed on eBay in 2003 Before Paris Officials Noticed.',
+          isReal: false,
+          fact: 'WOLF FICTION — Con man Victor Lustig famously “sold” it for scrap in 1925, but it never hit eBay.'
+        }
+      ]
+    },
+    {
+      id: 2,
+      items: [
+        {
+          headline: 'Cleopatra Lived Closer in Time to the First Moon Landing Than to the Great Pyramid’s Construction.',
+          isReal: true,
+          fact: 'REAL FACT — The Great Pyramid rose around 2560 BCE, Cleopatra lived ~30 BCE, and Apollo 11 landed in 1969.'
+        },
+        {
+          headline: 'The U.S. Postal Service Briefly Tested Carrier Pelicans Along the Florida Coast in 1954.',
+          isReal: false,
+          fact: 'WOLF FICTION — Completely invented. The USPS did test missile mail in 1959, though—never pelicans!'
+        },
+        {
+          headline: 'Oxford University Began Teaching Hundreds of Years Before the Aztec Empire Was Founded.',
+          isReal: true,
+          fact: 'REAL FACT — Teaching at Oxford began around 1096; the Aztec Empire was established in 1428.'
+        },
+        {
+          headline: 'A Submarine Crew in 1968 Accidentally Ordered 4,000 Pizzas Over Emergency Naval Radio.',
+          isReal: false,
+          fact: 'WOLF FICTION — Deliciously fake, cooked up straight in The Wolf Times newsroom.'
+        },
+        {
+          headline: 'In 1908, New York Held an Automobile Race to Paris That Went West Across America and Siberia.',
+          isReal: true,
+          fact: 'REAL FACT — The 1908 Great Race covered 22,000 grueling miles over 169 days.'
+        }
+      ]
+    },
+    {
+      id: 3,
+      items: [
+        {
+          headline: 'London’s Big Ben Runs 14 Seconds Fast Every Leap Year to Keep Tourists Walking Briskly.',
+          isReal: false,
+          fact: 'WOLF FICTION — Engineers actually fine-tune Big Ben’s timing by stacking old British pennies on its pendulum.'
+        },
+        {
+          headline: 'Before Alarm Clocks Were Common, British Towns Paid “Knocker-Uppers” to Tap Windows With Sticks.',
+          isReal: true,
+          fact: 'REAL FACT — Professional knocker-uppers woke industrial workers across Britain well into the 1920s.'
+        },
+        {
+          headline: 'The Shortest Recorded War in History Lasted Just 38 Minutes.',
+          isReal: true,
+          fact: 'REAL FACT — The Anglo-Zanzibar War of August 27, 1896 ended in 38 to 45 minutes.'
+        },
+        {
+          headline: 'In 1974, Iceland Temporarily Outlawed the Letter “W” to Save Typewriter Ink.',
+          isReal: false,
+          fact: 'WOLF FICTION — Icelandic simply doesn’t use W in native words, no ink-saving ban required.'
+        },
+        {
+          headline: 'Nintendo Was Founded in 1889 as a Handmade Playing-Card Workshop in Kyoto.',
+          isReal: true,
+          fact: 'REAL FACT — Fusajiro Yamauchi launched Nintendo Koppai in 1889 to craft Hanafuda cards.'
+        }
+      ]
+    }
+  ];
+
+  /* =========================================================================
+     SAT: HEADLINE CHAIN PUZZLES (6-Word Compound Phrase Bridge)
+     ========================================================================= */
+  const CHAIN_PUZZLES = [
+    {
+      id: 1,
+      start: 'PAPER',
+      end: 'SMITH',
+      answers: ['TIGER', 'LILY', 'PAD', 'LOCK'],
+      decoys: ['CLIP', 'INK'],
+      phrases: 'Paper Tiger → Tiger Lily → Lily Pad → Padlock → Locksmith'
+    },
+    {
+      id: 2,
+      start: 'NEWS',
+      end: 'HOUSE',
+      answers: ['STAND', 'STILL', 'LIFE', 'BOAT'],
+      decoys: ['DESK', 'ROOM'],
+      phrases: 'Newsstand → Standstill → Still Life → Lifeboat → Boathouse'
+    },
+    {
+      id: 3,
+      start: 'MOON',
+      end: 'KEEPER',
+      answers: ['LIGHT', 'HOUSE', 'WORK', 'SHOP'],
+      decoys: ['BEAM', 'STAR'],
+      phrases: 'Moonlight → Lighthouse → Housework → Workshop → Shopkeeper'
+    }
+  ];
+
+  /* =========================================================================
      DATE & STORAGE UTILITIES
      ========================================================================= */
-  const STORAGE_KEY = 'wolfTimesOriginalsState_v2';
+  const STORAGE_KEY = 'wolfTimesSevenDayState_v3';
 
   function getTodayKey() {
     const now = new Date();
@@ -383,13 +550,18 @@
     return `${y}-${m}-${d}`;
   }
 
-  function getDayIndex() {
+  function getWeekNumber() {
     const now = new Date();
-    return Math.abs(Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000));
+    const utcDay = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);
+    return Math.abs(Math.floor(utcDay / 7));
   }
 
   function getTodayGameId() {
     return WEEKLY_SCHEDULE[new Date().getDay()].game;
+  }
+
+  function getScheduleByGame(gameId) {
+    return WEEKLY_SCHEDULE.find((item) => item.game === gameId) || WEEKLY_SCHEDULE[0];
   }
 
   function loadStore() {
@@ -411,6 +583,7 @@
   }
 
   let dailyStore = loadStore();
+  let selectedGameId = getTodayGameId();
 
   function markGameSolved(gameId) {
     const today = getTodayKey();
@@ -429,7 +602,7 @@
     }
 
     saveStore(dailyStore);
-    refreshDailyBadgesAndLedger();
+    refreshHeaderAndStrip();
   }
 
   function isGameSolvedToday(gameId) {
@@ -458,7 +631,7 @@
   }
 
   /* =========================================================================
-     HEADER, COUNTDOWN, ROTATION STRIP & GAME TABS
+     HEADER, COUNTDOWN & UNIFIED 7-DAY GAME SELECTOR
      ========================================================================= */
   function formatCurrentDate() {
     const dateEl = document.getElementById('currentDate');
@@ -492,81 +665,78 @@
     setInterval(tick, 1000);
   }
 
-  function renderRotationStrip() {
-    const strip = document.getElementById('rotationStrip');
-    if (!strip) return;
+  function refreshHeaderAndStrip() {
     const todayDow = new Date().getDay();
-    strip.innerHTML = '';
-
-    WEEKLY_SCHEDULE.forEach((item) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'rotation-day' + (item.dow === todayDow ? ' is-today' : '');
-      btn.innerHTML = `
-        <span class="rot-dow">${item.label}${item.dow === todayDow ? ' · TODAY' : ''}</span>
-        <span class="rot-game">${item.name}</span>
-      `;
-      btn.addEventListener('click', () => switchGameTab(item.game));
-      strip.appendChild(btn);
-    });
-  }
-
-  function refreshDailyBadgesAndLedger() {
-    const todayGame = getTodayGameId();
-    const meta = GAME_META[todayGame];
+    const todayItem = WEEKLY_SCHEDULE[todayDow];
 
     const earEl = document.getElementById('earTodayGame');
-    if (earEl) earEl.textContent = `${meta.name} · ${meta.subtitle}`;
+    if (earEl) earEl.textContent = `${todayItem.name} · ${todayItem.subtitle}`;
 
     const titleEl = document.getElementById('gamesSectionTitle');
-    if (titleEl) titleEl.textContent = `Today’s Daily Game: ${meta.name}`;
+    if (titleEl) titleEl.textContent = `Today’s Daily Game: ${todayItem.name}`;
 
     const streakEl = document.getElementById('dailyStreakDisplay');
     if (streakEl) streakEl.textContent = `${dailyStore.streak} ${dailyStore.streak === 1 ? 'DAY' : 'DAYS'}`;
 
     const ledgerGame = document.getElementById('ledgerTodayGame');
-    if (ledgerGame) ledgerGame.textContent = meta.name;
+    if (ledgerGame) ledgerGame.textContent = todayItem.name;
 
-    const solvedCount = ['proofreader', 'witness', 'chronicle'].filter((g) => isGameSolvedToday(g)).length;
+    const solvedCount = ALL_GAME_IDS.filter((g) => isGameSolvedToday(g)).length;
     const ledgerSolved = document.getElementById('ledgerSolvedCount');
-    if (ledgerSolved) ledgerSolved.textContent = `${solvedCount} / 3`;
+    if (ledgerSolved) ledgerSolved.textContent = `${solvedCount} / 7`;
 
     const ledgerStreak = document.getElementById('ledgerStreak');
     if (ledgerStreak) ledgerStreak.textContent = `${dailyStore.streak} ${dailyStore.streak === 1 ? 'Day' : 'Days'}`;
 
-    ['proofreader', 'witness', 'chronicle'].forEach((g) => {
-      const badge = document.getElementById(`badge-${g}`);
-      if (!badge) return;
-      badge.className = 'tab-badge';
-      if (isGameSolvedToday(g)) {
-        badge.textContent = 'SOLVED TODAY ✓';
-        badge.classList.add('badge-solved');
-      } else if (g === todayGame) {
-        badge.textContent = 'TODAY’S OFFICIAL GAME';
-        badge.classList.add('badge-today');
-      } else {
-        badge.textContent = '';
+    const strip = document.getElementById('rotationStrip');
+    if (!strip) return;
+    strip.innerHTML = '';
+
+    WEEKLY_SCHEDULE.forEach((item) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.setAttribute('role', 'tab');
+      const isToday = item.dow === todayDow;
+      const isSelected = item.game === selectedGameId;
+      const solved = isGameSolvedToday(item.game);
+
+      btn.className = 'rotation-day';
+      if (isToday) btn.classList.add('is-today');
+      if (isSelected) btn.classList.add('is-selected');
+      btn.setAttribute('aria-selected', String(isSelected));
+
+      let pillHtml = '';
+      if (solved) {
+        pillHtml = '<span class="rot-pill pill-solved">SOLVED ✓</span>';
+      } else if (isToday) {
+        pillHtml = '<span class="rot-pill">TODAY</span>';
       }
+
+      btn.innerHTML = `
+        <span class="rot-dow">${item.label}</span>
+        <span class="rot-game">${item.name}</span>
+        <span class="rot-sub">${item.subtitle}</span>
+        ${pillHtml}
+      `;
+      btn.addEventListener('click', () => switchGamePanel(item.game));
+      strip.appendChild(btn);
     });
   }
 
-  function switchGameTab(gameId) {
-    document.querySelectorAll('.game-tab').forEach((tab) => {
-      const isSelected = tab.dataset.game === gameId;
-      tab.classList.toggle('active', isSelected);
-      tab.setAttribute('aria-selected', String(isSelected));
-    });
-    ['proofreader', 'witness', 'chronicle'].forEach((g) => {
+  function switchGamePanel(gameId) {
+    selectedGameId = gameId;
+    ALL_GAME_IDS.forEach((g) => {
       const panel = document.getElementById(`panel-${g}`);
       if (panel) panel.hidden = g !== gameId;
     });
+    refreshHeaderAndStrip();
   }
 
   /* =========================================================================
-     GAME 1 ENGINE: PROOFREADER
+     SUN ENGINE: PROOFREADER
      ========================================================================= */
   const proofState = {
-    puzzleIdx: getDayIndex() % PROOF_PUZZLES.length,
+    puzzleIdx: getWeekNumber() % PROOF_PUZZLES.length,
     found: new Set(),
     hintedWord: null,
     strikesLeft: 4,
@@ -634,9 +804,7 @@
     hintBtn.disabled = proofState.finished;
 
     copyEl.innerHTML = '';
-    const tokens = puzzle.text.split(' ');
-
-    tokens.forEach((rawToken, index) => {
+    puzzle.text.split(' ').forEach((rawToken, index) => {
       if (index > 0) copyEl.appendChild(document.createTextNode(' '));
       const { pre, core, post } = splitWordToken(rawToken);
       const errInfo = puzzle.errors[core];
@@ -706,7 +874,7 @@
       document.getElementById('proofShareBtn').hidden = false;
       renderProofreader();
     } else {
-      setProofToast(`“${word}” is actually clean copy! ${proofState.strikesLeft} red-pencil strike${proofState.strikesLeft === 1 ? '' : 's'} left.`);
+      setProofToast(`“${word}” is actually clean copy! ${proofState.strikesLeft} strike${proofState.strikesLeft === 1 ? '' : 's'} left.`);
       renderProofreader();
     }
   }
@@ -717,28 +885,22 @@
       const puzzle = PROOF_PUZZLES[proofState.puzzleIdx];
       const remaining = Object.keys(puzzle.errors).filter((w) => !proofState.found.has(w));
       if (!remaining.length) return;
-      const pick = remaining[0];
-      proofState.hintedWord = pick;
-      setProofToast(`Editor’s Tip: Look closely at the highlighted word (${puzzle.errors[pick].note}).`);
+      proofState.hintedWord = remaining[0];
+      setProofToast(`Editor’s Tip: Inspect the highlighted word (${puzzle.errors[remaining[0]].note}).`);
       renderProofreader();
     });
-
-    document.getElementById('proofNextBtn').addEventListener('click', () => {
-      initProofreader(proofState.puzzleIdx + 1);
-    });
-
+    document.getElementById('proofNextBtn').addEventListener('click', () => initProofreader(proofState.puzzleIdx + 1));
     document.getElementById('proofShareBtn').addEventListener('click', () => {
       const puzzle = PROOF_PUZZLES[proofState.puzzleIdx];
-      const text = `The Wolf Times — PROOFREADER #${puzzle.id} (${proofState.found.size}/5)\n🖍️ ${proofState.historyIcons.join('')}`;
-      copyToClipboard(text, setProofToast);
+      copyToClipboard(`The Wolf Times — PROOFREADER #${puzzle.id} (${proofState.found.size}/5)\n🖍️ ${proofState.historyIcons.join('')}`, setProofToast);
     });
   }
 
   /* =========================================================================
-     GAME 2 ENGINE: THE WITNESS (4-Suspect Whodunit)
+     MON ENGINE: THE WITNESS
      ========================================================================= */
   const witnessState = {
-    caseIdx: getDayIndex() % WITNESS_CASES.length,
+    caseIdx: getWeekNumber() % WITNESS_CASES.length,
     ruledOut: new Set(),
     wrongGuesses: new Set(),
     chancesLeft: 2,
@@ -797,8 +959,8 @@
     }
 
     clearBtn.disabled = witnessState.finished;
-
     grid.innerHTML = '';
+
     item.suspects.forEach((suspect) => {
       const card = document.createElement('div');
       card.className = 'suspect-card';
@@ -806,13 +968,9 @@
       const isWrong = witnessState.wrongGuesses.has(suspect.id);
       const isCulprit = suspect.id === item.culprit;
 
-      if (witnessState.finished && isCulprit) {
-        card.classList.add('is-guilty-reveal');
-      } else if (isWrong) {
-        card.classList.add('is-wrong-guess');
-      } else if (isRuled) {
-        card.classList.add('is-ruled-out');
-      }
+      if (witnessState.finished && isCulprit) card.classList.add('is-guilty-reveal');
+      else if (isWrong) card.classList.add('is-wrong-guess');
+      else if (isRuled) card.classList.add('is-ruled-out');
 
       let statusLabel = 'SUSPECT';
       if (witnessState.finished && isCulprit) statusLabel = 'LIAR · CULPRIT';
@@ -821,7 +979,6 @@
       else if (isRuled) statusLabel = 'RULED OUT';
 
       const traitsHtml = suspect.traits.map((t) => `<span class="trait-tag">${t}</span>`).join('');
-
       card.innerHTML = `
         <div>
           <div class="suspect-top">
@@ -890,7 +1047,7 @@
     if (witnessState.chancesLeft <= 0) {
       witnessState.finished = true;
       witnessState.won = false;
-      setWitnessToast(`${suspect.name} was telling the truth! Case closed—see the logical proof below.`);
+      setWitnessToast(`${suspect.name} was telling the truth! Case closed—see the proof below.`);
       document.getElementById('witnessShareBtn').hidden = false;
     } else {
       setWitnessToast(`${suspect.name} checked out clean! You have 1 accusation remaining.`);
@@ -903,23 +1060,18 @@
       witnessState.ruledOut.clear();
       renderWitness();
     });
-
-    document.getElementById('witnessNextBtn').addEventListener('click', () => {
-      initWitness(witnessState.caseIdx + 1);
-    });
-
+    document.getElementById('witnessNextBtn').addEventListener('click', () => initWitness(witnessState.caseIdx + 1));
     document.getElementById('witnessShareBtn').addEventListener('click', () => {
       const item = WITNESS_CASES[witnessState.caseIdx];
-      const text = `The Wolf Times — THE WITNESS #${item.id}\n${witnessState.historyIcons.join(' ')}`;
-      copyToClipboard(text, setWitnessToast);
+      copyToClipboard(`The Wolf Times — THE WITNESS #${item.id}\n${witnessState.historyIcons.join(' ')}`, setWitnessToast);
     });
   }
 
   /* =========================================================================
-     GAME 3 ENGINE: CHRONICLE (Mind-Bending Real History Timeline)
+     TUE ENGINE: CHRONICLE
      ========================================================================= */
   const chronicleState = {
-    puzzleIdx: getDayIndex() % CHRONICLE_PUZZLES.length,
+    puzzleIdx: getWeekNumber() % CHRONICLE_PUZZLES.length,
     order: [],
     locked: [false, false, false, false, false],
     hints: [null, null, null, null, null],
@@ -933,7 +1085,6 @@
     chronicleState.puzzleIdx = ((puzzleIdx % CHRONICLE_PUZZLES.length) + CHRONICLE_PUZZLES.length) % CHRONICLE_PUZZLES.length;
     const puzzle = CHRONICLE_PUZZLES[chronicleState.puzzleIdx];
 
-    // Ensure shuffled order isn't already completely sorted
     let shuffled = shuffleArray(puzzle.events);
     let safety = 0;
     while (shuffled.every((e, i) => e.year === puzzle.events[i].year) && safety < 10) {
@@ -961,8 +1112,7 @@
   }
 
   function swapChronicle(a, b) {
-    if (chronicleState.finished) return;
-    if (chronicleState.locked[a] || chronicleState.locked[b]) return;
+    if (chronicleState.finished || chronicleState.locked[a] || chronicleState.locked[b]) return;
     [chronicleState.order[a], chronicleState.order[b]] = [chronicleState.order[b], chronicleState.order[a]];
     chronicleState.hints[a] = null;
     chronicleState.hints[b] = null;
@@ -972,12 +1122,8 @@
 
   function moveChronicleStep(idx, delta) {
     let target = idx + delta;
-    while (target >= 0 && target < 5 && chronicleState.locked[target]) {
-      target += delta;
-    }
-    if (target >= 0 && target < 5) {
-      swapChronicle(idx, target);
-    }
+    while (target >= 0 && target < 5 && chronicleState.locked[target]) target += delta;
+    if (target >= 0 && target < 5) swapChronicle(idx, target);
   }
 
   function renderChronicle() {
@@ -993,8 +1139,8 @@
     }
 
     submitBtn.disabled = chronicleState.finished;
-
     list.innerHTML = '';
+
     chronicleState.order.forEach((ev, idx) => {
       const li = document.createElement('li');
       li.className = 'chronicle-card';
@@ -1029,10 +1175,7 @@
       upBtn.textContent = '↑';
       upBtn.setAttribute('aria-label', 'Move earlier');
       upBtn.disabled = chronicleState.finished || isLocked || idx === 0;
-      upBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        moveChronicleStep(idx, -1);
-      });
+      upBtn.addEventListener('click', (e) => { e.stopPropagation(); moveChronicleStep(idx, -1); });
 
       const downBtn = document.createElement('button');
       downBtn.type = 'button';
@@ -1040,14 +1183,10 @@
       downBtn.textContent = '↓';
       downBtn.setAttribute('aria-label', 'Move later');
       downBtn.disabled = chronicleState.finished || isLocked || idx === 4;
-      downBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        moveChronicleStep(idx, 1);
-      });
+      downBtn.addEventListener('click', (e) => { e.stopPropagation(); moveChronicleStep(idx, 1); });
 
       arrows.appendChild(upBtn);
       arrows.appendChild(downBtn);
-
       li.appendChild(num);
       li.appendChild(text);
       li.appendChild(hint);
@@ -1096,7 +1235,7 @@
 
     if (chronicleState.locked.every(Boolean)) {
       chronicleState.finished = true;
-      setChronicleToast(`History mastered! Timeline locked in ${chronicleState.attempts.length}/3 Press Checks.`);
+      setChronicleToast(`History mastered! Locked in ${chronicleState.attempts.length}/3 Press Checks.`);
       document.getElementById('chronicleShareBtn').hidden = false;
       markGameSolved('chronicle');
       renderChronicle();
@@ -1120,15 +1259,707 @@
 
   function setupChronicleControls() {
     document.getElementById('chronicleSubmitBtn').addEventListener('click', submitChronicle);
-
-    document.getElementById('chronicleNextBtn').addEventListener('click', () => {
-      initChronicle(chronicleState.puzzleIdx + 1);
-    });
-
+    document.getElementById('chronicleNextBtn').addEventListener('click', () => initChronicle(chronicleState.puzzleIdx + 1));
     document.getElementById('chronicleShareBtn').addEventListener('click', () => {
       const puzzle = CHRONICLE_PUZZLES[chronicleState.puzzleIdx];
-      const text = `The Wolf Times — CHRONICLE #${puzzle.id}\n${chronicleState.attempts.join('\n')}`;
-      copyToClipboard(text, setChronicleToast);
+      copyToClipboard(`The Wolf Times — CHRONICLE #${puzzle.id}\n${chronicleState.attempts.join('\n')}`, setChronicleToast);
+    });
+  }
+
+  /* =========================================================================
+     WED ENGINE: BLACKOUT (Classified Headline Declassifier)
+     ========================================================================= */
+  const blackoutState = {
+    puzzleIdx: getWeekNumber() % BLACKOUT_PUZZLES.length,
+    slots: [null, null, null, null],
+    locked: [false, false, false, false],
+    activeSlot: 0,
+    strikesLeft: 4,
+    wordBank: [],
+    attempts: [],
+    finished: false
+  };
+
+  function getBlackoutSlots(puzzle) {
+    return puzzle.template.filter((p) => typeof p === 'object');
+  }
+
+  function initBlackout(puzzleIdx) {
+    blackoutState.puzzleIdx = ((puzzleIdx % BLACKOUT_PUZZLES.length) + BLACKOUT_PUZZLES.length) % BLACKOUT_PUZZLES.length;
+    const puzzle = BLACKOUT_PUZZLES[blackoutState.puzzleIdx];
+    const metas = getBlackoutSlots(puzzle);
+    blackoutState.slots = [null, null, null, null];
+    blackoutState.locked = [false, false, false, false];
+    blackoutState.activeSlot = 0;
+    blackoutState.strikesLeft = 4;
+    blackoutState.wordBank = shuffleArray([...metas.map((s) => s.answer), ...puzzle.decoys]);
+    blackoutState.attempts = [];
+    blackoutState.finished = false;
+
+    document.getElementById('blackoutIssueNum').textContent = `— Dossier #${puzzle.id}`;
+    document.getElementById('blackoutShareBtn').hidden = true;
+    setBlackoutToast('');
+    renderBlackout();
+  }
+
+  function setBlackoutToast(msg) {
+    const el = document.getElementById('blackoutToast');
+    if (el) el.textContent = msg;
+  }
+
+  function selectNextBlackoutSlot() {
+    const nextEmpty = blackoutState.slots.findIndex((val, i) => !blackoutState.locked[i] && val === null);
+    if (nextEmpty !== -1) { blackoutState.activeSlot = nextEmpty; return; }
+    const nextOpen = blackoutState.locked.findIndex((l) => !l);
+    if (nextOpen !== -1) blackoutState.activeSlot = nextOpen;
+  }
+
+  function renderBlackout() {
+    const puzzle = BLACKOUT_PUZZLES[blackoutState.puzzleIdx];
+    const metas = getBlackoutSlots(puzzle);
+    const headlineEl = document.getElementById('blackoutHeadline');
+    const cluesEl = document.getElementById('blackoutClues');
+    const bankEl = document.getElementById('blackoutBank');
+    const strikesEl = document.getElementById('blackoutStrikes');
+    const stampEl = document.getElementById('blackoutStamp');
+    const submitBtn = document.getElementById('blackoutSubmitBtn');
+
+    strikesEl.innerHTML = '';
+    for (let i = 0; i < 4; i++) {
+      const pip = document.createElement('span');
+      pip.className = 'pip' + (i >= blackoutState.strikesLeft ? ' used' : '');
+      strikesEl.appendChild(pip);
+    }
+
+    const allSolved = blackoutState.locked.every(Boolean);
+    stampEl.className = 'galley-stamp';
+    if (allSolved) {
+      stampEl.textContent = 'DECLASSIFIED · VERIFIED';
+      stampEl.classList.add('stamp-success');
+    } else if (blackoutState.finished) {
+      stampEl.textContent = 'CENSORED · FILE REVEALED';
+      stampEl.classList.add('stamp-fail');
+    } else {
+      stampEl.textContent = 'CLASSIFIED DISPATCH';
+    }
+
+    headlineEl.innerHTML = '';
+    puzzle.template.forEach((part) => {
+      if (typeof part === 'string') {
+        headlineEl.appendChild(document.createTextNode(part));
+      } else {
+        const idx = part.slot;
+        const val = blackoutState.slots[idx];
+        const locked = blackoutState.locked[idx];
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'redact-slot';
+        if (locked) btn.classList.add('is-locked');
+        else if (val) btn.classList.add('has-word');
+        if (!blackoutState.finished && !locked && blackoutState.activeSlot === idx) btn.classList.add('is-active');
+        btn.textContent = val || `[ ${idx + 1} ]`;
+        btn.disabled = blackoutState.finished || locked;
+        btn.addEventListener('click', () => {
+          if (blackoutState.finished || locked) return;
+          if (blackoutState.activeSlot === idx && val) blackoutState.slots[idx] = null;
+          else blackoutState.activeSlot = idx;
+          renderBlackout();
+        });
+        headlineEl.appendChild(btn);
+      }
+    });
+
+    cluesEl.innerHTML = '';
+    metas.forEach((meta) => {
+      const div = document.createElement('div');
+      div.className = 'clue-item' + (!blackoutState.finished && blackoutState.activeSlot === meta.slot ? ' active-clue' : '');
+      div.innerHTML = `<span class="clue-num">[${meta.slot + 1}]</span><span>${meta.clue}</span>`;
+      cluesEl.appendChild(div);
+    });
+
+    const usedWords = new Set(blackoutState.slots.filter(Boolean));
+    bankEl.innerHTML = '';
+    blackoutState.wordBank.forEach((word) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'redact-word-btn';
+      btn.textContent = word;
+      btn.disabled = blackoutState.finished || usedWords.has(word);
+      btn.addEventListener('click', () => {
+        if (blackoutState.finished || usedWords.has(word)) return;
+        if (blackoutState.locked[blackoutState.activeSlot]) selectNextBlackoutSlot();
+        blackoutState.slots[blackoutState.activeSlot] = word;
+        selectNextBlackoutSlot();
+        setBlackoutToast('');
+        renderBlackout();
+      });
+      bankEl.appendChild(btn);
+    });
+
+    submitBtn.disabled = blackoutState.finished || !blackoutState.slots.every((v) => v !== null);
+  }
+
+  function submitBlackout() {
+    if (blackoutState.finished || !blackoutState.slots.every((v) => v !== null)) return;
+    const puzzle = BLACKOUT_PUZZLES[blackoutState.puzzleIdx];
+    const metas = getBlackoutSlots(puzzle);
+    let newlyCorrect = 0;
+    let wrongCount = 0;
+    const rowIcons = [];
+
+    metas.forEach((meta) => {
+      const idx = meta.slot;
+      if (blackoutState.slots[idx] === meta.answer) {
+        if (!blackoutState.locked[idx]) newlyCorrect += 1;
+        blackoutState.locked[idx] = true;
+        rowIcons.push('🟩');
+      } else {
+        blackoutState.slots[idx] = null;
+        wrongCount += 1;
+        rowIcons.push('⬛');
+      }
+    });
+
+    blackoutState.attempts.push(rowIcons.join(''));
+
+    if (blackoutState.locked.every(Boolean)) {
+      blackoutState.finished = true;
+      setBlackoutToast('Headline declassified! Send it straight to the front page.');
+      document.getElementById('blackoutShareBtn').hidden = false;
+      markGameSolved('blackout');
+      renderBlackout();
+      return;
+    }
+
+    blackoutState.strikesLeft -= 1;
+    if (blackoutState.strikesLeft <= 0) {
+      blackoutState.finished = true;
+      metas.forEach((meta) => {
+        blackoutState.slots[meta.slot] = meta.answer;
+        blackoutState.locked[meta.slot] = true;
+      });
+      setBlackoutToast('Censors won this round — full headline revealed.');
+      document.getElementById('blackoutShareBtn').hidden = false;
+      renderBlackout();
+      return;
+    }
+
+    selectNextBlackoutSlot();
+    setBlackoutToast(
+      newlyCorrect > 0
+        ? `${newlyCorrect} word${newlyCorrect > 1 ? 's' : ''} locked! Fix the remaining ${wrongCount} blank${wrongCount > 1 ? 's' : ''}.`
+        : 'None of those blanks matched the censor’s ledger. Try again!'
+    );
+    renderBlackout();
+  }
+
+  function setupBlackoutControls() {
+    document.getElementById('blackoutClearBtn').addEventListener('click', () => {
+      if (blackoutState.finished) return;
+      blackoutState.slots = blackoutState.slots.map((v, i) => (blackoutState.locked[i] ? v : null));
+      selectNextBlackoutSlot();
+      renderBlackout();
+    });
+    document.getElementById('blackoutSubmitBtn').addEventListener('click', submitBlackout);
+    document.getElementById('blackoutNextBtn').addEventListener('click', () => initBlackout(blackoutState.puzzleIdx + 1));
+    document.getElementById('blackoutShareBtn').addEventListener('click', () => {
+      const puzzle = BLACKOUT_PUZZLES[blackoutState.puzzleIdx];
+      copyToClipboard(`The Wolf Times — BLACKOUT #${puzzle.id}\n${blackoutState.attempts.join('\n')}`, setBlackoutToast);
+    });
+  }
+
+  /* =========================================================================
+     THU ENGINE: PRESS BUDGET (Column-Inch Exact Math + Constraint)
+     ========================================================================= */
+  const budgetState = {
+    puzzleIdx: getWeekNumber() % BUDGET_PUZZLES.length,
+    picked: new Set(),
+    runsLeft: 3,
+    attempts: [],
+    finished: false,
+    won: false
+  };
+
+  function initBudget(puzzleIdx) {
+    budgetState.puzzleIdx = ((puzzleIdx % BUDGET_PUZZLES.length) + BUDGET_PUZZLES.length) % BUDGET_PUZZLES.length;
+    budgetState.picked = new Set();
+    budgetState.runsLeft = 3;
+    budgetState.attempts = [];
+    budgetState.finished = false;
+    budgetState.won = false;
+
+    const puzzle = BUDGET_PUZZLES[budgetState.puzzleIdx];
+    document.getElementById('budgetIssueNum').textContent = `— Edition #${puzzle.id}`;
+    document.getElementById('budgetRuleText').innerHTML = `<strong>Publisher’s Rule:</strong> ${puzzle.ruleLabel}`;
+    document.getElementById('budgetShareBtn').hidden = true;
+    setBudgetToast('');
+    renderBudget();
+  }
+
+  function setBudgetToast(msg) {
+    const el = document.getElementById('budgetToast');
+    if (el) el.textContent = msg;
+  }
+
+  function getBudgetStats() {
+    const puzzle = BUDGET_PUZZLES[budgetState.puzzleIdx];
+    const pickedStories = puzzle.stories.filter((s) => budgetState.picked.has(s.id));
+    const total = pickedStories.reduce((sum, s) => sum + s.size, 0);
+    const count = pickedStories.length;
+    const hasCat = !puzzle.requiredCat || pickedStories.some((s) => s.cat === puzzle.requiredCat);
+    return { total, count, hasCat };
+  }
+
+  function renderBudget() {
+    const puzzle = BUDGET_PUZZLES[budgetState.puzzleIdx];
+    const { total, count, hasCat } = getBudgetStats();
+    const pipsEl = document.getElementById('budgetRuns');
+    const meterText = document.getElementById('budgetMeterText');
+    const meterFill = document.getElementById('budgetMeterFill');
+    const statusBar = document.getElementById('budgetStatusBar');
+    const grid = document.getElementById('budgetGrid');
+    const stamp = document.getElementById('budgetStamp');
+    const submitBtn = document.getElementById('budgetSubmitBtn');
+    const clearBtn = document.getElementById('budgetClearBtn');
+
+    pipsEl.innerHTML = '';
+    for (let i = 0; i < 3; i++) {
+      const pip = document.createElement('span');
+      pip.className = 'pip' + (i >= budgetState.runsLeft ? ' used' : '');
+      pipsEl.appendChild(pip);
+    }
+
+    meterText.textContent = `${total} / ${puzzle.target} COLUMN-INCHES`;
+    const pct = Math.min(100, Math.round((total / puzzle.target) * 100));
+    meterFill.style.width = `${pct}%`;
+    meterFill.className = 'ink-meter-fill';
+    if (total === puzzle.target) meterFill.classList.add('is-exact');
+    else if (total > puzzle.target) meterFill.classList.add('is-over');
+
+    const catCheck = puzzle.requiredCat
+      ? `<span>Includes ${puzzle.requiredCat}: ${hasCat ? '✓' : 'Not yet'}</span>`
+      : '<span>Category Requirement: Any mix</span>';
+    statusBar.innerHTML = `
+      <span>Stories Picked: ${count} / ${puzzle.exactCount}</span>
+      ${catCheck}
+      <span>Difference: ${total === puzzle.target ? 'EXACT FIT ✓' : (total < puzzle.target ? `${puzzle.target - total} in short` : `${total - puzzle.target} in over`)}</span>
+    `;
+
+    stamp.className = 'galley-stamp';
+    if (budgetState.finished && budgetState.won) {
+      stamp.textContent = 'FRONT PAGE LOCKED · ON BUDGET';
+      stamp.classList.add('stamp-success');
+    } else if (budgetState.finished) {
+      stamp.textContent = 'DEADLINE MISSED · SOLUTION SHOWN';
+      stamp.classList.add('stamp-fail');
+    } else {
+      stamp.textContent = 'FRONT-PAGE LAYOUT DESK';
+    }
+
+    submitBtn.disabled = budgetState.finished || count === 0;
+    clearBtn.disabled = budgetState.finished;
+
+    grid.innerHTML = '';
+    puzzle.stories.forEach((story) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'budget-card';
+      const isPicked = budgetState.picked.has(story.id);
+      if (budgetState.finished && !budgetState.won && puzzle.solutionIds.includes(story.id)) {
+        btn.classList.add('is-solution');
+      } else if (isPicked) {
+        btn.classList.add('is-picked');
+      }
+      btn.disabled = budgetState.finished;
+      btn.innerHTML = `
+        <div>
+          <span class="budget-cat">${story.cat}</span>
+          <span class="budget-title">${story.title}</span>
+        </div>
+        <span class="budget-size">${story.size} in</span>
+      `;
+      btn.addEventListener('click', () => {
+        if (budgetState.finished) return;
+        if (budgetState.picked.has(story.id)) budgetState.picked.delete(story.id);
+        else budgetState.picked.add(story.id);
+        setBudgetToast('');
+        renderBudget();
+      });
+      grid.appendChild(btn);
+    });
+  }
+
+  function submitBudget() {
+    if (budgetState.finished) return;
+    const puzzle = BUDGET_PUZZLES[budgetState.puzzleIdx];
+    const { total, count, hasCat } = getBudgetStats();
+
+    if (total === puzzle.target && count === puzzle.exactCount && hasCat) {
+      budgetState.finished = true;
+      budgetState.won = true;
+      budgetState.attempts.push('📏🟩');
+      setBudgetToast(`Perfect layout! Exact ${puzzle.target} column-inches locked for Thursday’s press.`);
+      document.getElementById('budgetShareBtn').hidden = false;
+      markGameSolved('budget');
+      renderBudget();
+      return;
+    }
+
+    budgetState.runsLeft -= 1;
+    budgetState.attempts.push(total > puzzle.target ? '📏🔺' : '📏🔻');
+
+    if (budgetState.runsLeft <= 0) {
+      budgetState.finished = true;
+      budgetState.won = false;
+      budgetState.picked = new Set(puzzle.solutionIds);
+      setBudgetToast('Out of Press Runs — one exact front-page combination is highlighted in green.');
+      document.getElementById('budgetShareBtn').hidden = false;
+      renderBudget();
+      return;
+    }
+
+    const reasons = [];
+    if (total !== puzzle.target) reasons.push(`total is ${total} in (need ${puzzle.target} in)`);
+    if (count !== puzzle.exactCount) reasons.push(`picked ${count} stories (need ${puzzle.exactCount})`);
+    if (!hasCat) reasons.push(`missing a ${puzzle.requiredCat} story`);
+    setBudgetToast(`Press rejected layout: ${reasons.join(', ')}. ${budgetState.runsLeft} run${budgetState.runsLeft === 1 ? '' : 's'} left.`);
+    renderBudget();
+  }
+
+  function setupBudgetControls() {
+    document.getElementById('budgetClearBtn').addEventListener('click', () => {
+      if (budgetState.finished) return;
+      budgetState.picked.clear();
+      setBudgetToast('');
+      renderBudget();
+    });
+    document.getElementById('budgetSubmitBtn').addEventListener('click', submitBudget);
+    document.getElementById('budgetNextBtn').addEventListener('click', () => initBudget(budgetState.puzzleIdx + 1));
+    document.getElementById('budgetShareBtn').addEventListener('click', () => {
+      const puzzle = BUDGET_PUZZLES[budgetState.puzzleIdx];
+      copyToClipboard(`The Wolf Times — PRESS BUDGET #${puzzle.id}\n${budgetState.attempts.join(' ')}`, setBudgetToast);
+    });
+  }
+
+  /* =========================================================================
+     FRI ENGINE: REAL OR WOLF (5-Round Fact vs. Fiction Gauntlet)
+     ========================================================================= */
+  const realwolfState = {
+    puzzleIdx: getWeekNumber() % REALWOLF_PUZZLES.length,
+    answers: [null, null, null, null, null],
+    finished: false
+  };
+
+  function initRealWolf(puzzleIdx) {
+    realwolfState.puzzleIdx = ((puzzleIdx % REALWOLF_PUZZLES.length) + REALWOLF_PUZZLES.length) % REALWOLF_PUZZLES.length;
+    realwolfState.answers = [null, null, null, null, null];
+    realwolfState.finished = false;
+
+    const puzzle = REALWOLF_PUZZLES[realwolfState.puzzleIdx];
+    document.getElementById('realwolfIssueNum').textContent = `— Wire #${puzzle.id}`;
+    document.getElementById('realwolfShareBtn').hidden = true;
+    setRealWolfToast('');
+    renderRealWolf();
+  }
+
+  function setRealWolfToast(msg) {
+    const el = document.getElementById('realwolfToast');
+    if (el) el.textContent = msg;
+  }
+
+  function renderRealWolf() {
+    const puzzle = REALWOLF_PUZZLES[realwolfState.puzzleIdx];
+    const list = document.getElementById('realwolfList');
+    const scoreEl = document.getElementById('realwolfScore');
+    const progressEl = document.getElementById('realwolfProgress');
+    const stamp = document.getElementById('realwolfStamp');
+
+    const answeredCount = realwolfState.answers.filter((a) => a !== null).length;
+    const correctCount = puzzle.items.filter((item, i) => realwolfState.answers[i] === item.isReal).length;
+
+    scoreEl.textContent = `${correctCount} / 5`;
+    progressEl.textContent = `${answeredCount} OF 5 STAMPED`;
+
+    stamp.className = 'galley-stamp';
+    if (realwolfState.finished && correctCount >= 4) {
+      stamp.textContent = 'CERTIFIED FACT-CHECKER';
+      stamp.classList.add('stamp-success');
+    } else if (realwolfState.finished) {
+      stamp.textContent = 'FACT-CHECK COMPLETE';
+      stamp.classList.add('stamp-fail');
+    } else {
+      stamp.textContent = 'FACT-CHECK DESK';
+    }
+
+    list.innerHTML = '';
+    puzzle.items.forEach((item, idx) => {
+      const card = document.createElement('div');
+      card.className = 'rw-card';
+      const userChoice = realwolfState.answers[idx];
+      const answered = userChoice !== null;
+      const isRight = answered && userChoice === item.isReal;
+
+      if (answered) card.classList.add(isRight ? 'is-right' : 'is-wrong');
+
+      const top = document.createElement('div');
+      top.className = 'rw-top';
+
+      const h = document.createElement('p');
+      h.className = 'rw-headline';
+      h.textContent = `${idx + 1}. ${item.headline}`;
+
+      const actions = document.createElement('div');
+      actions.className = 'rw-actions';
+
+      const realBtn = document.createElement('button');
+      realBtn.type = 'button';
+      realBtn.className = 'rw-btn';
+      realBtn.textContent = 'Real Fact';
+      realBtn.disabled = answered;
+      realBtn.addEventListener('click', () => handleRealWolfPick(idx, true));
+
+      const wolfBtn = document.createElement('button');
+      wolfBtn.type = 'button';
+      wolfBtn.className = 'rw-btn';
+      wolfBtn.textContent = 'Wolf Fiction';
+      wolfBtn.disabled = answered;
+      wolfBtn.addEventListener('click', () => handleRealWolfPick(idx, false));
+
+      actions.appendChild(realBtn);
+      actions.appendChild(wolfBtn);
+      top.appendChild(h);
+      top.appendChild(actions);
+      card.appendChild(top);
+
+      if (answered) {
+        const verdict = document.createElement('p');
+        verdict.className = 'rw-verdict';
+        verdict.innerHTML = `<strong>${isRight ? 'Correct!' : 'Fooled!'}</strong> ${item.fact}`;
+        card.appendChild(verdict);
+      }
+
+      list.appendChild(card);
+    });
+  }
+
+  function handleRealWolfPick(idx, guessReal) {
+    if (realwolfState.answers[idx] !== null) return;
+    const puzzle = REALWOLF_PUZZLES[realwolfState.puzzleIdx];
+    realwolfState.answers[idx] = guessReal;
+
+    const allDone = realwolfState.answers.every((a) => a !== null);
+    if (allDone) {
+      realwolfState.finished = true;
+      const correctCount = puzzle.items.filter((item, i) => realwolfState.answers[i] === item.isReal).length;
+      document.getElementById('realwolfShareBtn').hidden = false;
+      if (correctCount >= 4) {
+        setRealWolfToast(`Sharp news sense! You scored ${correctCount}/5 on Friday’s Fact-Check Desk.`);
+        markGameSolved('realwolf');
+      } else {
+        setRealWolfToast(`You scored ${correctCount}/5 — truth really is stranger than The Wolf Times!`);
+      }
+    }
+    renderRealWolf();
+  }
+
+  function setupRealWolfControls() {
+    document.getElementById('realwolfNextBtn').addEventListener('click', () => initRealWolf(realwolfState.puzzleIdx + 1));
+    document.getElementById('realwolfShareBtn').addEventListener('click', () => {
+      const puzzle = REALWOLF_PUZZLES[realwolfState.puzzleIdx];
+      const icons = puzzle.items.map((item, i) => (realwolfState.answers[i] === item.isReal ? '✅' : '❌')).join('');
+      const score = puzzle.items.filter((item, i) => realwolfState.answers[i] === item.isReal).length;
+      copyToClipboard(`The Wolf Times — REAL OR WOLF #${puzzle.id} (${score}/5)\n📰 ${icons}`, setRealWolfToast);
+    });
+  }
+
+  /* =========================================================================
+     SAT ENGINE: HEADLINE CHAIN (6-Word Compound Phrase Bridge)
+     ========================================================================= */
+  const chainState = {
+    puzzleIdx: getWeekNumber() % CHAIN_PUZZLES.length,
+    slots: [null, null, null, null],
+    locked: [false, false, false, false],
+    activeSlot: 0,
+    checksLeft: 3,
+    wordBank: [],
+    attempts: [],
+    finished: false
+  };
+
+  function initChain(puzzleIdx) {
+    chainState.puzzleIdx = ((puzzleIdx % CHAIN_PUZZLES.length) + CHAIN_PUZZLES.length) % CHAIN_PUZZLES.length;
+    const puzzle = CHAIN_PUZZLES[chainState.puzzleIdx];
+    chainState.slots = [null, null, null, null];
+    chainState.locked = [false, false, false, false];
+    chainState.activeSlot = 0;
+    chainState.checksLeft = 3;
+    chainState.wordBank = shuffleArray([...puzzle.answers, ...puzzle.decoys]);
+    chainState.attempts = [];
+    chainState.finished = false;
+
+    document.getElementById('chainIssueNum').textContent = `— Bridge #${puzzle.id}`;
+    document.getElementById('chainShareBtn').hidden = true;
+    setChainToast('');
+    renderChain();
+  }
+
+  function setChainToast(msg) {
+    const el = document.getElementById('chainToast');
+    if (el) el.textContent = msg;
+  }
+
+  function selectNextChainSlot() {
+    const nextEmpty = chainState.slots.findIndex((v, i) => !chainState.locked[i] && v === null);
+    if (nextEmpty !== -1) { chainState.activeSlot = nextEmpty; return; }
+    const nextOpen = chainState.locked.findIndex((l) => !l);
+    if (nextOpen !== -1) chainState.activeSlot = nextOpen;
+  }
+
+  function renderChain() {
+    const puzzle = CHAIN_PUZZLES[chainState.puzzleIdx];
+    const track = document.getElementById('chainTrack');
+    const bank = document.getElementById('chainBank');
+    const pips = document.getElementById('chainChecks');
+    const stamp = document.getElementById('chainStamp');
+    const submitBtn = document.getElementById('chainSubmitBtn');
+
+    pips.innerHTML = '';
+    for (let i = 0; i < 3; i++) {
+      const pip = document.createElement('span');
+      pip.className = 'pip' + (i >= chainState.checksLeft ? ' used' : '');
+      pips.appendChild(pip);
+    }
+
+    const allSolved = chainState.locked.every(Boolean);
+    stamp.className = 'galley-stamp';
+    if (allSolved) {
+      stamp.textContent = 'WIRE CONNECTED · BRIDGE COMPLETE';
+      stamp.classList.add('stamp-success');
+    } else if (chainState.finished) {
+      stamp.textContent = 'SIGNAL LOST · BRIDGE REVEALED';
+      stamp.classList.add('stamp-fail');
+    } else {
+      stamp.textContent = 'TELEGRAPH BRIDGE';
+    }
+
+    track.innerHTML = '';
+
+    const startNode = document.createElement('span');
+    startNode.className = 'chain-node is-anchor';
+    startNode.textContent = puzzle.start;
+    track.appendChild(startNode);
+
+    chainState.slots.forEach((val, idx) => {
+      const arrow = document.createElement('span');
+      arrow.className = 'chain-arrow';
+      arrow.textContent = '→';
+      track.appendChild(arrow);
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'chain-node is-slot';
+      const locked = chainState.locked[idx];
+      if (locked) btn.classList.add('is-locked');
+      if (!chainState.finished && !locked && chainState.activeSlot === idx) btn.classList.add('is-active');
+      btn.textContent = val || `LINK ${idx + 1}`;
+      btn.disabled = chainState.finished || locked;
+      btn.addEventListener('click', () => {
+        if (chainState.finished || locked) return;
+        if (chainState.activeSlot === idx && val) chainState.slots[idx] = null;
+        else chainState.activeSlot = idx;
+        renderChain();
+      });
+      track.appendChild(btn);
+    });
+
+    const endArrow = document.createElement('span');
+    endArrow.className = 'chain-arrow';
+    endArrow.textContent = '→';
+    track.appendChild(endArrow);
+
+    const endNode = document.createElement('span');
+    endNode.className = 'chain-node is-anchor';
+    endNode.textContent = puzzle.end;
+    track.appendChild(endNode);
+
+    const usedWords = new Set(chainState.slots.filter(Boolean));
+    bank.innerHTML = '';
+    chainState.wordBank.forEach((word) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'redact-word-btn';
+      btn.textContent = word;
+      btn.disabled = chainState.finished || usedWords.has(word);
+      btn.addEventListener('click', () => {
+        if (chainState.finished || usedWords.has(word)) return;
+        if (chainState.locked[chainState.activeSlot]) selectNextChainSlot();
+        chainState.slots[chainState.activeSlot] = word;
+        selectNextChainSlot();
+        setChainToast('');
+        renderChain();
+      });
+      bank.appendChild(btn);
+    });
+
+    submitBtn.disabled = chainState.finished || !chainState.slots.every((v) => v !== null);
+  }
+
+  function submitChain() {
+    if (chainState.finished || !chainState.slots.every((v) => v !== null)) return;
+    const puzzle = CHAIN_PUZZLES[chainState.puzzleIdx];
+    const rowIcons = [];
+    let lockedNow = 0;
+
+    puzzle.answers.forEach((ans, idx) => {
+      if (chainState.slots[idx] === ans) {
+        chainState.locked[idx] = true;
+        rowIcons.push('🟩');
+        lockedNow += 1;
+      } else {
+        chainState.slots[idx] = null;
+        rowIcons.push('⬛');
+      }
+    });
+
+    chainState.attempts.push(rowIcons.join(''));
+    chainState.checksLeft -= 1;
+
+    if (chainState.locked.every(Boolean)) {
+      chainState.finished = true;
+      setChainToast(`Signal complete! ${puzzle.phrases}`);
+      document.getElementById('chainShareBtn').hidden = false;
+      markGameSolved('chain');
+      renderChain();
+      return;
+    }
+
+    if (chainState.checksLeft <= 0) {
+      chainState.finished = true;
+      chainState.slots = [...puzzle.answers];
+      chainState.locked = [true, true, true, true];
+      setChainToast(`Out of wire checks — full chain: ${puzzle.phrases}`);
+      document.getElementById('chainShareBtn').hidden = false;
+      renderChain();
+      return;
+    }
+
+    selectNextChainSlot();
+    setChainToast(`${lockedNow}/4 links connected! Adjust the remaining open links.`);
+    renderChain();
+  }
+
+  function setupChainControls() {
+    document.getElementById('chainClearBtn').addEventListener('click', () => {
+      if (chainState.finished) return;
+      chainState.slots = chainState.slots.map((v, i) => (chainState.locked[i] ? v : null));
+      selectNextChainSlot();
+      renderChain();
+    });
+    document.getElementById('chainSubmitBtn').addEventListener('click', submitChain);
+    document.getElementById('chainNextBtn').addEventListener('click', () => initChain(chainState.puzzleIdx + 1));
+    document.getElementById('chainShareBtn').addEventListener('click', () => {
+      const puzzle = CHAIN_PUZZLES[chainState.puzzleIdx];
+      copyToClipboard(`The Wolf Times — HEADLINE CHAIN #${puzzle.id}\n${chainState.attempts.join('\n')}`, setChainToast);
     });
   }
 
@@ -1203,9 +2034,7 @@
     dialogPrintBtn.addEventListener('click', () => window.print());
 
     dialog.addEventListener('click', (event) => {
-      if (event.target === dialog) {
-        dialog.close();
-      }
+      if (event.target === dialog) dialog.close();
     });
   }
 
@@ -1223,7 +2052,7 @@
         input.focus();
         return;
       }
-      status.textContent = `Thank you — ${email} is subscribed for original daily puzzles and impossible dispatches.`;
+      status.textContent = `Thank you — ${email} is subscribed for all 7 weekly original games and impossible dispatches.`;
       input.value = '';
     });
   }
@@ -1238,21 +2067,25 @@
   document.addEventListener('DOMContentLoaded', () => {
     formatCurrentDate();
     startMidnightCountdown();
-    renderRotationStrip();
-    refreshDailyBadgesAndLedger();
-
-    document.querySelectorAll('.game-tab').forEach((tab) => {
-      tab.addEventListener('click', () => switchGameTab(tab.dataset.game));
-    });
 
     setupProofreaderControls();
     setupWitnessControls();
     setupChronicleControls();
+    setupBlackoutControls();
+    setupBudgetControls();
+    setupRealWolfControls();
+    setupChainControls();
 
-    initProofreader(getDayIndex());
-    initWitness(getDayIndex());
-    initChronicle(getDayIndex());
-    switchGameTab(getTodayGameId());
+    const wk = getWeekNumber();
+    initProofreader(wk);
+    initWitness(wk);
+    initChronicle(wk);
+    initBlackout(wk);
+    initBudget(wk);
+    initRealWolf(wk);
+    initChain(wk);
+
+    switchGamePanel(getTodayGameId());
 
     setupSectionFilters();
     setupArticleDialog();
