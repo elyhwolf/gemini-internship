@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Wolf Times — Daily Creative Games &amp; Unbelievable News</title>
+  <meta name="description" content="The Wolf Times — One creative daily puzzle every day, paired with deadpan reporting on events that could never possibly happen.">
+  <link rel="stylesheet" href="/the-wolf-times/style.css">
+</head>
+<body>
+  <div class="paper-sheet">
+    <!-- Top Utility & Edition Metadata Bar -->
+    <div class="edition-bar" role="region" aria-label="Edition details">
+      <div class="edition-left">
+        <span class="meta-item">VOL. I &middot; NO. 1</span>
+        <span class="meta-sep" aria-hidden="true">|</span>
+        <span class="meta-item">ONE GAME A DAY</span>
+      </div>
+      <div class="edition-center">
+        <time id="currentDate" datetime="2026-11-29">SUNDAY, NOVEMBER 29, 2026</time>
+      </div>
+      <div class="edition-right">
+        <a href="#daily-games" class="text-action">Today’s Game</a>
+        <span class="meta-sep" aria-hidden="true">|</span>
+        <button type="button" class="text-action" id="printEditionBtn">Print Edition</button>
+        <span class="meta-sep" aria-hidden="true">|</span>
+        <a href="#subscribe" class="text-action">Subscribe</a>
+      </div>
+    </div>
+
+    <!-- Main Newspaper Masthead -->
+    <header class="masthead">
+      <div class="masthead-rule-top" aria-hidden="true"></div>
+      <div class="masthead-inner">
+        <div class="masthead-ear masthead-ear-left">
+          <p class="ear-title">Today’s Daily Game</p>
+          <p class="ear-sub" id="earTodayGame">PACK &middot; Daily Word Groups</p>
+        </div>
+
+        <h1 class="masthead-title">
+          <a href="#top" id="top">The Wolf Times</a>
+        </h1>
+
+        <div class="masthead-ear masthead-ear-right" aria-hidden="true">
+          <p class="ear-title">Editorial Guarantee</p>
+          <p class="ear-sub">“All the News That Could Never Possibly Happen”</p>
+        </div>
+      </div>
+
+      <div class="masthead-subbar">
+        <span>NEW YORK &amp; THE MOON</span>
+        <span class="diamond" aria-hidden="true">&diams;</span>
+        <span>ONE ORIGINAL PUZZLE EVERY DAY</span>
+        <span class="diamond" aria-hidden="true">&diams;</span>
+        <span>DIABOLICAL DISPATCHES</span>
+      </div>
+
+      <nav class="section-nav" aria-label="Newsletter sections">
+        <a href="#daily-games" class="nav-link nav-anchor">Daily Games</a>
+        <button type="button" class="nav-link active" data-filter="all">Front Page</button>
+        <button type="button" class="nav-link" data-filter="world">World &amp; Space</button>
+        <button type="button" class="nav-link" data-filter="tech">Tech &amp; Policy</button>
+        <button type="button" class="nav-link" data-filter="economy">Economy &amp; Culture</button>
+        <a href="#briefing" class="nav-link nav-anchor">In Brief</a>
+      </nav>
+    </header>
+
+    <main class="broadsheet-main">
+      <!-- =================================================================
+           THE WOLF TIMES GAMES — ONE CREATIVE GAME A DAY PAVILION
+           ================================================================= -->
+      <section class="games-pavilion" id="daily-games" aria-label="The Wolf Times Daily Games">
+        <div class="games-header">
+          <div class="games-header-left">
+            <p class="kicker-small">THE WOLF TIMES GAMES &middot; DAILY EDITION</p>
+            <h2 class="games-title" id="gamesSectionTitle">Today’s Daily Game</h2>
+            <p class="games-subtitle" id="gamesSectionSubtitle">
+              A fresh creative puzzle unlocks every day at midnight. Solve today’s official challenge or explore the full Wolf Times Games rotation below.
+            </p>
+          </div>
+          <div class="games-header-right">
+            <div class="countdown-box">
+              <span class="countdown-label">NEXT DAILY GAME IN</span>
+              <span class="countdown-clock" id="dailyCountdown">--:--:--</span>
+            </div>
+            <div class="streak-box">
+              <span class="countdown-label">DAILY STREAK</span>
+              <span class="countdown-clock" id="dailyStreakDisplay">0 DAYS</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 7-Day Rotation Strip -->
+        <div class="rotation-strip" id="rotationStrip" aria-label="Weekly game schedule">
+          <!-- Populated dynamically by app.js -->
+        </div>
+
+        <!-- Game Selector Tabs -->
+        <div class="games-tabs" role="tablist" aria-label="Select Wolf Times Game">
+          <button type="button" class="game-tab" role="tab" data-game="pack" id="tab-pack">
+            <span class="tab-name">PACK</span>
+            <span class="tab-desc">Group 16 words into 4 secret sets</span>
+            <span class="tab-badge" id="badge-pack"></span>
+          </button>
+          <button type="button" class="game-tab" role="tab" data-game="howl" id="tab-howl">
+            <span class="tab-name">HOWL</span>
+            <span class="tab-desc">Deduce the 5-letter word in 6 tries</span>
+            <span class="tab-badge" id="badge-howl"></span>
+          </button>
+          <button type="button" class="game-tab" role="tab" data-game="redact" id="tab-redact">
+            <span class="tab-name">REDACT</span>
+            <span class="tab-desc">Declassify a blacked-out headline</span>
+            <span class="tab-badge" id="badge-redact"></span>
+          </button>
+        </div>
+
+        <!-- Game Stage -->
+        <div class="game-stage">
+          <!-- GAME 1: PACK (Connections-style) -->
+          <div class="game-panel" id="panel-pack" role="tabpanel" aria-labelledby="tab-pack">
+            <div class="panel-meta">
+              <div>
+                <h3 class="panel-title">PACK <span class="puzzle-edition-num" id="packIssueNum"></span></h3>
+                <p class="panel-instructions">Create four groups of four words that share a hidden editorial thread.</p>
+              </div>
+              <div class="mistakes-wrap" aria-live="polite">
+                <span class="mistakes-label">Mistakes Remaining:</span>
+                <span class="mistake-pips" id="packMistakes"></span>
+              </div>
+            </div>
+
+            <div class="pack-toast" id="packToast" role="status" aria-live="polite"></div>
+            <div class="pack-solved" id="packSolved"></div>
+            <div class="pack-grid" id="packGrid"></div>
+
+            <div class="game-controls">
+              <button type="button" class="editorial-btn" id="packShuffleBtn">Shuffle</button>
+              <button type="button" class="editorial-btn" id="packDeselectBtn">Deselect All</button>
+              <button type="button" class="editorial-btn editorial-btn-primary" id="packSubmitBtn" disabled>Submit Group</button>
+              <button type="button" class="editorial-btn" id="packNextBtn">Try Another Puzzle</button>
+              <button type="button" class="editorial-btn editorial-btn-share" id="packShareBtn" hidden>Copy Result Grid</button>
+            </div>
+          </div>
+
+          <!-- GAME 2: HOWL (5-Letter Daily Word) -->
+          <div class="game-panel" id="panel-howl" role="tabpanel" aria-labelledby="tab-howl" hidden>
+            <div class="panel-meta">
+              <div>
+                <h3 class="panel-title">HOWL <span class="puzzle-edition-num" id="howlIssueNum"></span></h3>
+                <p class="panel-instructions">Guess today’s five-letter word in six tries. Type on your keyboard or tap the press keys below.</p>
+              </div>
+              <div class="howl-legend">
+                <span class="legend-chip chip-correct">Exact</span>
+                <span class="legend-chip chip-present">Misplaced</span>
+                <span class="legend-chip chip-absent">Absent</span>
+              </div>
+            </div>
+
+            <div class="pack-toast" id="howlToast" role="status" aria-live="polite"></div>
+            <div class="howl-board" id="howlBoard" aria-label="Five-letter word grid"></div>
+            <div class="howl-keyboard" id="howlKeyboard" aria-label="On-screen keyboard"></div>
+
+            <div class="game-controls">
+              <button type="button" class="editorial-btn" id="howlNextBtn">Try Another Word</button>
+              <button type="button" class="editorial-btn editorial-btn-share" id="howlShareBtn" hidden>Copy Result Grid</button>
+            </div>
+          </div>
+
+          <!-- GAME 3: REDACT (Original Classified Headline Game) -->
+          <div class="game-panel" id="panel-redact" role="tabpanel" aria-labelledby="tab-redact" hidden>
+            <div class="panel-meta">
+              <div>
+                <h3 class="panel-title">REDACT <span class="puzzle-edition-num" id="redactIssueNum"></span></h3>
+                <p class="panel-instructions">Our censors blacked out four words in this breaking Wolf Times headline. Select a redacted bar, read the editor’s clue, and pick the matching word from the dossier below.</p>
+              </div>
+              <div class="mistakes-wrap" aria-live="polite">
+                <span class="mistakes-label">Editor Strikes Left:</span>
+                <span class="mistake-pips" id="redactStrikes"></span>
+              </div>
+            </div>
+
+            <div class="pack-toast" id="redactToast" role="status" aria-live="polite"></div>
+
+            <div class="redact-dossier">
+              <div class="dossier-stamp" id="redactStamp">CLASSIFIED DISPATCH</div>
+              <p class="redact-headline" id="redactHeadline"></p>
+              <div class="redact-clues" id="redactClues"></div>
+            </div>
+
+            <div class="redact-bank-wrap">
+              <p class="kicker-small">DOSSIER WORD BANK (4 TRUE WORDS &middot; 4 DECOYS)</p>
+              <div class="redact-bank" id="redactBank"></div>
+            </div>
+
+            <div class="game-controls">
+              <button type="button" class="editorial-btn" id="redactClearBtn">Clear Unlocked</button>
+              <button type="button" class="editorial-btn editorial-btn-primary" id="redactSubmitBtn" disabled>Declassify Headline</button>
+              <button type="button" class="editorial-btn" id="redactNextBtn">Try Another Dossier</button>
+              <button type="button" class="editorial-btn editorial-btn-share" id="redactShareBtn" hidden>Copy Result Grid</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Double-Rule Divider into Front Page News -->
+      <div class="section-divider" aria-hidden="true">
+        <span>FRONT PAGE &middot; TODAY’S UNBELIEVABLE DISPATCHES</span>
+      </div>
+
+      <!-- Front Page 3-Column Broadsheet Spread -->
+      <section class="front-spread" aria-label="Front page stories">
+        <!-- Left Rail: Diabolical Dispatches -->
+        <aside class="rail-left" aria-label="Breaking Absurdities">
+          <p class="column-kicker">METROPOLITAN &amp; DOMESTIC</p>
+
+          <article class="rail-story" data-category="world" data-article-id="pigeon-union">
+            <p class="kicker-small">NEW YORK METRO</p>
+            <h2 class="rail-headline">
+              <button type="button" class="story-trigger" data-article-id="pigeon-union">
+                New York Pigeons Unionize, Demand Breadcrumbs Be Replaced With Artisanal Sourdough
+              </button>
+            </h2>
+            <p class="rail-deck">
+              Over four million birds staged a coordinated refusal to scatter on Fifth Avenue, halting pedestrian traffic for six hours until bakery negotiations resumed.
+            </p>
+            <p class="byline">By MARGARET FINCH &middot; <span class="photo-cue">Includes AI Press Photo</span></p>
+          </article>
+
+          <hr class="hairline">
+
+          <article class="rail-story" data-category="tech" data-article-id="microwave-pact">
+            <p class="kicker-small">CONSUMER INVESTIGATIONS</p>
+            <h2 class="rail-headline">
+              <button type="button" class="story-trigger" data-article-id="microwave-pact">
+                Nation’s Microwaves Form Secret Pact to Heat Only the Bowl and Never the Soup
+              </button>
+            </h2>
+            <p class="rail-deck">
+              Leaked firmware logs reveal kitchen appliances have been deliberately leaving tomato bisque frozen in the center since 1998 “purely for the love of the game.”
+            </p>
+            <p class="byline">By CLARA VANCE &middot; <span class="photo-cue">Includes AI Press Photo</span></p>
+          </article>
+
+          <hr class="hairline">
+
+          <article class="rail-story" data-category="world" data-article-id="lost-socks">
+            <p class="kicker-small">FOREIGN AFFAIRS</p>
+            <h2 class="rail-headline">
+              <button type="button" class="story-trigger" data-article-id="lost-socks">
+                Missing Left Socks Discovered Running Sovereign Tax-Free Nation Behind Dryer Vent
+              </button>
+            </h2>
+            <p class="rail-deck">
+              The Republic of Lintonia has formally petitioned the United Nations for recognition and refuses to extradite argyle nationals.
+            </p>
+            <p class="byline">By ARTHUR HALE &middot; <span class="photo-cue">Includes AI Press Photo</span></p>
+          </article>
+        </aside>
+
+        <!-- Center Feature: Lead Front Page Story -->
+        <article class="lead-story" data-category="world" data-article-id="moon-hoa">
+          <div class="lead-header">
+            <p class="kicker-lead">EXCLUSIVE &middot; SOLAR SYSTEM POLITICS</p>
+            <h2 class="lead-headline">
+              <button type="button" class="story-trigger" data-article-id="moon-hoa">
+                NASA Confirms the Moon Has Formed an HOA, Fines Earth $4.2 Trillion for Unapproved Tides
+              </button>
+            </h2>
+            <p class="lead-deck">
+              Lunar bylaw officers cited “unsightly continental drift” and threatened to tow the Pacific Ocean by Tuesday if coastal compliance forms are not notarized.
+            </p>
+            <p class="byline lead-byline">By ELY WOLF &middot; Published November 29, 2026</p>
+          </div>
+
+          <!-- AI-Generated Front Page Press Photo -->
+          <figure class="lead-figure">
+            <button type="button" class="figure-trigger" data-article-id="moon-hoa" aria-label="Open full story and enlarge Moon HOA photograph">
+              <img
+                src="/the-wolf-times/assets/moon-hoa.jpg"
+                alt="An HOA inspector in a beige polo shirt and spacesuit helmet measuring a lunar crater while glaring sternly at Earth"
+                class="lead-photo"
+              >
+            </button>
+            <figcaption class="figure-caption">
+              A lunar homeowners association inspector measuring an unpermitted crater border near the Sea of Tranquility on Friday. <em>AI-Generated Press Photo &middot; The Wolf Times Photo Desk.</em>
+            </figcaption>
+          </figure>
+
+          <div class="lead-body">
+            <p class="drop-cap">
+              HOUSTON — Humanity’s oldest celestial neighbor has officially incorporated as the Tranquility Estates Homeowners Association, issuing Earth a formal Notice of Aesthetic Non-Compliance late Thursday alongside a $4.2 trillion penalty for “chronic, loud, and unapproved tidal activity.”
+            </p>
+            <p>
+              In a fourteen-page certified transmission sent via deep-space telemetry, Lunar Board President Gary Henderson noted that Earth’s oceans had repeatedly crossed property lines without filing Form 12-B, and warned that clouds were “visibly lowering neighborhood orbit values.”
+            </p>
+            <p>
+              Emergency talks at the United Nations stalled after lunar delegates insisted that Mount Everest exceeds the strict 18-foot privacy fence limit and must be trimmed to regulation height before the next full moon.
+            </p>
+          </div>
+
+          <div class="lead-footer">
+            <button type="button" class="read-more-link" data-article-id="moon-hoa">
+              Read full front-page investigation &amp; inspect AI press photo &rarr;
+            </button>
+          </div>
+        </article>
+
+        <!-- Right Rail: The Morning Briefing & Quote -->
+        <aside class="rail-right" id="briefing" aria-label="The Briefing">
+          <div class="briefing-box">
+            <p class="column-kicker">THE MORNING BRIEFING</p>
+            <p class="briefing-sub">Four utterly implausible developments to begin your day.</p>
+
+            <ol class="briefing-list">
+              <li>
+                <span class="brief-num">01.</span>
+                <div>
+                  <strong>Calendar Dispute:</strong> Wednesday has threatened to leave the seven-day week unless it is promoted to a weekend or given its own federal parade.
+                </div>
+              </li>
+              <li>
+                <span class="brief-num">02.</span>
+                <div>
+                  <strong>Traffic Update:</strong> City planners confirmed that the single shopping cart with the wobbling front-left wheel has been elected mayor of two suburbs.
+                </div>
+              </li>
+              <li>
+                <span class="brief-num">03.</span>
+                <div>
+                  <strong>Culinary Ethics:</strong> A blue-ribbon panel ruled that anyone who bites straight across a Kit Kat bar without snapping it will be tried in The Hague.
+                </div>
+              </li>
+              <li>
+                <span class="brief-num">04.</span>
+                <div>
+                  <strong>Weather Forecast:</strong> Partly suspicious with a 90% chance of stepping on the one wet spot on the kitchen floor while wearing fresh socks.
+                </div>
+              </li>
+            </ol>
+          </div>
+
+          <hr class="hairline">
+
+          <blockquote class="pull-quote">
+            <p class="quote-label">QUOTE OF THE ISSUE</p>
+            <p class="quote-text">
+              “We didn’t want to tow the Pacific Ocean, frankly, but rules are rules and the Earth knew the bylaws when it entered this orbit.”
+            </p>
+            <footer class="quote-attr">— Gary Henderson, Tranquility Estates Lunar HOA</footer>
+          </blockquote>
+
+          <hr class="hairline">
+
+          <div class="weather-almanac">
+            <p class="column-kicker">DAILY GAMES LEDGER</p>
+            <dl class="almanac-list">
+              <div class="almanac-row">
+                <dt>Today’s Puzzle</dt>
+                <dd id="ledgerTodayGame">PACK</dd>
+              </div>
+              <div class="almanac-row">
+                <dt>Puzzles Solved</dt>
+                <dd id="ledgerSolvedCount">0 / 3</dd>
+              </div>
+              <div class="almanac-row">
+                <dt>Current Streak</dt>
+                <dd id="ledgerStreak">0 Days</dd>
+              </div>
+              <div class="almanac-row">
+                <dt>Articles w/ AI Photos</dt>
+                <dd>7 Dispatches</dd>
+              </div>
+            </dl>
+          </div>
+        </aside>
+      </section>
+
+      <!-- Double-Rule Section Divider -->
+      <div class="section-divider" aria-hidden="true">
+        <span>MORE IMPOSSIBLE REPORTING &middot; CLICK ANY ARTICLE FOR AI PRESS PHOTO</span>
+      </div>
+
+      <!-- Secondary 3-Column Feature Strip -->
+      <section class="secondary-grid" aria-label="Section dispatches">
+        <article class="section-card" data-category="tech" data-article-id="wifi-riddles">
+          <p class="kicker-small">TECH &amp; TELECOMMUNICATIONS</p>
+          <h3 class="card-headline">
+            <button type="button" class="story-trigger" data-article-id="wifi-riddles">
+              FCC Approves Mandatory Rule Requiring Wi-Fi Routers to Speak Only in Medieval Riddles
+            </button>
+          </h3>
+          <p class="card-excerpt">
+            Unplugging the modem for thirty seconds no longer works; households must now correctly answer three cryptic couplets delivered by a blinking amber light.
+          </p>
+          <p class="byline">By MARCUS REID &middot; <span class="photo-cue">Includes AI Press Photo</span></p>
+        </article>
+
+        <article class="section-card" data-category="economy" data-article-id="gravity-sub">
+          <p class="kicker-small">BUSINESS &amp; PHYSICS</p>
+          <h3 class="card-headline">
+            <button type="button" class="story-trigger" data-article-id="gravity-sub">
+              Gravity Announces $19.99 Monthly Subscription Tier; Free Users Limited to Three Steps per Hour
+            </button>
+          </h3>
+          <p class="card-excerpt">
+            Commuters drifted two feet above Midtown sidewalks this morning after declining Gravity+ Platinum, which promises ad-free downward acceleration.
+          </p>
+          <p class="byline">By ELENA MORROW &middot; <span class="photo-cue">Includes AI Press Photo</span></p>
+        </article>
+
+        <article class="section-card" data-category="economy" data-article-id="fed-dog">
+          <p class="kicker-small">MARKETS &amp; MONETARY POLICY</p>
+          <h3 class="card-headline">
+            <button type="button" class="story-trigger" data-article-id="fed-dog">
+              Federal Reserve Grants Golden Retrievers Power to Set Interest Rates Based on “Vibe Checks”
+            </button>
+          </h3>
+          <p class="card-excerpt">
+            Wall Street rallied 420 points after Chair Barnaby dropped a soggy tennis ball behind the podium and wagged his tail aggressively at inflation charts.
+          </p>
+          <p class="byline">By JULIAN MERCER &middot; <span class="photo-cue">Includes AI Press Photo</span></p>
+        </article>
+      </section>
+
+      <!-- Newsletter Subscribe Banner -->
+      <section class="subscribe-section" id="subscribe" aria-label="Newsletter subscription">
+        <div class="subscribe-inner">
+          <div class="subscribe-copy">
+            <p class="kicker-small">THE DAILY DISPATCH &amp; PUZZLE ALERT</p>
+            <h2 class="subscribe-heading">Receive The Wolf Times Every Morning</h2>
+            <p class="subscribe-desc">
+              One fresh daily game at midnight and a front page full of stories that have zero business being true.
+            </p>
+          </div>
+          <form class="subscribe-form" id="subscribeForm" novalidate>
+            <label for="subscriberEmail" class="sr-only">Email address</label>
+            <input
+              type="email"
+              id="subscriberEmail"
+              name="email"
+              placeholder="Enter your email address"
+              autocomplete="email"
+              required
+            >
+            <button type="submit" class="subscribe-btn">Subscribe</button>
+          </form>
+          <p class="subscribe-status" id="subscribeStatus" role="status" aria-live="polite"></p>
+        </div>
+      </section>
+    </main>
+
+    <!-- Colophon Footer -->
+    <footer class="colophon">
+      <div class="colophon-rule" aria-hidden="true"></div>
+      <p class="colophon-brand">The Wolf Times</p>
+      <p class="colophon-meta">
+        Daily Creative Games &amp; Satirical Broadsheet &middot; Typeset Strictly in Times New Roman &middot; &copy; 2026 The Wolf Times.
+      </p>
+      <div class="colophon-links">
+        <a href="#top">Back to Top</a>
+        <span aria-hidden="true">&middot;</span>
+        <a href="#daily-games">Today’s Game</a>
+        <span aria-hidden="true">&middot;</span>
+        <button type="button" class="text-action" id="footerPrintBtn">Print This Issue</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Full Article Reader Dialog with AI-Generated Thumbnail -->
+  <dialog class="article-dialog" id="articleDialog" aria-labelledby="dialogTitle">
+    <div class="dialog-sheet">
+      <div class="dialog-topbar">
+        <span class="dialog-brand">The Wolf Times</span>
+        <button type="button" class="dialog-close" id="closeDialogBtn" aria-label="Close article">Close &times;</button>
+      </div>
+      <article class="dialog-article">
+        <p class="kicker-small" id="dialogCategory"></p>
+        <h2 class="dialog-title" id="dialogTitle"></h2>
+        <p class="dialog-deck" id="dialogDeck"></p>
+        <p class="byline dialog-byline" id="dialogByline"></p>
+
+        <figure class="dialog-figure">
+          <img id="dialogImage" class="dialog-thumbnail" src="" alt="">
+          <figcaption class="dialog-caption">
+            <span id="dialogCaption"></span>
+            <span class="ai-credit">AI-Generated Editorial Thumbnail &middot; The Wolf Times Photo Desk</span>
+          </figcaption>
+        </figure>
+
+        <div class="dialog-body" id="dialogBody"></div>
+      </article>
+      <div class="dialog-footer">
+        <button type="button" class="text-action" id="dialogPrintBtn">Print Article</button>
+        <button type="button" class="dialog-done-btn" id="doneDialogBtn">Return to Front Page</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="/the-wolf-times/app.js"></script>
+</body>
+</html>
