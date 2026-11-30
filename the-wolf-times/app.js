@@ -739,7 +739,7 @@
     puzzleIdx: getWeekNumber() % PROOF_PUZZLES.length,
     found: new Set(),
     hintedWord: null,
-    strikesLeft: 4,
+    mistakesLeft: 1,
     historyIcons: [],
     finished: false
   };
@@ -748,7 +748,7 @@
     proofState.puzzleIdx = ((puzzleIdx % PROOF_PUZZLES.length) + PROOF_PUZZLES.length) % PROOF_PUZZLES.length;
     proofState.found = new Set();
     proofState.hintedWord = null;
-    proofState.strikesLeft = 4;
+    proofState.mistakesLeft = 1;
     proofState.historyIcons = [];
     proofState.finished = false;
 
@@ -784,11 +784,9 @@
     foundEl.textContent = `${proofState.found.size}/${totalErrors}`;
 
     pipsEl.innerHTML = '';
-    for (let i = 0; i < 4; i++) {
-      const pip = document.createElement('span');
-      pip.className = 'pip' + (i >= proofState.strikesLeft ? ' used' : '');
-      pipsEl.appendChild(pip);
-    }
+    const pip = document.createElement('span');
+    pip.className = 'pip' + (proofState.mistakesLeft < 1 ? ' used' : '');
+    pipsEl.appendChild(pip);
 
     stampEl.className = 'galley-stamp';
     if (proofState.finished && proofState.found.size === totalErrors) {
@@ -853,7 +851,11 @@
 
       if (proofState.found.size === totalErrors) {
         proofState.finished = true;
-        setProofToast(`Clean press! Caught all 5 sabotages with ${proofState.strikesLeft} strike${proofState.strikesLeft === 1 ? '' : 's'} to spare.`);
+        setProofToast(
+          proofState.mistakesLeft === 1
+            ? 'Flawless copy desk! Caught all 5 sabotages with zero mess-ups.'
+            : 'Clean press! Caught all 5 sabotages using your 1 allowed mess-up.'
+        );
         document.getElementById('proofShareBtn').hidden = false;
         markGameSolved('proofreader');
       } else {
@@ -863,18 +865,18 @@
       return;
     }
 
-    proofState.strikesLeft -= 1;
+    proofState.mistakesLeft -= 1;
     proofState.historyIcons.push('❌');
     btnEl.classList.add('is-clean-clicked');
     setTimeout(() => btnEl.classList.remove('is-clean-clicked'), 380);
 
-    if (proofState.strikesLeft <= 0) {
+    if (proofState.mistakesLeft < 0) {
       proofState.finished = true;
-      setProofToast('Out of red-pencil strikes — missed sabotages are now circled in red.');
+      setProofToast('Press stopped! You used up your 1 mess-up—missed sabotages are now circled in red.');
       document.getElementById('proofShareBtn').hidden = false;
       renderProofreader();
     } else {
-      setProofToast(`“${word}” is actually clean copy! ${proofState.strikesLeft} strike${proofState.strikesLeft === 1 ? '' : 's'} left.`);
+      setProofToast(`“${word}” is clean copy! That was your 1 mess-up—one more wrong click stops the press.`);
       renderProofreader();
     }
   }
