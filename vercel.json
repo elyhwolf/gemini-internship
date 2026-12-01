@@ -25,6 +25,8 @@
     { "source": "/the-wolf-times/(.*)", "destination": "/the-wolf-times/index.html" },
     { "source": "/wolf-times", "destination": "/the-wolf-times/index.html" },
     { "source": "/wolf-times/(.*)", "destination": "/the-wolf-times/index.html" },
+    { "source": "/paintdaily", "destination": "/paintdaily/index.html" },
+    { "source": "/paintdaily/(.*)", "destination": "/paintdaily/index.html" },
     { "source": "/", "destination": "/yt2mp3/index.html" }
   ]
 }
