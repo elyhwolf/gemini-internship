@@ -107,19 +107,72 @@
   }
 
   function computeDeltaE(hslA, hslB) {
-    const labA = rgbToLab(hslToRgb(hslA.h, hslA.s, hslA.l));
-    const labB = rgbToLab(hslToRgb(hslB.h, hslB.s, hslB.l));
+    // True CIEDE2000 (ΔE00) — corrects Lab blue/purple distortion for human-accurate scoring
+    const [L1, a1, b1] = rgbToLab(hslToRgb(hslA.h, hslA.s, hslA.l));
+    const [L2, a2, b2] = rgbToLab(hslToRgb(hslB.h, hslB.s, hslB.l));
+
+    const deg = (r) => (r * 180) / Math.PI;
+    const rad = (d) => (d * Math.PI) / 180;
+
+    const avgL = (L1 + L2) / 2;
+    const C1 = Math.hypot(a1, b1);
+    const C2 = Math.hypot(a2, b2);
+    const avgC = (C1 + C2) / 2;
+    const avgC7 = Math.pow(avgC, 7);
+    const G = 0.5 * (1 - Math.sqrt(avgC7 / (avgC7 + Math.pow(25, 7))));
+
+    const a1p = a1 * (1 + G);
+    const a2p = a2 * (1 + G);
+    const C1p = Math.hypot(a1p, b1);
+    const C2p = Math.hypot(a2p, b2);
+    const avgCp = (C1p + C2p) / 2;
+
+    const h1p = (a1p === 0 && b1 === 0) ? 0 : (deg(Math.atan2(b1, a1p)) + 360) % 360;
+    const h2p = (a2p === 0 && b2 === 0) ? 0 : (deg(Math.atan2(b2, a2p)) + 360) % 360;
+
+    const dLp = L2 - L1;
+    const dCp = C2p - C1p;
+    let dhp = 0;
+    if (C1p * C2p !== 0) {
+      if (Math.abs(h2p - h1p) <= 180) dhp = h2p - h1p;
+      else if (h2p - h1p > 180) dhp = (h2p - h1p) - 360;
+      else dhp = (h2p - h1p) + 360;
+    }
+    const dHp = 2 * Math.sqrt(C1p * C2p) * Math.sin(rad(dhp / 2));
+
+    let avgHp = h1p + h2p;
+    if (C1p * C2p !== 0) {
+      if (Math.abs(h1p - h2p) <= 180) avgHp = (h1p + h2p) / 2;
+      else if (h1p + h2p < 360) avgHp = (h1p + h2p + 360) / 2;
+      else avgHp = (h1p + h2p - 360) / 2;
+    }
+
+    const T = 1
+      - 0.17 * Math.cos(rad(avgHp - 30))
+      + 0.24 * Math.cos(rad(2 * avgHp))
+      + 0.32 * Math.cos(rad(3 * avgHp + 6))
+      - 0.20 * Math.cos(rad(4 * avgHp - 63));
+
+    const dTheta = 30 * Math.exp(-Math.pow((avgHp - 275) / 25, 2));
+    const avgCp7 = Math.pow(avgCp, 7);
+    const RC = 2 * Math.sqrt(avgCp7 / (avgCp7 + Math.pow(25, 7)));
+    const SL = 1 + (0.015 * Math.pow(avgL - 50, 2)) / Math.sqrt(20 + Math.pow(avgL - 50, 2));
+    const SC = 1 + 0.045 * avgCp;
+    const SH = 1 + 0.015 * avgCp * T;
+    const RT = -Math.sin(rad(2 * dTheta)) * RC;
+
     return Math.sqrt(
-      (labA[0] - labB[0]) ** 2 +
-      (labA[1] - labB[1]) ** 2 +
-      (labA[2] - labB[2]) ** 2
+      Math.pow(dLp / SL, 2) +
+      Math.pow(dCp / SC, 2) +
+      Math.pow(dHp / SH, 2) +
+      RT * (dCp / SC) * (dHp / SH)
     );
   }
 
   function scoreFromDeltaE(deltaE) {
-    if (deltaE <= 1.0) return MAX_PER_TRY;
-    const adjusted = deltaE - 1.0;
-    const raw = MAX_PER_TRY * Math.exp(-adjusted / 26.5);
+    if (deltaE <= 1.2) return MAX_PER_TRY;
+    const adjusted = deltaE - 1.2;
+    const raw = MAX_PER_TRY * Math.exp(-Math.pow(adjusted / 26.0, 1.35));
     return Math.max(0, Math.min(MAX_PER_TRY, Math.round(raw)));
   }
 
