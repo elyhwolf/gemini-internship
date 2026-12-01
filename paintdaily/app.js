@@ -276,8 +276,6 @@
   let store = loadStore();
 
   const state = {
-    isPractice: false,
-    practiceRun: 0,
     palette: [],
     currentTry: 0,
     phase: 'study',
@@ -289,7 +287,6 @@
   }
 
   function startDailyGame() {
-    state.isPractice = false;
     state.palette = generatePalette(getTodayUtcDay() * 131 + 17);
     const todayKey = getTodayKey();
     const saved = store.dailyHistory[todayKey];
@@ -304,18 +301,6 @@
       state.phase = 'study';
     }
     renderAll();
-  }
-
-  function startPracticeGame() {
-    state.isPractice = true;
-    state.practiceRun += 1;
-    state.palette = generatePalette(Date.now() ^ (state.practiceRun * 9973));
-    state.results = [];
-    state.currentTry = 0;
-    state.phase = 'study';
-    playStepSound();
-    renderAll();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   /* =========================================================================
@@ -358,12 +343,10 @@
   function renderHeaderStats() {
     const now = new Date();
     const dateStr = now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).toUpperCase();
-    document.getElementById('editionLabel').textContent = state.isPractice
-      ? `PRACTICE SET #${pad3(state.practiceRun)} · ${dateStr}`
-      : `EDITION NO. ${pad3(getDailyNumber())} · ${dateStr}`;
+    document.getElementById('editionLabel').textContent = `EDITION NO. ${pad3(getDailyNumber())} · ${dateStr}`;
     document.getElementById('streakVal').textContent = String(store.streak);
     document.getElementById('bestVal').textContent = store.bestScore.toLocaleString();
-    document.getElementById('modeBadge').textContent = state.isPractice ? 'PRACTICE SCORE' : 'DAILY SCORE';
+    document.getElementById('modeBadge').textContent = 'DAILY SCORE';
   }
 
   function renderTriesStrip() {
@@ -513,7 +496,7 @@
   function buildShareText() {
     const total = getTotalScore();
     const rank = getFinalRank(total);
-    const label = state.isPractice ? `PRACTICE #${pad3(state.practiceRun)}` : `NO. ${pad3(getDailyNumber())}`;
+    const label = `NO. ${pad3(getDailyNumber())}`;
     const lines = state.results.map(
       (r, i) => `0${i + 1}  ${scoreToPrecisionBar(r.pts)}  ${String(r.pts).padStart(4, ' ')} / ${MAX_PER_TRY}`
     );
@@ -532,9 +515,7 @@
     const rank = getFinalRank(total);
     const avgPct = Math.round((state.results.reduce((s, r) => s + r.pct, 0) / TOTAL_TRIES) * 10) / 10;
 
-    document.getElementById('summaryKicker').textContent = state.isPractice
-      ? `PAINTDAILY PRACTICE #${pad3(state.practiceRun)} COMPLETE`
-      : `PAINTDAILY EDITION #${pad3(getDailyNumber())} COMPLETE`;
+    document.getElementById('summaryKicker').textContent = `PAINTDAILY EDITION #${pad3(getDailyNumber())} COMPLETE`;
     document.getElementById('summaryRankTitle').textContent = rank;
     document.getElementById('summaryFinalScore').textContent = total.toLocaleString();
     document.getElementById('summarySub').textContent = `Average perceptual accuracy: ${avgPct}% across 5 specimens`;
@@ -617,17 +598,15 @@
     const total = getTotalScore();
     if (total > store.bestScore) store.bestScore = total;
 
-    if (!state.isPractice) {
-      const todayKey = getTodayKey();
-      if (!store.dailyHistory[todayKey]) {
-        const y = new Date();
-        y.setDate(y.getDate() - 1);
-        const yKey = `${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, '0')}-${String(y.getDate()).padStart(2, '0')}`;
-        store.streak = store.lastCompletedDate === yKey ? store.streak + 1 : 1;
-        store.lastCompletedDate = todayKey;
-      }
-      store.dailyHistory[todayKey] = { score: total, results: state.results };
+    const todayKey = getTodayKey();
+    if (!store.dailyHistory[todayKey]) {
+      const y = new Date();
+      y.setDate(y.getDate() - 1);
+      const yKey = `${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, '0')}-${String(y.getDate()).padStart(2, '0')}`;
+      store.streak = store.lastCompletedDate === yKey ? store.streak + 1 : 1;
+      store.lastCompletedDate = todayKey;
     }
+    store.dailyHistory[todayKey] = { score: total, results: state.results };
 
     saveStore(store);
     renderAll();
@@ -671,7 +650,7 @@
 
     const total = getTotalScore();
     const rank = getFinalRank(total);
-    const label = state.isPractice ? `PRACTICE SET #${pad3(state.practiceRun)}` : `EDITION NO. ${pad3(getDailyNumber())}`;
+    const label = `EDITION NO. ${pad3(getDailyNumber())}`;
 
     ctx.fillStyle = '#141311';
     ctx.font = '46px Georgia, serif';
@@ -768,7 +747,6 @@
 
     document.getElementById('copyShareBtn').addEventListener('click', handleCopyShare);
     document.getElementById('downloadPngBtn').addEventListener('click', handleDownloadPng);
-    document.getElementById('practiceModeBtn').addEventListener('click', startPracticeGame);
 
     const soundBtn = document.getElementById('soundBtn');
     const soundOnIcon = document.getElementById('soundOnIcon');
