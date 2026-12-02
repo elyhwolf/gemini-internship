@@ -15,16 +15,138 @@
     : '/api/paintdaily';
   const EPOCH_UTC_DAY = Math.floor(Date.UTC(2026, 10, 30) / 86400000);
 
-  const CURATED_NAMES = [
-    'Venetian Terracotta', 'Kyoto Matcha', 'Adriatic Cobalt', 'Dusty Periwinkle',
-    'Burnt Persimmon', 'Nordic Pine', 'Warm Ochre', 'Velvet Aubergine',
-    'Coastal Sage', 'Sunbaked Clay', 'Electric Cerulean', 'Saffron Honey',
-    'Pressed Fig', 'Seafoam Glass', 'Canyon Coral', 'Midnight Teal',
-    'Smoked Paprika', 'Wisteria Mist', 'Olive Grove', 'Cinnamon Fig',
-    'Glacier Slate', 'Amber Resin', 'Rosewood Ink', 'Pistachio Cream',
-    'Indigo Denim', 'Apricot Sorbet', 'Moss Velvet', 'Bordeaux Plum',
-    'Tangerine Peel', 'Harbor Petrol', 'Lavish Lilac', 'Marigold Dusk'
+  /* =========================================================================
+     HSL-AWARE SEMANTIC COLOR NAMING ENGINE
+     Names match each swatch's actual hue, saturation, and lightness, and
+     vary deterministically every day.
+     ========================================================================= */
+  const COLOR_FAMILIES = [
+    {
+      // Red (345..360 or 0..12)
+      match: (h) => h >= 345 || h < 12,
+      dark: ['Oxblood', 'Bordeaux', 'Garnet', 'Deep Crimson', 'Merlot', 'Burgundy'],
+      mid: ['Scarlet', 'Vermilion', 'Carmine', 'Ruby Red', 'Cinnabar', 'Poppy Red'],
+      light: ['Rosewater', 'Shell Coral', 'Watermelon', 'Flamingo Pink', 'Blush Red'],
+      muted: ['Brick Red', 'Rosewood', 'Terracotta Clay', 'Dusty Crimson', 'Muted Garnet']
+    },
+    {
+      // Red-Orange (12..28)
+      match: (h) => h >= 12 && h < 28,
+      dark: ['Burnt Sienna', 'Mahogany', 'Rust Iron', 'Chestnut', 'Smoked Clay'],
+      mid: ['Venetian Terracotta', 'Burnt Persimmon', 'Smoked Paprika', 'Canyon Coral', 'Red Copper'],
+      light: ['Warm Salmon', 'Coral Peach', 'Melon', 'Sunlit Coral', 'Apricot Blush'],
+      muted: ['Sunbaked Clay', 'Sienna Dust', 'Kiln Brick', 'Desert Rust', 'Muted Coral']
+    },
+    {
+      // Orange / Amber (28..46)
+      match: (h) => h >= 28 && h < 46,
+      dark: ['Amber Resin', 'Cinnamon Bark', 'Raw Umber', 'Spiced Bronze', 'Caramel'],
+      mid: ['Tangerine Peel', 'Marigold Dusk', 'Warm Ochre', 'Saffron Honey', 'Burnt Orange'],
+      light: ['Apricot Sorbet', 'Butterscotch', 'Nectarine', 'Sandstone', 'Golden Peach'],
+      muted: ['Warm Sandstone', 'Ochre Dust', 'Camel', 'Toasted Almond', 'Muted Ochre']
+    },
+    {
+      // Yellow / Gold (46..70)
+      match: (h) => h >= 46 && h < 70,
+      dark: ['Antique Brass', 'Olive Gold', 'Dark Mustard', 'Burnished Bronze', 'Ochre Moss'],
+      mid: ['Solar Mustard', 'Citrine Gold', 'Sunflower', 'Turmeric', 'Goldenrod'],
+      light: ['Buttercream', 'Lemon Chiffon', 'Champagne', 'Pale Straw', 'Vanilla Gold'],
+      muted: ['Flaxen Gold', 'Wheat Straw', 'Warm Khaki', 'Muted Brass', 'Linen Gold']
+    },
+    {
+      // Chartreuse / Lime (70..98)
+      match: (h) => h >= 70 && h < 98,
+      dark: ['Olive Grove', 'Forest Moss', 'Deep Lichen', 'Moss Velvet', 'Dark Fern'],
+      mid: ['Kyoto Matcha', 'Chartreuse', 'Pear Green', 'Meadow Lime', 'Citron'],
+      light: ['Pistachio Cream', 'Lime Frost', 'Spring Bud', 'Pale Celadon', 'Key Lime'],
+      muted: ['Dry Sage', 'Olive Mist', 'Lichen Green', 'Washed Moss', 'Muted Matcha']
+    },
+    {
+      // Green (98..150)
+      match: (h) => h >= 98 && h < 150,
+      dark: ['Nordic Pine', 'Hunter Green', 'Evergreen', 'Cypress', 'Bottle Green'],
+      mid: ['Emerald', 'Viridian', 'Jade Green', 'Fern Leaf', 'Clover'],
+      light: ['Mint Glass', 'Seafoam', 'Spring Mint', 'Soft Jade', 'Pistachio'],
+      muted: ['Coastal Sage', 'Eucalyptus', 'Dusty Fern', 'Feldspar Green', 'Muted Jade']
+    },
+    {
+      // Teal / Cyan (150..195)
+      match: (h) => h >= 150 && h < 195,
+      dark: ['Midnight Teal', 'Harbor Petrol', 'Deep Spruce', 'Abyssal Teal', 'Dark Pine Teal'],
+      mid: ['Lagoon Teal', 'Turquoise', 'Peacock Cyan', 'Malachite Teal', 'Aegean Teal'],
+      light: ['Seafoam Glass', 'Aqua Mist', 'Glacier Mint', 'Ice Cyan', 'Poolside Aqua'],
+      muted: ['Weathered Teal', 'Slate Teal', 'Sea Glass', 'Muted Petrol', 'Mist Teal']
+    },
+    {
+      // Sky / Cerulean (195..222)
+      match: (h) => h >= 195 && h < 222,
+      dark: ['Prussian Blue', 'Deep Marine', 'Storm Harbor', 'Dark Slate Blue', 'Ocean Depth'],
+      mid: ['Electric Cerulean', 'Azure', 'Riviera Blue', 'Pacific Blue', 'Clear Sky'],
+      light: ['Powder Blue', 'Glacier Blue', 'Ice Sky', 'Horizon Mist', 'Arctic Blue'],
+      muted: ['Glacier Slate', 'Steel Blue', 'Cadet Blue', 'Storm Mist', 'Dusty Cerulean']
+    },
+    {
+      // Cobalt / Royal Blue (222..254)
+      match: (h) => h >= 222 && h < 254,
+      dark: ['Midnight Navy', 'Indigo Ink', 'Sapphire Night', 'Oxford Blue', 'Deep Cobalt'],
+      mid: ['Adriatic Cobalt', 'Ultramarine', 'Royal Blue', 'Lapis Lazuli', 'Sapphire'],
+      light: ['Periwinkle', 'Cornflower', 'Hydrangea Blue', 'French Blue', 'Soft Cobalt'],
+      muted: ['Indigo Denim', 'Dusty Periwinkle', 'Blue Slate', 'Washed Denim', 'Muted Cobalt']
+    },
+    {
+      // Violet / Purple (254..286)
+      match: (h) => h >= 254 && h < 286,
+      dark: ['Velvet Aubergine', 'Deep Plum', 'Eggplant', 'Imperial Violet', 'Midnight Iris'],
+      mid: ['Amethyst', 'Royal Violet', 'Electric Indigo', 'Iris Purple', 'Concord Grape'],
+      light: ['Wisteria Mist', 'Lavish Lilac', 'Soft Lavender', 'Thistle', 'Iris Frost'],
+      muted: ['Dusty Violet', 'Heather Slate', 'Smoked Plum', 'Muted Lavender', 'Ash Violet']
+    },
+    {
+      // Magenta / Orchid (286..322)
+      match: (h) => h >= 286 && h < 322,
+      dark: ['Bordeaux Plum', 'Dark Mulberry', 'Blackberry', 'Damson', 'Pressed Fig'],
+      mid: ['Vibrant Orchid', 'Fuchsia', 'Wild Berry', 'Magenta', 'Peony'],
+      light: ['Lilac Blush', 'Orchid Mist', 'Soft Mauve', 'Petal Pink', 'Pink Heather'],
+      muted: ['Dusty Orchid', 'Smoked Mauve', 'Cinnamon Fig', 'Vintage Plum', 'Muted Berry']
+    },
+    {
+      // Rose / Berry (322..345)
+      match: (h) => h >= 322 && h < 345,
+      dark: ['Wineberry', 'Claret', 'Dark Raspberry', 'Garnet Rose', 'Mulled Wine'],
+      mid: ['Raspberry', 'Hibiscus', 'Cerise Rose', 'Crimson Rose', 'Wild Rose'],
+      light: ['Rose Quartz', 'Carnation Pink', 'Peony Mist', 'Ballet Pink', 'Soft Rose'],
+      muted: ['Rosewood Ink', 'Dusty Rose', 'Antique Rose', 'Mauve Rose', 'Muted Claret']
+    }
   ];
+
+  function nameForHsl(h, s, l, rng, usedNames) {
+    const family = COLOR_FAMILIES.find((f) => f.match(h)) || COLOR_FAMILIES[0];
+    let pool;
+    if (s < 46 && l >= 28 && l <= 68) {
+      pool = family.muted;
+    } else if (l < 37) {
+      pool = family.dark;
+    } else if (l > 63) {
+      pool = family.light;
+    } else {
+      pool = family.mid;
+    }
+
+    const startIdx = Math.floor(rng() * pool.length);
+    for (let offset = 0; offset < pool.length; offset++) {
+      const candidate = pool[(startIdx + offset) % pool.length];
+      if (!usedNames.has(candidate)) {
+        usedNames.add(candidate);
+        return candidate;
+      }
+    }
+
+    // Fallback with accurate lightness/chroma qualifier if pool exhausted
+    const qualifier = l < 37 ? 'Deep' : (l > 63 ? 'Pale' : (s < 48 ? 'Muted' : 'Vivid'));
+    const fallback = `${qualifier} ${pool[startIdx]}`;
+    usedNames.add(fallback);
+    return fallback;
+  }
 
   /* =========================================================================
      WEB AUDIO CHIMES
@@ -248,14 +370,7 @@
       const sectorHue = (baseHue + i * 72 + Math.floor(rng() * 38) - 19 + 360) % 360;
       const s = 32 + Math.floor(rng() * 62);
       const l = 22 + Math.floor(rng() * 56);
-
-      let name = CURATED_NAMES[Math.floor(rng() * CURATED_NAMES.length)];
-      let tries = 0;
-      while (usedNames.has(name) && tries < 20) {
-        name = CURATED_NAMES[Math.floor(rng() * CURATED_NAMES.length)];
-        tries++;
-      }
-      usedNames.add(name);
+      const name = nameForHsl(sectorHue, s, l, rng, usedNames);
       palette.push({ h: sectorHue, s, l, name });
     }
     return palette;
