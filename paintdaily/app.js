@@ -205,18 +205,20 @@
   }
 
   /* =========================================================================
-     DATE, SEEDED DAILY PALETTE & LOCAL STORAGE
+     GLOBAL UTC DATE, SEEDED DAILY PALETTE & LOCAL STORAGE
+     (UTC ensures players in Alaska, Atlanta, and worldwide share the exact
+      same daily palette and global leaderboard!)
      ========================================================================= */
   function getTodayUtcDay() {
     const now = new Date();
-    return Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);
+    return Math.floor(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) / 86400000);
   }
 
   function getTodayKey() {
     const now = new Date();
-    const y = now.getFullYear();
-    const m = String(now.getMonth() + 1).padStart(2, '0');
-    const d = String(now.getDate()).padStart(2, '0');
+    const y = now.getUTCFullYear();
+    const m = String(now.getUTCMonth() + 1).padStart(2, '0');
+    const d = String(now.getUTCDate()).padStart(2, '0');
     return `${y}-${m}-${d}`;
   }
 
@@ -443,7 +445,7 @@
     const dateKey = getTodayKey();
     const t0 = performance.now();
     try {
-      const resp = await fetch(`${API_URL}?date=${encodeURIComponent(dateKey)}`, { cache: 'no-store' });
+      const resp = await fetch(`${API_URL}?date=${encodeURIComponent(dateKey)}&_t=${Date.now()}`, { cache: 'no-store' });
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const json = await resp.json();
       const clientLatency = Math.max(1, Math.round(performance.now() - t0));
@@ -469,30 +471,6 @@
     const avgDe = Math.round((state.results.reduce((s, r) => s + r.deltaE, 0) / TOTAL_TRIES) * 100) / 100;
     const rankTitle = getFinalRank(total);
     const swatches = state.results.map((r) => [r.targetHex, r.guessHex]);
-    const entry = {
-      name: playerName,
-      score: total,
-      avgDeltaE: avgDe,
-      edition: getDailyNumber(),
-      date: dateKey,
-      rank: rankTitle,
-      swatches,
-      ts: Date.now()
-    };
-
-    // Always update local mirror immediately
-    const m = loadLocalMirror();
-    const lower = playerName.toLowerCase();
-    const dayArr = (m.daily[dateKey] || []).filter((e) => String(e.name).toLowerCase() !== lower);
-    dayArr.push(entry);
-    dayArr.sort((x, y) => (y.score - x.score) || (x.avgDeltaE - y.avgDeltaE));
-    m.daily[dateKey] = dayArr;
-    const allArr = (m.allTime || []).filter((e) => !(String(e.name).toLowerCase() === lower && e.date === dateKey));
-    allArr.push(entry);
-    allArr.sort((x, y) => (y.score - x.score) || (x.avgDeltaE - y.avgDeltaE));
-    m.allTime = allArr.slice(0, 50);
-    m.analytics.events.unshift({ ts: Date.now(), type: 'LEADERBOARD', detail: `${playerName} posted ${total.toLocaleString()} / 5,000`, status: 'OK' });
-    saveLocalMirror(m);
 
     try {
       const resp = await fetch(API_URL, {
@@ -510,23 +488,15 @@
         })
       });
       const json = await resp.json();
-      if (!resp.ok) throw new Error(json.error || 'Submission failed');
+      if (!resp.ok || !json.ok) {
+        return { ok: false, error: json.error || `Server error (${resp.status})` };
+      }
       remoteData.dailyLeaderboard = json.dailyLeaderboard || [];
       remoteData.allTimeLeaderboard = json.allTimeLeaderboard || [];
       remoteData.analytics = json.analytics || remoteData.analytics;
       return json;
-    } catch (_) {
-      const local = buildLocalMirrorPayload(dateKey);
-      remoteData.dailyLeaderboard = local.dailyLeaderboard;
-      remoteData.allTimeLeaderboard = local.allTimeLeaderboard;
-      remoteData.analytics = local.analytics;
-      const idx = local.dailyLeaderboard.findIndex((e) => String(e.name).toLowerCase() === lower);
-      return {
-        ok: true,
-        localOnly: true,
-        playerRank: idx >= 0 ? idx + 1 : 1,
-        totalPlayers: local.dailyLeaderboard.length
-      };
+    } catch (err) {
+      return { ok: false, error: 'Network error — could not reach global leaderboard. Retry in a moment.' };
     }
   }
 
@@ -603,8 +573,13 @@
      ========================================================================= */
   function renderHeaderStats() {
     const now = new Date();
-    const dateStr = now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).toUpperCase();
-    document.getElementById('editionLabel').textContent = `EDITION NO. ${pad3(getDailyNumber())} · ${dateStr}`;
+    const dateStr = now.toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      timeZone: 'UTC'
+    }).toUpperCase();
+    document.getElementById('editionLabel').textContent = `EDITION NO. ${pad3(getDailyNumber())} · ${dateStr} UTC`;
     document.getElementById('streakVal').textContent = String(store.streak);
     document.getElementById('bestVal').textContent = store.bestScore.toLocaleString();
     document.getElementById('modeBadge').textContent = 'DAILY SCORE';
@@ -1062,8 +1037,8 @@
     const todayKey = getTodayKey();
     if (!store.dailyHistory[todayKey]) {
       const y = new Date();
-      y.setDate(y.getDate() - 1);
-      const yKey = `${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, '0')}-${String(y.getDate()).padStart(2, '0')}`;
+      y.setUTCDate(y.getUTCDate() - 1);
+      const yKey = `${y.getUTCFullYear()}-${String(y.getUTCMonth() + 1).padStart(2, '0')}-${String(y.getUTCDate()).padStart(2, '0')}`;
       store.streak = store.lastCompletedDate === yKey ? store.streak + 1 : 1;
       store.lastCompletedDate = todayKey;
       trackEvent('edition_completed', { score: total, edition: getDailyNumber() });
@@ -1188,13 +1163,12 @@
     if (!el) return;
     function tick() {
       const now = new Date();
-      const midnight = new Date(now);
-      midnight.setHours(24, 0, 0, 0);
-      const diff = Math.max(0, Math.floor((midnight - now) / 1000));
+      const nextUtcMidnight = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
+      const diff = Math.max(0, Math.floor((nextUtcMidnight - now.getTime()) / 1000));
       const h = String(Math.floor(diff / 3600)).padStart(2, '0');
       const m = String(Math.floor((diff % 3600) / 60)).padStart(2, '0');
       const s = String(diff % 60).padStart(2, '0');
-      el.textContent = `${h}:${m}:${s}`;
+      el.textContent = `${h}:${m}:${s} UTC`;
     }
     tick();
     setInterval(tick, 1000);
@@ -1254,23 +1228,38 @@
         saveStore(store);
         btn.textContent = 'Update Handle';
         document.getElementById('lbRankBadge').textContent = `RANK #${res.playerRank || 1} OF ${res.totalPlayers || 1}`;
-        status.textContent = res.localOnly
-          ? `SAVED LOCALLY AS ${rawName.toUpperCase()} (CLOUD SYNC PENDING).`
-          : `POSTED! YOU ARE RANK #${res.playerRank} OF ${res.totalPlayers} TODAY.`;
+        status.textContent = `SAVED GLOBALLY! YOU ARE RANK #${res.playerRank} OF ${res.totalPlayers} WORLDWIDE TODAY.`;
         renderLeaderboardMini();
       } else {
-        status.textContent = 'COULD NOT POST SCORE — TRY AGAIN.';
+        status.textContent = (res && res.error ? res.error.toUpperCase() : 'COULD NOT POST SCORE — TRY AGAIN.');
       }
     });
 
-    // Leaderboard Dialog
+    // Leaderboard Dialog (with 15s live auto-refresh while open)
     const lbDialog = document.getElementById('leaderboardDialog');
+    let lbPollTimer = null;
     async function openLeaderboard() {
       playStepSound();
       lbDialog.showModal();
       await fetchRemoteState();
       renderLeaderboardModal();
+      if (lbPollTimer) clearInterval(lbPollTimer);
+      lbPollTimer = setInterval(async () => {
+        if (!lbDialog.open) {
+          clearInterval(lbPollTimer);
+          lbPollTimer = null;
+          return;
+        }
+        await fetchRemoteState();
+        renderLeaderboardModal();
+      }, 15000);
     }
+    lbDialog.addEventListener('close', () => {
+      if (lbPollTimer) {
+        clearInterval(lbPollTimer);
+        lbPollTimer = null;
+      }
+    });
     document.getElementById('leaderboardBtn').addEventListener('click', openLeaderboard);
     document.getElementById('openFullLbBtn').addEventListener('click', openLeaderboard);
     document.getElementById('footerLbBtn').addEventListener('click', openLeaderboard);

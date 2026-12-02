@@ -7,117 +7,147 @@ import time
 import urllib.request
 import zlib
 
-# Permanent cloud storage ID for PaintDaily leaderboard & observability telemetry
-STORE_ID = "ff808181a2289a8e01a23779158558d1"
-IN_MEMORY_STORE = None
+# Isolated permanent cloud stores:
+# - LEADERBOARD_STORE_ID is written ONLY by submit_score (zero telemetry write races!)
+# - ANALYTICS_STORE_ID stores telemetry counters, histograms, and live event logs
+LEADERBOARD_STORE_ID = "ff808181a2289a8e01a237c34dab5a77"
+ANALYTICS_STORE_ID = "ff808181a2289a8e01a23779158558d1"
 
-MAX_DAILY_DAYS = 30
-MAX_DAILY_ENTRIES = 100
-MAX_ALLTIME = 50
+MEM_LEADERBOARD = None
+MEM_ANALYTICS = None
+
+MAX_DAILY_DAYS = 45
+MAX_DAILY_ENTRIES = 200
+MAX_ALLTIME = 100
 MAX_EVENTS = 40
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 HEX_RE = re.compile(r"^#[0-9A-Fa-f]{6}$")
 
 
-def _default_store():
+def _default_leaderboard():
+    return {"daily": {}, "allTime": []}
+
+
+def _default_analytics():
     return {
-        "daily": {},
-        "allTime": [],
-        "analytics": {
-            "totalViews": 0,
-            "totalStarts": 0,
-            "totalCompletions": 0,
-            "totalShares": 0,
-            "totalPngDownloads": 0,
-            "totalErrors": 0,
-            "totalScoreSum": 0,
-            "totalDeltaESum": 0.0,
-            "totalTriesCount": 0,
-            "totalStudyMs": 0,
-            "totalStudyCount": 0,
-            "totalMixMs": 0,
-            "totalMixCount": 0,
-            "buckets": {
-                "0-2499": 0,
-                "2500-3499": 0,
-                "3500-4199": 0,
-                "4200-4699": 0,
-                "4700-5000": 0,
-            },
-            "dailySpecimens": {},
-            "events": [],
+        "totalViews": 0,
+        "totalStarts": 0,
+        "totalCompletions": 0,
+        "totalShares": 0,
+        "totalPngDownloads": 0,
+        "totalErrors": 0,
+        "totalScoreSum": 0,
+        "totalDeltaESum": 0.0,
+        "totalTriesCount": 0,
+        "totalStudyMs": 0,
+        "totalStudyCount": 0,
+        "totalMixMs": 0,
+        "totalMixCount": 0,
+        "buckets": {
+            "0-2499": 0,
+            "2500-3499": 0,
+            "3500-4199": 0,
+            "4200-4699": 0,
+            "4700-5000": 0,
         },
+        "dailySpecimens": {},
+        "events": [],
     }
 
 
-def _ensure_shape(data):
-    base = _default_store()
+def _ensure_leaderboard(data):
+    base = _default_leaderboard()
     if not isinstance(data, dict):
         return base
     if isinstance(data.get("daily"), dict):
         base["daily"] = data["daily"]
     if isinstance(data.get("allTime"), list):
         base["allTime"] = data["allTime"]
-    if isinstance(data.get("analytics"), dict):
-        a = data["analytics"]
-        for k, v in base["analytics"].items():
-            if k in a and type(a[k]) is type(v):
-                if k == "buckets":
-                    for bk in v:
-                        if isinstance(a[k].get(bk), (int, float)):
-                            base["analytics"]["buckets"][bk] = int(a[k][bk])
-                else:
-                    base["analytics"][k] = a[k]
     return base
 
 
-def _fetch_store(retry=True):
-    global IN_MEMORY_STORE
-    url = f"https://api.restful-api.dev/objects/{STORE_ID}"
-    req = urllib.request.Request(url, headers={"User-Agent": "PaintDaily/1.0"})
+def _ensure_analytics(data):
+    base = _default_analytics()
+    if not isinstance(data, dict):
+        return base
+    # Support reading legacy nested {"analytics": {...}} shape too
+    src = data.get("analytics") if isinstance(data.get("analytics"), dict) else data
+    for k, v in base.items():
+        if k in src and type(src[k]) is type(v):
+            if k == "buckets":
+                for bk in v:
+                    if isinstance(src[k].get(bk), (int, float)):
+                        base["buckets"][bk] = int(src[k][bk])
+            else:
+                base[k] = src[k]
+    return base
+
+
+def _fetch_cloud_blob(obj_id, retry=True):
+    """Returns (parsed_dict_or_empty_dict, ok_bool).
+    ok_bool is False ONLY on network/HTTP error — callers must NEVER overwrite cloud on False!
+    """
+    url = f"https://api.restful-api.dev/objects/{obj_id}"
+    req = urllib.request.Request(url, headers={"User-Agent": "PaintDaily/2.0"})
     try:
-        with urllib.request.urlopen(req, timeout=6) as resp:
+        with urllib.request.urlopen(req, timeout=7) as resp:
             payload = json.loads(resp.read().decode("utf-8"))
             d = payload.get("data") if isinstance(payload, dict) else None
             if isinstance(d, dict) and d.get("blob"):
                 raw = zlib.decompress(base64.b64decode(d["blob"])).decode("utf-8")
-                parsed = _ensure_shape(json.loads(raw))
-                IN_MEMORY_STORE = parsed
-                return parsed, "CLOUD"
-            parsed = _default_store()
-            IN_MEMORY_STORE = parsed
-            return parsed, "CLOUD"
+                return json.loads(raw), True
+            return {}, True
     except Exception:
         if retry:
-            time.sleep(0.25)
-            return _fetch_store(retry=False)
-    if IN_MEMORY_STORE is None:
-        IN_MEMORY_STORE = _default_store()
-    return IN_MEMORY_STORE, "MEMORY_FALLBACK"
+            time.sleep(0.35)
+            return _fetch_cloud_blob(obj_id, retry=False)
+    return None, False
 
 
-def _save_store(store, retry=True):
-    global IN_MEMORY_STORE
-    IN_MEMORY_STORE = store
-    url = f"https://api.restful-api.dev/objects/{STORE_ID}"
+def _save_cloud_blob(obj_id, obj_name, data, retry=True):
+    url = f"https://api.restful-api.dev/objects/{obj_id}"
     compressed = base64.b64encode(
-        zlib.compress(json.dumps(store, separators=(",", ":")).encode("utf-8"))
+        zlib.compress(json.dumps(data, separators=(",", ":")).encode("utf-8"))
     ).decode("ascii")
-    payload = {"name": "paintdaily_store_v1", "data": {"blob": compressed}}
+    payload = {"name": obj_name, "data": {"blob": compressed}}
     req = urllib.request.Request(
         url,
         data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json", "User-Agent": "PaintDaily/1.0"},
+        headers={"Content-Type": "application/json", "User-Agent": "PaintDaily/2.0"},
         method="PUT",
     )
     try:
-        with urllib.request.urlopen(req, timeout=6):
+        with urllib.request.urlopen(req, timeout=7):
             return True
     except Exception:
         if retry:
-            time.sleep(0.25)
-            return _save_store(store, retry=False)
+            time.sleep(0.35)
+            return _save_cloud_blob(obj_id, obj_name, data, retry=False)
     return False
+
+
+def _get_leaderboard():
+    global MEM_LEADERBOARD
+    raw, ok = _fetch_cloud_blob(LEADERBOARD_STORE_ID)
+    if ok:
+        lb = _ensure_leaderboard(raw)
+        MEM_LEADERBOARD = lb
+        return lb, "CLOUD", True
+    if MEM_LEADERBOARD is not None:
+        return MEM_LEADERBOARD, "MEMORY_FALLBACK", False
+    return _default_leaderboard(), "MEMORY_FALLBACK", False
+
+
+def _get_analytics():
+    global MEM_ANALYTICS
+    raw, ok = _fetch_cloud_blob(ANALYTICS_STORE_ID)
+    if ok:
+        an = _ensure_analytics(raw)
+        MEM_ANALYTICS = an
+        return an, "CLOUD", True
+    if MEM_ANALYTICS is not None:
+        return MEM_ANALYTICS, "MEMORY_FALLBACK", False
+    return _default_analytics(), "MEMORY_FALLBACK", False
 
 
 def _clean_name(val):
@@ -187,8 +217,7 @@ def _prune_old_days(mapping):
         mapping.pop(old_key, None)
 
 
-def _summarize_analytics(store, date_key, storage_mode, started_at):
-    a = store["analytics"]
+def _summarize_analytics(a, date_key, storage_mode, started_at):
     views = int(a.get("totalViews", 0))
     starts = int(a.get("totalStarts", 0))
     completions = int(a.get("totalCompletions", 0))
@@ -253,7 +282,9 @@ class handler(BaseHTTPRequestHandler):
     def _send_json(self, data, code=200):
         self.send_response(code)
         self.send_header("Content-Type", "application/json")
-        self.send_header("Cache-Control", "no-store")
+        self.send_header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
+        self.send_header("CDN-Cache-Control", "no-store")
+        self.send_header("Vercel-CDN-Cache-Control", "no-store")
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type")
@@ -272,11 +303,14 @@ class handler(BaseHTTPRequestHandler):
         try:
             query = parse_qs(urlparse(self.path).query)
             date_key = _clean_date((query.get("date") or [""])[0])
-            store, storage_mode = _fetch_store()
 
-            daily_list = _sort_entries(store["daily"].get(date_key, []))[:25]
-            all_time_list = _sort_entries(store.get("allTime", []))[:25]
-            analytics = _summarize_analytics(store, date_key, storage_mode, started_at)
+            lb, lb_mode, _ = _get_leaderboard()
+            an, an_mode, _ = _get_analytics()
+
+            daily_list = _sort_entries(lb["daily"].get(date_key, []))[:25]
+            all_time_list = _sort_entries(lb.get("allTime", []))[:25]
+            storage_mode = "CLOUD" if (lb_mode == "CLOUD" and an_mode == "CLOUD") else "DEGRADED"
+            analytics = _summarize_analytics(an, date_key, storage_mode, started_at)
 
             self._send_json(
                 {
@@ -290,6 +324,7 @@ class handler(BaseHTTPRequestHandler):
             self._send_json({"error": str(exc)}, 500)
 
     def do_POST(self):
+        global MEM_LEADERBOARD, MEM_ANALYTICS
         started_at = time.time()
         try:
             length = int(self.headers.get("Content-Length", 0))
@@ -300,12 +335,15 @@ class handler(BaseHTTPRequestHandler):
             action = str(body.get("action") or "").strip()
             date_key = _clean_date(body.get("date"))
 
-            store, storage_mode = _fetch_store()
-            a = store["analytics"]
-
             if action == "track":
                 ev = str(body.get("event") or "").strip()
                 meta = body.get("meta") if isinstance(body.get("meta"), dict) else {}
+
+                a, _, ok_read = _get_analytics()
+                # CRITICAL GUARD: never overwrite cloud analytics with empty state if read failed!
+                if not ok_read:
+                    self._send_json({"ok": False, "skipped": "cloud_read_failed"}, 202)
+                    return
 
                 if ev == "page_view":
                     a["totalViews"] = int(a.get("totalViews", 0)) + 1
@@ -362,7 +400,8 @@ class handler(BaseHTTPRequestHandler):
                     self._send_json({"error": "unknown event"}, 400)
                     return
 
-                _save_store(store)
+                MEM_ANALYTICS = a
+                _save_cloud_blob(ANALYTICS_STORE_ID, "paintdaily_store_v1", {"analytics": a})
                 self._send_json({"ok": True})
                 return
 
@@ -379,6 +418,11 @@ class handler(BaseHTTPRequestHandler):
                 swatches = _clean_swatches(body.get("swatches"))
                 ts = int(time.time() * 1000)
 
+                lb, _, ok_read = _get_leaderboard()
+                if not ok_read:
+                    self._send_json({"error": "Cloud leaderboard temporarily unavailable. Please retry."}, 503)
+                    return
+
                 entry = {
                     "name": name,
                     "score": score,
@@ -390,17 +434,17 @@ class handler(BaseHTTPRequestHandler):
                     "ts": ts,
                 }
 
-                # Upsert into today's daily board (dedupe by name)
-                day_entries = store["daily"].get(date_key, [])
+                # Upsert into today's global board (dedupe by name)
+                day_entries = lb["daily"].get(date_key, [])
                 lower = name.lower()
                 day_entries = [e for e in day_entries if str(e.get("name", "")).lower() != lower]
                 day_entries.append(entry)
                 day_entries = _sort_entries(day_entries)[:MAX_DAILY_ENTRIES]
-                store["daily"][date_key] = day_entries
-                _prune_old_days(store["daily"])
+                lb["daily"][date_key] = day_entries
+                _prune_old_days(lb["daily"])
 
                 # Update All-Time Hall of Fame (dedupe by name + date)
-                all_time = store.get("allTime", [])
+                all_time = lb.get("allTime", [])
                 all_time = [
                     e
                     for e in all_time
@@ -408,20 +452,31 @@ class handler(BaseHTTPRequestHandler):
                 ]
                 all_time.append(entry)
                 all_time = _sort_entries(all_time)[:MAX_ALLTIME]
-                store["allTime"] = all_time
+                lb["allTime"] = all_time
 
-                _push_event(a, "LEADERBOARD", f"{name} posted {score:,} / 5,000 (#{edition})")
-                _save_store(store)
+                saved = _save_cloud_blob(LEADERBOARD_STORE_ID, "paintdaily_leaderboard_v1", lb)
+                if not saved:
+                    self._send_json({"error": "Could not persist score to cloud. Please retry."}, 503)
+                    return
+                MEM_LEADERBOARD = lb
+
+                # Best-effort analytics log (completely isolated from leaderboard blob)
+                a, an_mode, ok_an = _get_analytics()
+                if ok_an:
+                    _push_event(a, "LEADERBOARD", f"{name} posted {score:,} / 5,000 (#{edition})")
+                    MEM_ANALYTICS = a
+                    _save_cloud_blob(ANALYTICS_STORE_ID, "paintdaily_store_v1", {"analytics": a})
 
                 player_rank = next(
                     (i + 1 for i, e in enumerate(day_entries) if str(e.get("name", "")).lower() == lower),
                     None,
                 )
-                analytics = _summarize_analytics(store, date_key, storage_mode, started_at)
+                analytics = _summarize_analytics(a, date_key, "CLOUD" if ok_an else an_mode, started_at)
 
                 self._send_json(
                     {
                         "ok": True,
+                        "persisted": True,
                         "playerRank": player_rank,
                         "totalPlayers": len(day_entries),
                         "dailyLeaderboard": day_entries[:25],
