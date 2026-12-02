@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>PaintDaily — Color Memory Atelier</title>
-  <meta name="description" content="PaintDaily — A 5-try daily color memory challenge scored up to 5,000 points using perceptual CIELAB accuracy.">
+  <meta name="description" content="PaintDaily — A 5-try daily color memory challenge scored up to 5,000 points using perceptual CIEDE2000 accuracy, with global leaderboard and live telemetry.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -69,7 +69,21 @@
           </div>
         </div>
 
-        <button type="button" class="tool-btn" id="howToBtn" aria-label="How to play" title="Rules & Scoring">
+        <button type="button" class="tool-btn" id="leaderboardBtn" aria-label="Open global leaderboard" title="Leaderboard">
+          <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
+            <rect x="2.5" y="10" width="4" height="7" fill="none" stroke="currentColor" stroke-width="1.6"/>
+            <rect x="8" y="4" width="4" height="13" fill="none" stroke="currentColor" stroke-width="1.6"/>
+            <rect x="13.5" y="7.5" width="4" height="9.5" fill="none" stroke="currentColor" stroke-width="1.6"/>
+          </svg>
+        </button>
+
+        <button type="button" class="tool-btn" id="analyticsBtn" aria-label="Open observability and analytics" title="Analytics &amp; Observability">
+          <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
+            <polyline points="2,11 5.5,11 8,4.5 11.5,15.5 14,9.5 18,9.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+
+        <button type="button" class="tool-btn" id="howToBtn" aria-label="How to play" title="Rules &amp; Scoring">
           <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
             <circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" stroke-width="1.6"/>
             <path d="M7.9 7.6a2.2 2.2 0 1 1 3.3 1.9c-.8.5-1.2.9-1.2 1.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
@@ -238,7 +252,7 @@
       </div>
     </main>
 
-    <!-- Final Daily Dossier & Share Panel -->
+    <!-- Final Daily Dossier, Leaderboard Post & Share Panel -->
     <section class="summary-stage" id="summaryCard" hidden aria-label="Daily results and share card">
       <span class="crop crop-tl" aria-hidden="true"></span>
       <span class="crop crop-tr" aria-hidden="true"></span>
@@ -256,6 +270,30 @@
       </div>
 
       <div class="summary-fan" id="summarySwatches"></div>
+
+      <!-- Inline Global Leaderboard Post Bar -->
+      <div class="lb-submit-box" id="lbSubmitBox">
+        <div class="lb-submit-head">
+          <span>REGISTER ON TODAY’S LEADERBOARD</span>
+          <span id="lbRankBadge">UNRANKED</span>
+        </div>
+        <form class="lb-submit-form" id="lbSubmitForm" autocomplete="off">
+          <input type="text" id="lbNameInput" maxlength="22" placeholder="Enter your handle (e.g. ElyWolf)" aria-label="Leaderboard handle" required>
+          <button type="submit" class="action-primary" id="lbSubmitBtn">Post Score</button>
+        </form>
+        <p class="lb-submit-status" id="lbSubmitStatus" role="status" aria-live="polite"></p>
+      </div>
+
+      <!-- Compact Today's Top 5 Preview -->
+      <div class="lb-preview-box">
+        <div class="share-slip-head">
+          <span>TODAY’S TOP STANDINGS</span>
+          <button type="button" class="inline-link-btn" id="openFullLbBtn">VIEW FULL LEADERBOARD &rarr;</button>
+        </div>
+        <div class="lb-mini-list" id="lbMiniList">
+          <p class="lb-empty">Loading standings...</p>
+        </div>
+      </div>
 
       <div class="share-slip">
         <div class="share-slip-head">
@@ -288,11 +326,129 @@
     <footer class="atelier-footer">
       <span>PAINTDAILY</span>
       <span aria-hidden="true">&middot;</span>
-      <span>FIVE SWATCHES</span>
+      <button type="button" class="footer-link-btn" id="footerLbBtn">LEADERBOARD</button>
       <span aria-hidden="true">&middot;</span>
-      <span>MAX 5,000 POINTS</span>
+      <button type="button" class="footer-link-btn" id="footerAnalyticsBtn">TELEMETRY &amp; ANALYTICS</button>
     </footer>
   </div>
+
+  <!-- =======================================================================
+       GLOBAL LEADERBOARD MODAL
+       ======================================================================= -->
+  <dialog class="rules-dialog wide-dialog" id="leaderboardDialog" aria-labelledby="lbDialogHeading">
+    <div class="rules-sheet">
+      <div class="rules-head">
+        <div>
+          <span class="specimen-kicker" id="lbDialogKicker">GLOBAL STANDINGS</span>
+          <h2 id="lbDialogHeading">Leaderboard</h2>
+        </div>
+        <button type="button" class="close-btn" id="closeLbBtn" aria-label="Close">
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+            <path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="dialog-tabs" role="tablist">
+        <button type="button" class="dialog-tab is-active" id="lbTabDaily" role="tab" aria-selected="true">Today’s Edition</button>
+        <button type="button" class="dialog-tab" id="lbTabAllTime" role="tab" aria-selected="false">All-Time Hall of Fame</button>
+        <button type="button" class="dialog-refresh-btn" id="lbRefreshBtn" title="Refresh leaderboard">Refresh</button>
+      </div>
+
+      <div class="lb-table-wrap" id="lbTableWrap">
+        <p class="lb-empty">Fetching global standings...</p>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- =======================================================================
+       OBSERVABILITY & ANALYTICS CONSOLE MODAL
+       ======================================================================= -->
+  <dialog class="rules-dialog wide-dialog" id="analyticsDialog" aria-labelledby="analyticsHeading">
+    <div class="rules-sheet">
+      <div class="rules-head">
+        <div>
+          <span class="specimen-kicker">OBSERVABILITY &amp; TELEMETRY LEDGER</span>
+          <h2 id="analyticsHeading">Live Analytics</h2>
+        </div>
+        <button type="button" class="close-btn" id="closeAnalyticsBtn" aria-label="Close">
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+            <path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- System Health Strip -->
+      <div class="health-strip" id="healthStrip">
+        <div class="health-left">
+          <span class="health-dot" id="healthDot" aria-hidden="true"></span>
+          <strong id="healthStatusText">CHECKING TELEMETRY...</strong>
+        </div>
+        <div class="health-meta">
+          <span id="healthStorage">STORAGE: --</span>
+          <span aria-hidden="true">/</span>
+          <span id="healthLatency">LATENCY: -- ms</span>
+          <span aria-hidden="true">/</span>
+          <span id="healthErrors">ERRORS: 0</span>
+        </div>
+      </div>
+
+      <!-- 6 KPI Tiles -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <span class="kpi-label">SESSIONS</span>
+          <strong class="kpi-val" id="kpiViews">0</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">COMPLETION</span>
+          <strong class="kpi-val" id="kpiCompletion">0%</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">GLOBAL AVG</span>
+          <strong class="kpi-val" id="kpiAvgScore">--</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">AVG TRY &Delta;E</span>
+          <strong class="kpi-val" id="kpiAvgDe">--</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">SHARE RATE</span>
+          <strong class="kpi-val" id="kpiShareRate">0%</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">AVG MIX TIME</span>
+          <strong class="kpi-val" id="kpiMixTime">--s</strong>
+        </div>
+      </div>
+
+      <!-- Score Distribution Histogram -->
+      <div class="analytics-section">
+        <div class="analytics-subhead">
+          <span>SCORE DISTRIBUTION (ALL COMPLETIONS)</span>
+          <span id="kpiCompletionsCount">0 RUNS</span>
+        </div>
+        <div class="hist-bars" id="scoreHistogram"></div>
+      </div>
+
+      <!-- Today's 5-Specimen Difficulty Breakdown -->
+      <div class="analytics-section">
+        <div class="analytics-subhead">
+          <span>TODAY’S SPECIMEN DIFFICULTY</span>
+          <span>COMMUNITY AVG</span>
+        </div>
+        <div class="specimen-stats-grid" id="specimenStatsGrid"></div>
+      </div>
+
+      <!-- Live Telemetry Event Stream -->
+      <div class="analytics-section">
+        <div class="analytics-subhead">
+          <span>RECENT TELEMETRY STREAM</span>
+          <button type="button" class="inline-link-btn" id="refreshAnalyticsBtn">REFRESH</button>
+        </div>
+        <div class="telemetry-log" id="telemetryLog"></div>
+      </div>
+    </div>
+  </dialog>
 
   <!-- Rules Modal -->
   <dialog class="rules-dialog" id="rulesDialog" aria-labelledby="rulesHeading">
@@ -312,8 +468,8 @@
       <ol class="rules-steps">
         <li><strong>Observe the specimen:</strong> Each daily edition presents <strong>5 curated colors</strong>. Study the swatch until you have it locked in your eye.</li>
         <li><strong>Mix from memory:</strong> Click <em>Close Shutter &amp; Mix</em> to conceal the target and reconstruct it with the Hue, Chroma, and Value sliders.</li>
-        <li><strong>Score up to 5,000 points:</strong> Each try awards <strong>0 to 1,000 points</strong> using perceptual <strong>CIELAB &Delta;E</strong> distance—exact visual matches earn a full 1,000.</li>
-        <li><strong>Share your ledger:</strong> After Try 5, copy your geometric scorecard or export a high-res PNG swatch plate.</li>
+        <li><strong>Score up to 5,000 points:</strong> Each try awards <strong>0 to 1,000 points</strong> using perceptual <strong>CIEDE2000 &Delta;E</strong> distance—exact visual matches earn a full 1,000.</li>
+        <li><strong>Compete &amp; share:</strong> Post your finished score to Today’s Leaderboard, inspect live telemetry, copy your ledger, or save a PNG swatch plate.</li>
       </ol>
 
       <div class="tier-grid">

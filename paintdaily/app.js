@@ -2,12 +2,17 @@
   'use strict';
 
   /* =========================================================================
-     PAINTDAILY CONSTANTS & CURATED COLOR ARCHIVE
+     PAINTDAILY CONSTANTS, API CONFIG & CURATED COLOR ARCHIVE
      ========================================================================= */
   const TOTAL_TRIES = 5;
   const MAX_PER_TRY = 1000;
   const MAX_TOTAL_SCORE = TOTAL_TRIES * MAX_PER_TRY; // 5,000 exact max
   const STORAGE_KEY = 'paintDailyAtelier_v1';
+  const LOCAL_TELEMETRY_KEY = 'paintDailyTelemetryMirror_v1';
+  const PROD_API_URL = 'https://gemini-internship.vercel.app/api/paintdaily';
+  const API_URL = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+    ? PROD_API_URL
+    : '/api/paintdaily';
   const EPOCH_UTC_DAY = Math.floor(Date.UTC(2026, 10, 30) / 86400000);
 
   const CURATED_NAMES = [
@@ -66,7 +71,7 @@
   }
 
   /* =========================================================================
-     PERCEPTUAL COLOR MATH (HSL -> RGB -> XYZ -> CIELAB ΔE76)
+     PERCEPTUAL COLOR MATH (HSL -> RGB -> XYZ -> CIELAB -> CIEDE2000 ΔE00)
      ========================================================================= */
   function hslToRgb(h, s, l) {
     const s1 = s / 100;
@@ -107,7 +112,6 @@
   }
 
   function computeDeltaE(hslA, hslB) {
-    // True CIEDE2000 (ΔE00) — corrects Lab blue/purple distortion for human-accurate scoring
     const [L1, a1, b1] = rgbToLab(hslToRgb(hslA.h, hslA.s, hslA.l));
     const [L2, a2, b2] = rgbToLab(hslToRgb(hslB.h, hslB.s, hslB.l));
 
@@ -201,7 +205,7 @@
   }
 
   /* =========================================================================
-     DATE, SEEDED DAILY PALETTE & STORAGE
+     DATE, SEEDED DAILY PALETTE & LOCAL STORAGE
      ========================================================================= */
   function getTodayUtcDay() {
     const now = new Date();
@@ -262,7 +266,7 @@
     } catch (_) {
       // ignore
     }
-    return { bestScore: 0, streak: 0, lastCompletedDate: null, dailyHistory: {} };
+    return { bestScore: 0, streak: 0, lastCompletedDate: null, playerName: '', dailyHistory: {} };
   }
 
   function saveStore(data) {
@@ -275,11 +279,267 @@
 
   let store = loadStore();
 
+  /* =========================================================================
+     OBSERVABILITY / ANALYTICS + GLOBAL LEADERBOARD CLIENT
+     ========================================================================= */
+  function loadLocalMirror() {
+    try {
+      const raw = localStorage.getItem(LOCAL_TELEMETRY_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (_) {
+      // ignore
+    }
+    return {
+      daily: {},
+      allTime: [],
+      analytics: {
+        totalViews: 0,
+        totalStarts: 0,
+        totalCompletions: 0,
+        totalShares: 0,
+        totalPngDownloads: 0,
+        totalErrors: 0,
+        totalScoreSum: 0,
+        totalDeltaESum: 0,
+        totalTriesCount: 0,
+        totalStudyMs: 0,
+        totalStudyCount: 0,
+        totalMixMs: 0,
+        totalMixCount: 0,
+        buckets: { '0-2499': 0, '2500-3499': 0, '3500-4199': 0, '4200-4699': 0, '4700-5000': 0 },
+        dailySpecimens: {},
+        events: []
+      }
+    };
+  }
+
+  function saveLocalMirror(mirror) {
+    try {
+      localStorage.setItem(LOCAL_TELEMETRY_KEY, JSON.stringify(mirror));
+    } catch (_) {
+      // ignore
+    }
+  }
+
+  function bucketForScore(score) {
+    if (score >= 4700) return '4700-5000';
+    if (score >= 4200) return '4200-4699';
+    if (score >= 3500) return '3500-4199';
+    if (score >= 2500) return '2500-3499';
+    return '0-2499';
+  }
+
+  function recordLocalMirrorEvent(ev, meta, dateKey) {
+    const m = loadLocalMirror();
+    const a = m.analytics;
+    const pushEv = (type, detail, status = 'OK') => {
+      a.events.unshift({ ts: Date.now(), type, detail, status });
+      a.events = a.events.slice(0, 30);
+    };
+
+    if (ev === 'page_view') {
+      a.totalViews += 1;
+      pushEv('PAGE_VIEW', `Session opened (${meta.viewport || 'web'})`);
+    } else if (ev === 'study_to_mix') {
+      if (meta.tryIndex === 0) a.totalStarts += 1;
+      if (meta.studyMs > 0) {
+        a.totalStudyMs += meta.studyMs;
+        a.totalStudyCount += 1;
+      }
+    } else if (ev === 'try_locked') {
+      a.totalDeltaESum += Number(meta.deltaE || 0);
+      a.totalTriesCount += 1;
+      if (meta.mixMs > 0) {
+        a.totalMixMs += meta.mixMs;
+        a.totalMixCount += 1;
+      }
+      if (!a.dailySpecimens[dateKey]) a.dailySpecimens[dateKey] = {};
+      const key = String(meta.tryIndex);
+      if (!a.dailySpecimens[dateKey][key]) a.dailySpecimens[dateKey][key] = { count: 0, ptsSum: 0, deSum: 0 };
+      a.dailySpecimens[dateKey][key].count += 1;
+      a.dailySpecimens[dateKey][key].ptsSum += Number(meta.pts || 0);
+      a.dailySpecimens[dateKey][key].deSum += Number(meta.deltaE || 0);
+      pushEv('TRY_LOCKED', `#${meta.tryIndex + 1} ${meta.colorName}: ${meta.pts} pts (dE ${Number(meta.deltaE).toFixed(1)})`);
+    } else if (ev === 'edition_completed') {
+      a.totalCompletions += 1;
+      a.totalScoreSum += Number(meta.score || 0);
+      const bk = bucketForScore(Number(meta.score || 0));
+      a.buckets[bk] = (a.buckets[bk] || 0) + 1;
+      pushEv('EDITION_DONE', `Completed ${dateKey}: ${Number(meta.score).toLocaleString()} / 5,000`);
+    } else if (ev === 'share_copied') {
+      a.totalShares += 1;
+      pushEv('SHARE_COPY', 'Ledger scorecard copied');
+    } else if (ev === 'png_downloaded') {
+      a.totalPngDownloads += 1;
+      pushEv('PNG_EXPORT', 'Swatch plate PNG exported');
+    } else if (ev === 'client_error') {
+      a.totalErrors += 1;
+      pushEv('CLIENT_ERR', String(meta.message || 'Client error'), 'ERROR');
+    }
+
+    saveLocalMirror(m);
+  }
+
+  function buildLocalMirrorPayload(dateKey) {
+    const m = loadLocalMirror();
+    const a = m.analytics;
+    const denom = Math.max(a.totalStarts, a.totalCompletions, 1);
+    const specs = [];
+    const dayRaw = (a.dailySpecimens && a.dailySpecimens[dateKey]) || {};
+    for (let i = 0; i < 5; i++) {
+      const rec = dayRaw[String(i)] || { count: 0, ptsSum: 0, deSum: 0 };
+      specs.push({
+        index: i,
+        count: rec.count,
+        avgPts: rec.count ? Math.round(rec.ptsSum / rec.count) : 0,
+        avgDeltaE: rec.count ? Math.round((rec.deSum / rec.count) * 10) / 10 : 0
+      });
+    }
+    const sortEntries = (arr) => [...arr].sort((x, y) => (y.score - x.score) || (x.avgDeltaE - y.avgDeltaE));
+    return {
+      date: dateKey,
+      dailyLeaderboard: sortEntries(m.daily[dateKey] || []).slice(0, 25),
+      allTimeLeaderboard: sortEntries(m.allTime || []).slice(0, 25),
+      analytics: {
+        totalViews: a.totalViews,
+        totalStarts: a.totalStarts,
+        totalCompletions: a.totalCompletions,
+        totalShares: a.totalShares,
+        totalPngDownloads: a.totalPngDownloads,
+        totalErrors: a.totalErrors,
+        completionRate: a.totalCompletions ? Math.round((a.totalCompletions / denom) * 1000) / 10 : 0,
+        shareRate: a.totalCompletions ? Math.round(((a.totalShares + a.totalPngDownloads) / a.totalCompletions) * 1000) / 10 : 0,
+        avgScore: a.totalCompletions ? Math.round(a.totalScoreSum / a.totalCompletions) : 0,
+        avgDeltaE: a.totalTriesCount ? Math.round((a.totalDeltaESum / a.totalTriesCount) * 100) / 100 : 0,
+        avgStudySec: a.totalStudyCount ? Math.round((a.totalStudyMs / a.totalStudyCount) / 100) / 10 : 0,
+        avgMixSec: a.totalMixCount ? Math.round((a.totalMixMs / a.totalMixCount) / 100) / 10 : 0,
+        buckets: a.buckets,
+        dailySpecimens: specs,
+        events: a.events.slice(0, 20),
+        health: { status: 'LOCAL MIRROR', storage: 'LOCAL', latencyMs: 1, serverTs: Date.now() }
+      }
+    };
+  }
+
+  function trackEvent(eventName, meta = {}) {
+    const dateKey = getTodayKey();
+    recordLocalMirrorEvent(eventName, meta, dateKey);
+    fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'track', date: dateKey, event: eventName, meta }),
+      keepalive: true
+    }).catch(() => {});
+  }
+
+  let remoteData = {
+    dailyLeaderboard: [],
+    allTimeLeaderboard: [],
+    analytics: null,
+    activeLbTab: 'daily'
+  };
+
+  async function fetchRemoteState() {
+    const dateKey = getTodayKey();
+    const t0 = performance.now();
+    try {
+      const resp = await fetch(`${API_URL}?date=${encodeURIComponent(dateKey)}`, { cache: 'no-store' });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const json = await resp.json();
+      const clientLatency = Math.max(1, Math.round(performance.now() - t0));
+      if (json.analytics && json.analytics.health) {
+        json.analytics.health.latencyMs = clientLatency;
+      }
+      remoteData.dailyLeaderboard = json.dailyLeaderboard || [];
+      remoteData.allTimeLeaderboard = json.allTimeLeaderboard || [];
+      remoteData.analytics = json.analytics || null;
+      return json;
+    } catch (_) {
+      const local = buildLocalMirrorPayload(dateKey);
+      remoteData.dailyLeaderboard = local.dailyLeaderboard;
+      remoteData.allTimeLeaderboard = local.allTimeLeaderboard;
+      remoteData.analytics = local.analytics;
+      return local;
+    }
+  }
+
+  async function submitLeaderboardScore(playerName) {
+    const dateKey = getTodayKey();
+    const total = getTotalScore();
+    const avgDe = Math.round((state.results.reduce((s, r) => s + r.deltaE, 0) / TOTAL_TRIES) * 100) / 100;
+    const rankTitle = getFinalRank(total);
+    const swatches = state.results.map((r) => [r.targetHex, r.guessHex]);
+    const entry = {
+      name: playerName,
+      score: total,
+      avgDeltaE: avgDe,
+      edition: getDailyNumber(),
+      date: dateKey,
+      rank: rankTitle,
+      swatches,
+      ts: Date.now()
+    };
+
+    // Always update local mirror immediately
+    const m = loadLocalMirror();
+    const lower = playerName.toLowerCase();
+    const dayArr = (m.daily[dateKey] || []).filter((e) => String(e.name).toLowerCase() !== lower);
+    dayArr.push(entry);
+    dayArr.sort((x, y) => (y.score - x.score) || (x.avgDeltaE - y.avgDeltaE));
+    m.daily[dateKey] = dayArr;
+    const allArr = (m.allTime || []).filter((e) => !(String(e.name).toLowerCase() === lower && e.date === dateKey));
+    allArr.push(entry);
+    allArr.sort((x, y) => (y.score - x.score) || (x.avgDeltaE - y.avgDeltaE));
+    m.allTime = allArr.slice(0, 50);
+    m.analytics.events.unshift({ ts: Date.now(), type: 'LEADERBOARD', detail: `${playerName} posted ${total.toLocaleString()} / 5,000`, status: 'OK' });
+    saveLocalMirror(m);
+
+    try {
+      const resp = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'submit_score',
+          date: dateKey,
+          name: playerName,
+          score: total,
+          avgDeltaE: avgDe,
+          edition: getDailyNumber(),
+          rank: rankTitle,
+          swatches
+        })
+      });
+      const json = await resp.json();
+      if (!resp.ok) throw new Error(json.error || 'Submission failed');
+      remoteData.dailyLeaderboard = json.dailyLeaderboard || [];
+      remoteData.allTimeLeaderboard = json.allTimeLeaderboard || [];
+      remoteData.analytics = json.analytics || remoteData.analytics;
+      return json;
+    } catch (_) {
+      const local = buildLocalMirrorPayload(dateKey);
+      remoteData.dailyLeaderboard = local.dailyLeaderboard;
+      remoteData.allTimeLeaderboard = local.allTimeLeaderboard;
+      remoteData.analytics = local.analytics;
+      const idx = local.dailyLeaderboard.findIndex((e) => String(e.name).toLowerCase() === lower);
+      return {
+        ok: true,
+        localOnly: true,
+        playerRank: idx >= 0 ? idx + 1 : 1,
+        totalPlayers: local.dailyLeaderboard.length
+      };
+    }
+  }
+
+  /* =========================================================================
+     GAME STATE & DWELL TIMERS
+     ========================================================================= */
   const state = {
     palette: [],
     currentTry: 0,
     phase: 'study',
-    results: []
+    results: [],
+    studyStartTs: Date.now(),
+    mixStartTs: Date.now()
   };
 
   function getTotalScore() {
@@ -299,6 +559,7 @@
       state.results = [];
       state.currentTry = 0;
       state.phase = 'study';
+      state.studyStartTs = Date.now();
     }
     renderAll();
   }
@@ -510,6 +771,178 @@
     ].join('\n');
   }
 
+  function createLeaderboardRowEl(entry, rankIndex, showDate) {
+    const row = document.createElement('div');
+    const isMe = store.playerName && entry.name.toLowerCase() === store.playerName.toLowerCase();
+    row.className = 'lb-row' + (isMe ? ' is-me' : '');
+
+    const rankEl = document.createElement('span');
+    rankEl.className = 'lb-rank';
+    rankEl.textContent = String(rankIndex + 1).padStart(2, '0');
+
+    const playerEl = document.createElement('div');
+    playerEl.className = 'lb-player';
+    const nameSpan = document.createElement('span');
+    nameSpan.className = 'lb-player-name';
+    nameSpan.textContent = entry.name + (isMe ? ' (YOU)' : '');
+    const metaSpan = document.createElement('span');
+    metaSpan.className = 'lb-player-meta';
+    metaSpan.textContent = showDate
+      ? `ED #${pad3(entry.edition || 1)} · ${entry.date} · AVG ΔE ${Number(entry.avgDeltaE || 0).toFixed(1)}`
+      : `${String(entry.rank || 'COLORIST').toUpperCase()} · AVG ΔE ${Number(entry.avgDeltaE || 0).toFixed(1)}`;
+    playerEl.appendChild(nameSpan);
+    playerEl.appendChild(metaSpan);
+
+    const swatchesEl = document.createElement('div');
+    swatchesEl.className = 'lb-micro-swatches';
+    (entry.swatches || []).slice(0, 5).forEach((pair) => {
+      const box = document.createElement('span');
+      box.className = 'lb-micro-pair';
+      const s1 = document.createElement('span');
+      s1.style.backgroundColor = pair[0];
+      const s2 = document.createElement('span');
+      s2.style.backgroundColor = pair[1];
+      box.appendChild(s1);
+      box.appendChild(s2);
+      swatchesEl.appendChild(box);
+    });
+
+    const scoreEl = document.createElement('span');
+    scoreEl.className = 'lb-score';
+    scoreEl.textContent = `${Number(entry.score || 0).toLocaleString()}`;
+
+    row.appendChild(rankEl);
+    row.appendChild(playerEl);
+    row.appendChild(swatchesEl);
+    row.appendChild(scoreEl);
+    return row;
+  }
+
+  function renderLeaderboardMini() {
+    const wrap = document.getElementById('lbMiniList');
+    if (!wrap) return;
+    wrap.innerHTML = '';
+    const list = remoteData.dailyLeaderboard.slice(0, 5);
+    if (!list.length) {
+      wrap.innerHTML = '<p class="lb-empty">No scores posted yet today — be the first on the ledger.</p>';
+      return;
+    }
+    list.forEach((entry, i) => wrap.appendChild(createLeaderboardRowEl(entry, i, false)));
+
+    if (store.playerName) {
+      const idx = remoteData.dailyLeaderboard.findIndex(
+        (e) => e.name.toLowerCase() === store.playerName.toLowerCase()
+      );
+      const badge = document.getElementById('lbRankBadge');
+      if (idx >= 0 && badge) {
+        badge.textContent = `RANK #${idx + 1} OF ${remoteData.dailyLeaderboard.length}`;
+      }
+    }
+  }
+
+  function renderLeaderboardModal() {
+    const wrap = document.getElementById('lbTableWrap');
+    const isDaily = remoteData.activeLbTab === 'daily';
+    document.getElementById('lbTabDaily').classList.toggle('is-active', isDaily);
+    document.getElementById('lbTabDaily').setAttribute('aria-selected', String(isDaily));
+    document.getElementById('lbTabAllTime').classList.toggle('is-active', !isDaily);
+    document.getElementById('lbTabAllTime').setAttribute('aria-selected', String(!isDaily));
+    document.getElementById('lbDialogKicker').textContent = isDaily
+      ? `EDITION NO. ${pad3(getDailyNumber())} · ${getTodayKey()}`
+      : 'ALL-TIME HIGHEST SINGLE EDITIONS';
+
+    const list = isDaily ? remoteData.dailyLeaderboard : remoteData.allTimeLeaderboard;
+    wrap.innerHTML = '';
+    if (!list.length) {
+      wrap.innerHTML = '<p class="lb-empty">No entries recorded yet. Complete today’s 5 swatches and post your score!</p>';
+      return;
+    }
+    list.forEach((entry, i) => wrap.appendChild(createLeaderboardRowEl(entry, i, !isDaily)));
+  }
+
+  function renderAnalyticsModal() {
+    const a = remoteData.analytics;
+    if (!a) return;
+
+    const h = a.health || {};
+    const dot = document.getElementById('healthDot');
+    const isOk = h.status === 'OPERATIONAL';
+    dot.classList.toggle('is-degraded', !isOk);
+    document.getElementById('healthStatusText').textContent = `STATUS: ${h.status || 'OPERATIONAL'}`;
+    document.getElementById('healthStorage').textContent = `STORAGE: ${h.storage || 'CLOUD'}`;
+    document.getElementById('healthLatency').textContent = `LATENCY: ${h.latencyMs || 1} MS`;
+    document.getElementById('healthErrors').textContent = `ERRORS: ${a.totalErrors || 0}`;
+
+    document.getElementById('kpiViews').textContent = Number(a.totalViews || 0).toLocaleString();
+    document.getElementById('kpiCompletion').textContent = `${a.completionRate || 0}%`;
+    document.getElementById('kpiAvgScore').textContent = a.avgScore ? Number(a.avgScore).toLocaleString() : '--';
+    document.getElementById('kpiAvgDe').textContent = a.avgDeltaE ? `${a.avgDeltaE}` : '--';
+    document.getElementById('kpiShareRate').textContent = `${a.shareRate || 0}%`;
+    document.getElementById('kpiMixTime').textContent = a.avgMixSec ? `${a.avgMixSec}s` : '--';
+    document.getElementById('kpiCompletionsCount').textContent = `${a.totalCompletions || 0} RUNS`;
+
+    // Histogram
+    const histEl = document.getElementById('scoreHistogram');
+    histEl.innerHTML = '';
+    const buckets = a.buckets || {};
+    const order = ['4700-5000', '4200-4699', '3500-4199', '2500-3499', '0-2499'];
+    const maxCount = Math.max(1, ...order.map((k) => Number(buckets[k] || 0)));
+    order.forEach((label) => {
+      const cnt = Number(buckets[label] || 0);
+      const pct = Math.round((cnt / maxCount) * 100);
+      const row = document.createElement('div');
+      row.className = 'hist-row';
+      row.innerHTML = `
+        <span>${label}</span>
+        <div class="hist-track"><div class="hist-fill" style="width:${pct}%"></div></div>
+        <span style="text-align:right">${cnt}</span>
+      `;
+      histEl.appendChild(row);
+    });
+
+    // Today's 5-Specimen Difficulty Breakdown
+    const specWrap = document.getElementById('specimenStatsGrid');
+    specWrap.innerHTML = '';
+    (a.dailySpecimens || []).forEach((sp, i) => {
+      const pal = state.palette[i];
+      const hex = pal ? rgbToHex(hslToRgb(pal.h, pal.s, pal.l)) : '#cccccc';
+      const card = document.createElement('div');
+      card.className = 'spec-stat-card';
+      card.innerHTML = `
+        <div class="spec-stat-swatch" style="background:${hex}"></div>
+        <div><strong>0${i + 1}</strong> · ${sp.count ? `${sp.avgPts}p` : '--'}</div>
+        <div style="color:var(--ink-muted)">${sp.count ? `ΔE ${sp.avgDeltaE}` : 'No data'}</div>
+      `;
+      specWrap.appendChild(card);
+    });
+
+    // Live Telemetry Stream
+    const logEl = document.getElementById('telemetryLog');
+    logEl.innerHTML = '';
+    const events = a.events || [];
+    if (!events.length) {
+      logEl.innerHTML = '<p class="lb-empty">No telemetry events yet.</p>';
+      return;
+    }
+    events.forEach((ev) => {
+      const d = new Date(ev.ts || Date.now());
+      const tsStr = d.toTimeString().slice(0, 8);
+      const row = document.createElement('div');
+      row.className = 'tel-row' + (ev.status === 'ERROR' ? ' is-error' : '');
+      const tSpan = document.createElement('span');
+      tSpan.textContent = tsStr;
+      const typeSpan = document.createElement('span');
+      typeSpan.className = 'tel-type';
+      typeSpan.textContent = ev.type;
+      const detSpan = document.createElement('span');
+      detSpan.textContent = ev.detail;
+      row.appendChild(tSpan);
+      row.appendChild(typeSpan);
+      row.appendChild(detSpan);
+      logEl.appendChild(row);
+    });
+  }
+
   function renderSummary() {
     const total = getTotalScore();
     const rank = getFinalRank(total);
@@ -536,8 +969,23 @@
       wrap.appendChild(card);
     });
 
+    const nameInput = document.getElementById('lbNameInput');
+    if (store.playerName && !nameInput.value) {
+      nameInput.value = store.playerName;
+    }
+
+    const todayRec = store.dailyHistory[getTodayKey()];
+    const lbStatus = document.getElementById('lbSubmitStatus');
+    const lbBtn = document.getElementById('lbSubmitBtn');
+    if (todayRec && todayRec.submittedName) {
+      lbBtn.textContent = 'Update Handle';
+      lbStatus.textContent = `POSTED AS ${todayRec.submittedName.toUpperCase()} ON TODAY’S LEDGER.`;
+    }
+
     document.getElementById('sharePreviewText').textContent = buildShareText();
     document.getElementById('shareToast').textContent = '';
+
+    fetchRemoteState().then(() => renderLeaderboardMini());
   }
 
   function renderAll() {
@@ -552,7 +1000,10 @@
   function beginMixing() {
     if (state.phase !== 'study') return;
     playStepSound();
+    const studyMs = Date.now() - state.studyStartTs;
+    trackEvent('study_to_mix', { tryIndex: state.currentTry, studyMs });
     state.phase = 'mix';
+    state.mixStartTs = Date.now();
     resetSlidersToCenter();
     renderStage();
   }
@@ -566,6 +1017,7 @@
     const deltaE = computeDeltaE(target, guess);
     const pts = scoreFromDeltaE(deltaE);
     const pct = Math.round((pts / MAX_PER_TRY) * 1000) / 10;
+    const mixMs = Date.now() - state.mixStartTs;
 
     state.results.push({
       name: target.name,
@@ -576,6 +1028,14 @@
       deltaE,
       pts,
       pct
+    });
+
+    trackEvent('try_locked', {
+      tryIndex: state.currentTry,
+      pts,
+      deltaE: Math.round(deltaE * 100) / 100,
+      mixMs,
+      colorName: target.name
     });
 
     playRevealSound(pts);
@@ -590,6 +1050,7 @@
     if (state.currentTry < TOTAL_TRIES - 1) {
       state.currentTry += 1;
       state.phase = 'study';
+      state.studyStartTs = Date.now();
       renderAll();
       return;
     }
@@ -605,8 +1066,13 @@
       const yKey = `${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, '0')}-${String(y.getDate()).padStart(2, '0')}`;
       store.streak = store.lastCompletedDate === yKey ? store.streak + 1 : 1;
       store.lastCompletedDate = todayKey;
+      trackEvent('edition_completed', { score: total, edition: getDailyNumber() });
     }
-    store.dailyHistory[todayKey] = { score: total, results: state.results };
+    store.dailyHistory[todayKey] = {
+      ...(store.dailyHistory[todayKey] || {}),
+      score: total,
+      results: state.results
+    };
 
     saveStore(store);
     renderAll();
@@ -618,6 +1084,7 @@
   function handleCopyShare() {
     const text = buildShareText();
     const toast = document.getElementById('shareToast');
+    trackEvent('share_copied', { score: getTotalScore() });
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(
         () => {
@@ -709,11 +1176,12 @@
     link.click();
 
     playStepSound();
+    trackEvent('png_downloaded', { score: total });
     document.getElementById('shareToast').textContent = 'SWATCH PLATE SAVED AS PNG.';
   }
 
   /* =========================================================================
-     MIDNIGHT CLOCK & EVENT LISTENERS
+     MIDNIGHT CLOCK, ERROR OBSERVABILITY & EVENT LISTENERS
      ========================================================================= */
   function startMidnightClock() {
     const el = document.getElementById('nextResetClock');
@@ -732,6 +1200,16 @@
     setInterval(tick, 1000);
   }
 
+  function setupErrorObservability() {
+    window.addEventListener('error', (event) => {
+      trackEvent('client_error', { message: event.message || 'Unhandled script error' });
+    });
+    window.addEventListener('unhandledrejection', (event) => {
+      const reason = event.reason && event.reason.message ? event.reason.message : String(event.reason || 'Promise rejection');
+      trackEvent('client_error', { message: reason });
+    });
+  }
+
   function setupListeners() {
     document.getElementById('startMixBtn').addEventListener('click', beginMixing);
     document.getElementById('lockGuessBtn').addEventListener('click', lockInGuess);
@@ -748,6 +1226,89 @@
     document.getElementById('copyShareBtn').addEventListener('click', handleCopyShare);
     document.getElementById('downloadPngBtn').addEventListener('click', handleDownloadPng);
 
+    // Inline Leaderboard Submission
+    document.getElementById('lbSubmitForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const input = document.getElementById('lbNameInput');
+      const status = document.getElementById('lbSubmitStatus');
+      const btn = document.getElementById('lbSubmitBtn');
+      const rawName = input.value.trim().replace(/[^A-Za-z0-9 _.\-]/g, '').slice(0, 22).trim();
+      if (rawName.length < 2) {
+        status.textContent = 'ENTER A HANDLE (2-22 CHARACTERS).';
+        input.focus();
+        return;
+      }
+      btn.disabled = true;
+      status.textContent = 'POSTING TO GLOBAL LEDGER...';
+      store.playerName = rawName;
+      const res = await submitLeaderboardScore(rawName);
+      btn.disabled = false;
+
+      if (res && res.ok) {
+        playStepSound();
+        const todayKey = getTodayKey();
+        store.dailyHistory[todayKey] = {
+          ...(store.dailyHistory[todayKey] || {}),
+          submittedName: rawName
+        };
+        saveStore(store);
+        btn.textContent = 'Update Handle';
+        document.getElementById('lbRankBadge').textContent = `RANK #${res.playerRank || 1} OF ${res.totalPlayers || 1}`;
+        status.textContent = res.localOnly
+          ? `SAVED LOCALLY AS ${rawName.toUpperCase()} (CLOUD SYNC PENDING).`
+          : `POSTED! YOU ARE RANK #${res.playerRank} OF ${res.totalPlayers} TODAY.`;
+        renderLeaderboardMini();
+      } else {
+        status.textContent = 'COULD NOT POST SCORE — TRY AGAIN.';
+      }
+    });
+
+    // Leaderboard Dialog
+    const lbDialog = document.getElementById('leaderboardDialog');
+    async function openLeaderboard() {
+      playStepSound();
+      lbDialog.showModal();
+      await fetchRemoteState();
+      renderLeaderboardModal();
+    }
+    document.getElementById('leaderboardBtn').addEventListener('click', openLeaderboard);
+    document.getElementById('openFullLbBtn').addEventListener('click', openLeaderboard);
+    document.getElementById('footerLbBtn').addEventListener('click', openLeaderboard);
+    document.getElementById('closeLbBtn').addEventListener('click', () => lbDialog.close());
+    lbDialog.addEventListener('click', (e) => { if (e.target === lbDialog) lbDialog.close(); });
+    document.getElementById('lbTabDaily').addEventListener('click', () => {
+      remoteData.activeLbTab = 'daily';
+      renderLeaderboardModal();
+    });
+    document.getElementById('lbTabAllTime').addEventListener('click', () => {
+      remoteData.activeLbTab = 'alltime';
+      renderLeaderboardModal();
+    });
+    document.getElementById('lbRefreshBtn').addEventListener('click', async () => {
+      playStepSound();
+      await fetchRemoteState();
+      renderLeaderboardModal();
+    });
+
+    // Analytics / Observability Dialog
+    const analyticsDialog = document.getElementById('analyticsDialog');
+    async function openAnalytics() {
+      playStepSound();
+      analyticsDialog.showModal();
+      await fetchRemoteState();
+      renderAnalyticsModal();
+    }
+    document.getElementById('analyticsBtn').addEventListener('click', openAnalytics);
+    document.getElementById('footerAnalyticsBtn').addEventListener('click', openAnalytics);
+    document.getElementById('closeAnalyticsBtn').addEventListener('click', () => analyticsDialog.close());
+    analyticsDialog.addEventListener('click', (e) => { if (e.target === analyticsDialog) analyticsDialog.close(); });
+    document.getElementById('refreshAnalyticsBtn').addEventListener('click', async () => {
+      playStepSound();
+      await fetchRemoteState();
+      renderAnalyticsModal();
+    });
+
+    // Sound Toggle
     const soundBtn = document.getElementById('soundBtn');
     const soundOnIcon = document.getElementById('soundOnIcon');
     const soundOffIcon = document.getElementById('soundOffIcon');
@@ -759,16 +1320,17 @@
       if (soundEnabled) playStepSound();
     });
 
+    // Rules Dialog
     const rulesDialog = document.getElementById('rulesDialog');
     document.getElementById('howToBtn').addEventListener('click', () => rulesDialog.showModal());
     document.getElementById('closeRulesBtn').addEventListener('click', () => rulesDialog.close());
     document.getElementById('gotItRulesBtn').addEventListener('click', () => rulesDialog.close());
-    rulesDialog.addEventListener('click', (e) => {
-      if (e.target === rulesDialog) rulesDialog.close();
-    });
+    rulesDialog.addEventListener('click', (e) => { if (e.target === rulesDialog) rulesDialog.close(); });
 
     document.addEventListener('keydown', (e) => {
-      if (rulesDialog.open) return;
+      if (rulesDialog.open || lbDialog.open || analyticsDialog.open) return;
+      const tag = document.activeElement && document.activeElement.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
       if (e.key === 'Enter') {
         if (state.phase === 'study') {
           e.preventDefault();
@@ -782,8 +1344,10 @@
   }
 
   document.addEventListener('DOMContentLoaded', () => {
+    setupErrorObservability();
     setupListeners();
     startMidnightClock();
     startDailyGame();
+    trackEvent('page_view', { viewport: window.innerWidth <= 680 ? 'mobile' : 'desktop' });
   });
 })();
