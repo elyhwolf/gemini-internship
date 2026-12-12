@@ -1,0 +1,1056 @@
+import { Mesh3D, Node3D, createMaterial, geoBox, geoCone, geoCylinder, geoPlane, geoSphere, parseRGB } from './gl.js';
+import { createContactShadowTexture, createDenimTexture, createFabricWeaveTexture, createHumanFaceTexture } from './textures.js';
+import { PLATFORM_Y, STATION_SPECS } from './world.js';
+
+export const PLAYER_PROFILES = {
+  noah: {
+    name: 'Noah',
+    coat: '#262b35',
+    shirt: '#d6dce5',
+    pants: '#1a1e26',
+    scarf: '#c8722c',
+    skin: '#d9b194',
+    hair: '#241914',
+    hairStyle: 'quiff',
+    shoes: '#523420',
+    bag: '#633c22',
+    height: 1.80,
+    speed: 5.0
+  },
+  maya: {
+    name: 'Maya',
+    coat: '#b89468',
+    shirt: '#e8e2d5',
+    pants: '#252930',
+    scarf: '#4c5938',
+    skin: '#cc9c7c',
+    hair: '#1f1612',
+    hairStyle: 'layered',
+    shoes: '#e5e7eb',
+    bag: '#1a1d22',
+    height: 1.72,
+    speed: 5.3
+  },
+  kai: {
+    name: 'Kai',
+    coat: '#20324a',
+    shirt: '#94a3b8',
+    pants: '#343942',
+    scarf: '#1c2432',
+    skin: '#d9b392',
+    hair: '#15161a',
+    hairStyle: 'fade',
+    shoes: '#1e2024',
+    bag: '#181b20',
+    height: 1.77,
+    speed: 5.5
+  }
+};
+
+export const OUTFIT_PRESETS = [
+  { id: 'classic',   name: 'Classic Commuter', coat: '#262b35', shirt: '#d6dce5', scarf: '#c8722c', pants: '#1a1e26', shoes: '#523420', bag: '#633c22' },
+  { id: 'trench',    name: 'Autumn Trench',    coat: '#b89468', shirt: '#f1ece2', scarf: '#7c2d12', pants: '#232730', shoes: '#3b2418', bag: '#292524' },
+  { id: 'executive', name: 'Midtown Executive',coat: '#1e293b', shirt: '#f8fafc', scarf: '#6366f1', pants: '#0f172a', shoes: '#111827', bag: '#1e1b18' },
+  { id: 'alpine',    name: 'Alpine Storm',     coat: '#1e40af', shirt: '#e2e8f0', scarf: '#38bdf8', pants: '#1f2937', shoes: '#18181b', bag: '#0f172a' },
+  { id: 'harbor',    name: 'Harbor Streetwear',coat: '#166534', shirt: '#fef3c7', scarf: '#f59e0b', pants: '#334155', shoes: '#f1f5f9', bag: '#451a03' },
+  { id: 'noir',      name: 'Midnight Noir',    coat: '#111318', shirt: '#334155', scarf: '#dc2626', pants: '#090a0d', shoes: '#0f1115', bag: 'none' }
+];
+
+const shadowDiscMat = createMaterial({ map: createContactShadowTexture(), transparent: true, opacity: 0.75, unlit: true, depthWrite: false, doubleSided: true, castShadow: false });
+const fabricTex = createFabricWeaveTexture(2, 2);
+const denimTex = createDenimTexture(2, 3);
+const buckleMat = createMaterial({ color: '#cbd5e1', metalness: 0.88, roughness: 0.22, bumpScale: 0.0 });
+const soleMat = createMaterial({ color: '#e8ecf2', roughness: 0.65, bumpScale: 0.0 });
+const treadMat = createMaterial({ color: '#17191f', roughness: 0.92, bumpScale: 0.0 });
+const questBeaconMat = createMaterial({ color: '#ffae34', emissive: '#ffae34', emissiveIntensity: 2.0, roughness: 0.2, castShadow: false });
+
+export function createHumanRig(profile) {
+  const root = new Node3D();
+  const s = (profile.height || 1.78) / 1.78;
+  const style = profile.hairStyle || ((profile.height || 1.78) < 1.73 ? 'layered' : 'quiff');
+
+  const coatMat = createMaterial({ map: fabricTex, color: profile.coat, roughness: 0.78, bumpScale: 0.12 });
+  const shirtMat = createMaterial({ map: fabricTex, color: profile.shirt || '#d6dce5', roughness: 0.84, bumpScale: 0.06 });
+  const pantsMat = createMaterial({ map: denimTex, color: profile.pants, roughness: 0.86, bumpScale: 0.14 });
+  const scarfMat = createMaterial({ map: fabricTex, color: profile.scarf, roughness: 0.88, bumpScale: 0.14 });
+  const skinMat = createMaterial({ color: profile.skin, roughness: 0.56, bumpScale: 0.0 });
+  const faceMat = createMaterial({
+    map: createHumanFaceTexture(profile.skin || '#d9b194', profile.hair || '#241914', style),
+    roughness: 0.58,
+    metalness: 0.02,
+    bumpScale: 0.0
+  });
+  const hairMat = createMaterial({ color: profile.hair, roughness: 0.72, bumpScale: 0.0 });
+  const shoeMat = createMaterial({ color: profile.shoes, roughness: 0.44, bumpScale: 0.0 });
+  const bagMat = createMaterial({ map: fabricTex, color: profile.bag === 'none' ? '#272a30' : profile.bag, roughness: 0.58, bumpScale: 0.12 });
+  const beltMat = createMaterial({ color: '#1b1d22', roughness: 0.45, bumpScale: 0.0 });
+
+  const shadow = new Mesh3D(geoPlane(0.94 * s, 0.94 * s), shadowDiscMat).setPos(0, 0.02, 0).setRot(-Math.PI / 2, 0, 0);
+  root.add(shadow);
+
+  // Natural Sculpted Pelvis & Hips
+  const pelvis = new Node3D().setPos(0, 0.94 * s, 0);
+  root.add(pelvis);
+  pelvis.add(new Mesh3D(geoCylinder(0.155 * s, 0.165 * s, 0.16 * s, 14), pantsMat).setPos(0, -0.02 * s, 0).setScale(1.12, 1.0, 0.76));
+
+  const torso = new Node3D();
+  pelvis.add(torso);
+
+  // Cohesive, realistic human upper body (smooth athletic chest-to-waist taper, no overlapping Franken-boxes!)
+  torso.add(new Mesh3D(geoCylinder(0.188 * s, 0.152 * s, 0.52 * s, 16), coatMat).setPos(0, 0.30 * s, 0).setScale(1.12, 1.0, 0.74));
+  // Crisp shirt front placket cleanly proud of the jacket chest
+  torso.add(new Mesh3D(geoBox(0.095 * s, 0.44 * s, 0.028 * s), shirtMat).setPos(0, 0.32 * s, 0.132 * s));
+  // Tailored jacket lower hem smoothly continuing down to hips
+  torso.add(new Mesh3D(geoCylinder(0.162 * s, 0.188 * s, 0.22 * s, 14), coatMat).setPos(0, -0.02 * s, 0).setScale(1.12, 1.0, 0.78));
+
+  // Natural sloping deltoid shoulders (sleek & proportioned!)
+  [-0.205, 0.205].forEach((shx) => {
+    torso.add(new Mesh3D(geoSphere(0.078 * s, 10, 8), coatMat).setPos(shx * s, 0.50 * s, 0).setScale(1.05, 0.9, 0.92));
+  });
+  // Structured leather belt + subtle buckle
+  torso.add(new Mesh3D(geoCylinder(0.166 * s, 0.168 * s, 0.048 * s, 14), beltMat).setPos(0, 0.06 * s, 0).setScale(1.13, 1.0, 0.78));
+  torso.add(new Mesh3D(geoBox(0.056 * s, 0.044 * s, 0.022 * s), buckleMat).setPos(0, 0.06 * s, 0.132 * s));
+  // Clean collar / scarf ring around base of neck
+  torso.add(new Mesh3D(geoCylinder(0.092 * s, 0.125 * s, 0.075 * s, 14), scarfMat).setPos(0, 0.555 * s, 0).setScale(1.04, 1.0, 0.94));
+
+  // Transit Fare Inspector / Corrections Officer uniform details
+  if (profile.isInspector || profile.isGuard) {
+    const vestMat = createMaterial({
+      color: profile.isInspector ? '#facc15' : '#94a3b8',
+      emissive: profile.isInspector ? '#ca8a04' : '#334155',
+      emissiveIntensity: 0.35,
+      roughness: 0.45
+    });
+    const badgeMat = createMaterial({ color: '#f5b82e', metalness: 0.9, roughness: 0.2 });
+    torso.add(new Mesh3D(geoCylinder(0.175 * s, 0.168 * s, 0.048 * s, 16), vestMat).setPos(0, 0.20 * s, 0).setScale(1.15, 1.0, 0.78));
+    torso.add(new Mesh3D(geoCylinder(0.188 * s, 0.182 * s, 0.042 * s, 16), vestMat).setPos(0, 0.35 * s, 0).setScale(1.15, 1.0, 0.78));
+    torso.add(new Mesh3D(geoBox(0.05 * s, 0.062 * s, 0.018 * s), badgeMat).setPos(-0.105 * s, 0.43 * s, 0.136 * s));
+  }
+
+  // Commuter backpack (cleanly fitted flush to upper back)
+  const bagMesh = new Node3D();
+  bagMesh.add(new Mesh3D(geoBox(0.25 * s, 0.34 * s, 0.11 * s), bagMat).setPos(0, 0.30 * s, -0.17 * s));
+  bagMesh.add(new Mesh3D(geoBox(0.20 * s, 0.13 * s, 0.035 * s), bagMat).setPos(0, 0.22 * s, -0.23 * s));
+  bagMesh.visible = profile.bag !== 'none';
+  torso.add(bagMesh);
+
+  // Realistic Smooth Human Head with Painted Anatomical Face Texture (ZERO doll eyeballs or hair-in-eyes!)
+  const headGroup = new Node3D().setPos(0, 0.59 * s, 0.004 * s);
+  torso.add(headGroup);
+  // Natural anatomical neck
+  headGroup.add(new Mesh3D(geoCylinder(0.046 * s, 0.056 * s, 0.105 * s, 12), skinMat).setPos(0, 0.045 * s, 0));
+  // Single smooth sculpted oval cranium + painted face texture (u=0.25 faces +Z forward!)
+  headGroup.add(new Mesh3D(geoSphere(0.114 * s, 24, 18), faceMat).setPos(0, 0.19 * s, 0).setScale(0.86, 1.07, 0.94));
+  // Subtle proportioned ears (flush to sides of skull)
+  [-0.098, 0.098].forEach((earX) => {
+    headGroup.add(new Mesh3D(geoSphere(0.018 * s, 8, 6), skinMat).setPos(earX * s, 0.184 * s, -0.008 * s).setScale(0.5, 1.25, 0.85));
+  });
+
+  // Clean 3D hair crown strictly on TOP/BACK of skull (NEVER overlapping forehead or eyes!)
+  if (profile.isInspector || profile.isGuard) {
+    const capMat = createMaterial({ color: '#111827', roughness: 0.55 });
+    headGroup.add(new Mesh3D(geoCylinder(0.112 * s, 0.104 * s, 0.064 * s, 14), capMat).setPos(0, 0.285 * s, 0));
+    headGroup.add(new Mesh3D(geoBox(0.148 * s, 0.014 * s, 0.095 * s), capMat).setPos(0, 0.258 * s, 0.088 * s).setRot(0.16, 0, 0));
+    headGroup.add(new Mesh3D(geoBox(0.032 * s, 0.032 * s, 0.014 * s), buckleMat).setPos(0, 0.282 * s, 0.108 * s));
+  } else if (style === 'layered') {
+    // Natural shoulder-length back hair volume strictly behind the ears (z < -0.02!)
+    headGroup.add(new Mesh3D(geoSphere(0.102 * s, 14, 10), hairMat).setPos(0, 0.235 * s, -0.025 * s).setScale(0.92, 0.82, 0.94));
+    headGroup.add(new Mesh3D(geoCylinder(0.088 * s, 0.098 * s, 0.18 * s, 12), hairMat).setPos(0, 0.125 * s, -0.068 * s).setScale(1.05, 1.0, 0.58));
+  } else if (style === 'fade') {
+    // Sleek cropped top crown strictly above hairline
+    headGroup.add(new Mesh3D(geoCylinder(0.084 * s, 0.092 * s, 0.044 * s, 14), hairMat).setPos(0, 0.295 * s, -0.006 * s).setScale(0.96, 1.0, 1.02));
+  } else {
+    // Subtle natural swept top hair volume strictly above forehead
+    headGroup.add(new Mesh3D(geoSphere(0.082 * s, 12, 8), hairMat).setPos(0.006 * s, 0.288 * s, -0.004 * s).setScale(1.08, 0.56, 1.12).setRot(-0.14, 0, 0));
+  }
+
+  // Smooth Natural Articulated Arms
+  function makeArm(side) {
+    const pivot = new Node3D().setPos(side * 0.235 * s, 0.49 * s, 0);
+    pivot.add(new Mesh3D(geoCylinder(0.056 * s, 0.048 * s, 0.29 * s, 12), coatMat).setPos(0, -0.145 * s, 0));
+    pivot.add(new Mesh3D(geoSphere(0.046 * s, 8, 6), coatMat).setPos(0, -0.29 * s, 0));
+    const forePivot = new Node3D().setPos(0, -0.29 * s, 0);
+    forePivot.add(new Mesh3D(geoCylinder(0.046 * s, 0.038 * s, 0.245 * s, 12), coatMat).setPos(0, -0.122 * s, 0));
+    forePivot.add(new Mesh3D(geoCylinder(0.039 * s, 0.034 * s, 0.03 * s, 10), shirtMat).setPos(0, -0.25 * s, 0));
+    // Natural sculpted rounded hand
+    forePivot.add(new Mesh3D(geoSphere(0.040 * s, 10, 8), skinMat).setPos(0, -0.295 * s, 0.006 * s).setScale(0.82, 1.18, 0.92));
+    if (profile.isInspector && side === 1) {
+      forePivot.add(new Mesh3D(geoBox(0.062 * s, 0.032 * s, 0.13 * s), beltMat).setPos(0, -0.31 * s, 0.055 * s));
+      forePivot.add(new Mesh3D(geoBox(0.042 * s, 0.012 * s, 0.055 * s), createMaterial({ color: '#38bdf8', emissive: '#38bdf8', emissiveIntensity: 1.6 })).setPos(0, -0.29 * s, 0.065 * s));
+    }
+    pivot.add(forePivot);
+    torso.add(pivot);
+    return { pivot, forePivot };
+  }
+
+  const leftArm = makeArm(-1);
+  const rightArm = makeArm(1);
+
+  // Smooth Natural Articulated Legs & Sleek Sneakers
+  function makeLeg(side) {
+    const pivot = new Node3D().setPos(side * 0.105 * s, -0.02 * s, 0);
+    pivot.add(new Mesh3D(geoCylinder(0.078 * s, 0.062 * s, 0.43 * s, 12), pantsMat).setPos(0, -0.215 * s, 0));
+    pivot.add(new Mesh3D(geoSphere(0.060 * s, 8, 6), pantsMat).setPos(0, -0.43 * s, 0.006 * s));
+    const knee = new Node3D().setPos(0, -0.43 * s, 0);
+    knee.add(new Mesh3D(geoCylinder(0.060 * s, 0.044 * s, 0.41 * s, 12), pantsMat).setPos(0, -0.205 * s, 0));
+    knee.add(new Mesh3D(geoBox(0.096 * s, 0.064 * s, 0.21 * s), shoeMat).setPos(0, -0.425 * s, 0.036 * s));
+    knee.add(new Mesh3D(geoSphere(0.048 * s, 8, 6), shoeMat).setPos(0, -0.432 * s, 0.128 * s).setScale(0.98, 0.56, 1.12));
+    knee.add(new Mesh3D(geoBox(0.102 * s, 0.026 * s, 0.255 * s), soleMat).setPos(0, -0.464 * s, 0.05 * s));
+    knee.add(new Mesh3D(geoBox(0.104 * s, 0.012 * s, 0.258 * s), treadMat).setPos(0, -0.482 * s, 0.05 * s));
+    pivot.add(knee);
+    pelvis.add(pivot);
+    return { pivot, knee };
+  }
+
+  const leftLeg = makeLeg(-1);
+  const rightLeg = makeLeg(1);
+
+  let questMarker = null;
+  if (profile.isQuestNpc) {
+    questMarker = new Node3D().setPos(0, 2.28 * s, 0);
+    questMarker.add(new Mesh3D(geoCone(0.13, 0.22, 4), questBeaconMat).setPos(0, 0.11, 0));
+    questMarker.add(new Mesh3D(geoCone(0.13, 0.22, 4), questBeaconMat).setPos(0, -0.11, 0).setRot(Math.PI, 0, 0));
+    root.add(questMarker);
+  }
+
+  return {
+    root,
+    pelvis,
+    torso,
+    headGroup,
+    leftArm,
+    rightArm,
+    leftLeg,
+    rightLeg,
+    questMarker,
+    basePelvisY: 0.94 * s,
+    walkPhase: Math.random() * Math.PI * 2,
+    applyOutfit(outfit) {
+      if (outfit.coat) coatMat.color = parseRGB(outfit.coat);
+      if (outfit.shirt) shirtMat.color = parseRGB(outfit.shirt);
+      if (outfit.scarf) scarfMat.color = parseRGB(outfit.scarf);
+      if (outfit.pants) pantsMat.color = parseRGB(outfit.pants);
+      if (outfit.shoes) shoeMat.color = parseRGB(outfit.shoes);
+      if (outfit.bag !== undefined) {
+        if (outfit.bag === 'none') {
+          bagMesh.visible = false;
+        } else {
+          bagMesh.visible = true;
+          bagMat.color = parseRGB(outfit.bag);
+        }
+      }
+    },
+    animate(dt, speed, sprinting = false, airborne = false, seated = false) {
+      if (this.questMarker && this.questMarker.visible) {
+        const t = performance.now() * 0.003;
+        this.questMarker.rotation.y = t;
+        this.questMarker.position.y = 2.30 * s + Math.sin(t * 1.4) * 0.08;
+      }
+      if (seated) {
+        const sway = performance.now() * 0.0022;
+        this.pelvis.position.y = this.basePelvisY - 0.36 * s;
+        this.torso.rotation.x = -0.06 + Math.sin(sway * 0.8) * 0.015;
+        this.torso.rotation.y = Math.sin(sway * 0.5) * 0.025;
+        this.headGroup.rotation.y = Math.sin(sway * 0.45) * 0.12;
+        // Legs bent naturally 90° forward on train seat
+        this.leftLeg.pivot.rotation.x = -1.48;
+        this.rightLeg.pivot.rotation.x = -1.44;
+        this.leftLeg.knee.rotation.x = 1.46;
+        this.rightLeg.knee.rotation.x = 1.42;
+        // Arms relaxed resting forward toward lap
+        this.leftArm.pivot.rotation.x = -0.42;
+        this.rightArm.pivot.rotation.x = -0.40;
+        this.leftArm.forePivot.rotation.x = -0.68;
+        this.rightArm.forePivot.rotation.x = -0.66;
+        return;
+      }
+      if (airborne) {
+        this.leftLeg.pivot.rotation.x = -0.55;
+        this.rightLeg.pivot.rotation.x = 0.28;
+        this.leftLeg.knee.rotation.x = 0.85;
+        this.rightLeg.knee.rotation.x = 0.38;
+        this.leftArm.pivot.rotation.x = -0.78;
+        this.rightArm.pivot.rotation.x = -0.45;
+        this.leftArm.forePivot.rotation.x = -0.55;
+        this.rightArm.forePivot.rotation.x = -0.45;
+        this.torso.rotation.x = 0.14;
+        this.headGroup.rotation.y *= 0.85;
+        return;
+      }
+      if (speed > 0.15) {
+        const rate = sprinting ? 13.8 : 8.4;
+        this.walkPhase += dt * rate;
+        const swing = Math.sin(this.walkPhase) * (sprinting ? 0.84 : 0.48);
+        const opp = -swing;
+        this.leftLeg.pivot.rotation.x = swing;
+        this.rightLeg.pivot.rotation.x = opp;
+        this.leftLeg.knee.rotation.x = Math.max(0, -Math.cos(this.walkPhase)) * (sprinting ? 1.05 : 0.48);
+        this.rightLeg.knee.rotation.x = Math.max(0, Math.cos(this.walkPhase)) * (sprinting ? 1.05 : 0.48);
+        // Athletic Fortnite/GTA sprint arm pump (elbows tightly bent when sprinting!)
+        this.leftArm.pivot.rotation.x = opp * (sprinting ? 0.92 : 0.72);
+        this.rightArm.pivot.rotation.x = swing * (sprinting ? 0.92 : 0.72);
+        this.leftArm.forePivot.rotation.x = sprinting ? (-0.88 - Math.max(0, swing) * 0.42) : (-0.24 - Math.max(0, swing) * 0.32);
+        this.rightArm.forePivot.rotation.x = sprinting ? (-0.88 - Math.max(0, opp) * 0.42) : (-0.24 - Math.max(0, opp) * 0.32);
+        this.torso.rotation.x = sprinting ? 0.22 : 0.05;
+        this.torso.rotation.y = Math.sin(this.walkPhase) * (sprinting ? 0.12 : 0.07);
+        this.headGroup.rotation.y = -this.torso.rotation.y * 0.65;
+        this.pelvis.position.y = this.basePelvisY + Math.abs(Math.sin(this.walkPhase)) * (sprinting ? 0.085 : 0.04);
+      } else {
+        const idle = performance.now() * 0.002;
+        this.leftLeg.pivot.rotation.x *= 0.82;
+        this.rightLeg.pivot.rotation.x *= 0.82;
+        this.leftLeg.knee.rotation.x *= 0.82;
+        this.rightLeg.knee.rotation.x *= 0.82;
+        this.leftArm.pivot.rotation.x *= 0.82;
+        this.rightArm.pivot.rotation.x *= 0.82;
+        this.leftArm.forePivot.rotation.x = -0.14;
+        this.rightArm.forePivot.rotation.x = -0.14;
+        this.torso.rotation.x *= 0.85;
+        this.torso.rotation.y = Math.sin(idle * 0.6) * 0.035;
+        this.headGroup.rotation.y = Math.sin(idle * 0.4) * 0.08;
+        this.pelvis.position.y = this.basePelvisY + Math.sin(idle) * 0.012;
+      }
+    }
+  };
+}
+
+/* ============================================================================
+   10 NAMED CHARACTERS (NATURAL IN-WORLD VOICE + FOLLOW-UP CONVERSATION + HINTS)
+   ============================================================================ */
+export const NAMED_NPCS = [
+  {
+    id: 'elena',
+    name: 'Elena Morales',
+    initials: 'EM',
+    accent: '#e5833b',
+    role: 'Station Attendant · Hit Avenue',
+    stationId: 'hit-avenue',
+    x: 3.8, y: PLATFORM_Y, z: -15.5, yaw: 0.4,
+    profile: { coat: '#1b4353', shirt: '#f1f5f9', pants: '#171b24', scarf: '#e5833b', skin: '#cfa082', hair: '#1d1512', shoes: '#16181e', bag: 'none', height: 1.71, isQuestNpc: true },
+    questId: 'first-commute',
+    topicLabel: 'Ask about the Nowhere Line',
+    topicText: 'Eight stations stretch from these maple woods all the way through Nowhere City and up into the alpine storm at Mountain Terrain. Car 2066A runs every stop.',
+    lines: {
+      offer: 'Evening, traveler. Good timing—car 2066A is already holding at the platform. Before you head north to Dream Alley, stamp your transit pass at the silver validator right behind me.',
+      active: 'Just tap the silver Ticket Validator right here on the east platform, then step aboard 2066A heading north toward Dream Alley.',
+      done: 'Safe travels tonight. If you make it as far as Downtown Central, grab an espresso on Nowhere Boulevard for me.',
+      hint: 'Validate at the silver Ticket Validator (E), then board 2066A and ride north to Dream Alley.'
+    }
+  },
+  {
+    id: 'marcus',
+    name: 'Marcus Cole',
+    initials: 'MC',
+    accent: '#38bdf8',
+    role: 'Jazz Saxophonist · Dream Alley',
+    stationId: 'dream-alley',
+    x: -3.7, y: PLATFORM_Y, z: 714, yaw: 1.3,
+    profile: { coat: '#633824', shirt: '#e2d9c8', pants: '#1f232c', scarf: '#d99a2b', skin: '#8d5b3e', hair: '#121215', shoes: '#362218', bag: '#4a2f20', height: 1.83, isQuestNpc: true },
+    questId: 'lost-vinyl',
+    topicLabel: 'Ask about tonight’s gig',
+    topicText: 'I play late-night sets down near Nowhere Books in Downtown Central. Half the city takes the light rail straight into the avenue right before dusk.',
+    lines: {
+      offer: 'Hey—could I ask a quick favor? I set my crate of rare pressings down on the timber boardwalk at Harbor Pier one stop north and left it behind when the doors chimed. Any chance you could bring it back?',
+      active: 'Harbor Pier is just one stop north. Step off the east side onto the wooden pier over the water—you cannot miss the crate.',
+      ready: 'You actually tracked it down! Not a warp or scratch on a single record. Here is 250 Credits—you just saved tonight’s set.',
+      done: 'Still owe you one for those records. Swing by Nowhere Books in Downtown whenever you want some quiet.',
+      hint: 'Ride north to Harbor Pier, walk east onto the wooden boardwalk, collect the Vinyl Crate (E), and return.'
+    }
+  },
+  {
+    id: 'priya',
+    name: 'Priya Nair',
+    initials: 'PN',
+    accent: '#fb923c',
+    role: 'Urban Architect · Central Fountain',
+    stationId: 'downtown-central',
+    x: 42.5, y: 0.16, z: 1485, yaw: -1.4,
+    profile: { coat: '#2b3b4e', shirt: '#f8fafc', pants: '#1e222b', scarf: '#38bdf8', skin: '#b37e5d', hair: '#181414', shoes: '#22262e', bag: '#2c2520', height: 1.70, isQuestNpc: true },
+    questId: 'downtown-espresso',
+    topicLabel: 'Ask about Nowhere City',
+    topicText: 'We designed Downtown Central so the rail platforms open straight onto Nowhere Boulevard. Every storefront and lobby along the avenue is open to the public—even Transit HQ up in Midtown.',
+    lines: {
+      offer: 'Welcome to Nowhere City! I am wrapped up reviewing the fountain lighting, and my double espresso has been waiting outside Apex Coffee Roasters just south down Nowhere Boulevard. Mind grabbing it for me?',
+      active: 'Apex Coffee Roasters is the warm brick storefront just south along Nowhere Boulevard—watch for taxis when you cross the street.',
+      ready: 'Still steaming hot! Nobody pulls a shot like Nora at Apex. Here is 300 Credits—take some time to explore the downtown lobbies while you are here.',
+      done: 'Look at that twilight hitting the glass towers. Best time of day on Nowhere Boulevard.',
+      hint: 'Walk south on Nowhere Blvd to Apex Coffee Roasters, pick up the espresso (E), and return to the Fountain.'
+    }
+  },
+  {
+    id: 'vance',
+    name: 'Chief Dispatcher Vance',
+    initials: 'CV',
+    accent: '#a855f7',
+    role: 'Rail Operations · Midtown Plaza',
+    stationId: 'midtown-plaza',
+    x: -3.8, y: PLATFORM_Y, z: 1796, yaw: 1.2,
+    profile: { coat: '#1e2430', shirt: '#cbd5e1', pants: '#151820', scarf: '#a855f7', skin: '#dcb496', hair: '#5a5f69', shoes: '#14161a', bag: 'none', height: 1.84, isQuestNpc: true },
+    questId: 'express-operator',
+    topicLabel: 'Ask about car 2066A',
+    topicText: 'She is a classic articulated Hudson-Bergen light-rail workhorse. Smooth regenerative brakes, crisp traction whine, and she can cruise past sixty on the mountain grade without breaking a sweat.',
+    lines: {
+      offer: 'My relief motorman got stuck in Midtown traffic and Pinecrest Ridge is waiting on an express run. Think you can step into 2066A’s front cab, open her up past fifty miles an hour on the climb north, and dock cleanly at Pinecrest Ridge?',
+      active: 'Take the front cab of 2066A, push past 50 MPH climbing north toward Pinecrest Ridge, bring her to a full stop at the platform, and open the sliding doors.',
+      done: 'Smooth throttle, clean stop, zero jolt on the brakes. You have a natural feel for the rails.',
+      hint: 'Press F to drive 2066A manually, reach 50+ MPH north, stop at Pinecrest Ridge, and press O to open doors.'
+    }
+  },
+  {
+    id: 'chen',
+    name: 'Dr. Lin Chen',
+    initials: 'LC',
+    accent: '#7aa2d4',
+    role: 'Alpine Meteorologist · Mountain Terrain',
+    stationId: 'mountain-terrain',
+    x: -3.5, y: PLATFORM_Y, z: 2514, yaw: 0.4,
+    profile: { coat: '#24474e', shirt: '#e2e8f0', pants: '#1c2128', scarf: '#7aa2d4', skin: '#dec0a4', hair: '#16161a', shoes: '#1b1d22', bag: '#22262e', height: 1.73, isQuestNpc: true },
+    questId: 'summit-beacon',
+    topicLabel: 'Ask about the storm',
+    topicText: 'Cold Pacific air piles straight against these peaks and spills right down onto the platforms. That is why the stone stays mirror-slick under the Victorian lamps all evening.',
+    lines: {
+      offer: 'This low-pressure wall rolling over the peaks is extraordinary, but the wind knocked our wireless link offline. Could you walk down to the far north end of the platform and pull the barometric log straight off our blue Weather Beacon?',
+      active: 'Follow the rain-slicked west platform to the far north end—our glowing blue Alpine Weather Beacon is mounted right by the railing.',
+      ready: 'Look at that pressure drop—no wonder the clouds are sitting right on the tracks. Here is 450 Credits for braving the downpour.',
+      done: 'Quiet up here, isn’t it? Just the rain, the lamps, and the peaks.',
+      hint: 'Walk north along the Mountain Terrain platform to the blue Weather Beacon (E), then return to Dr. Chen.'
+    }
+  },
+  {
+    id: 'arthur',
+    name: 'Arthur Pendelton',
+    initials: 'AP',
+    accent: '#38bdf8',
+    role: 'Proprietor · Nowhere Books & Vinyl',
+    interiorId: 'books',
+    x: 500, y: 0.08, z: 36, yaw: Math.PI,
+    profile: { coat: '#4c3224', shirt: '#f5efe6', pants: '#23262e', scarf: '#38bdf8', skin: '#e0be9e', hair: '#94a3b8', shoes: '#2c1e16', bag: 'none', height: 1.76, isQuestNpc: true },
+    questId: 'rare-edition',
+    topicLabel: 'Ask about the shop',
+    topicText: 'Every shelf holds out-of-print architecture monographs and late-sixties jazz pressings. Commuters duck in here whenever the evening chill rolls down Nowhere Boulevard.',
+    lines: {
+      offer: 'Ah, welcome in! A collector stopped by earlier and accidentally left a brass bookmark from a 1924 first edition over at Apex Coffee Roasters down the block. Would you step inside Apex Coffee and ask Nora behind the bar if she set it aside?',
+      active: 'Apex Coffee Roasters is just south on Nowhere Boulevard. Step through their doorway and speak with Barista Nora.',
+      ready: 'Splendid—not even a fingerprint on the brass! You have done this shop a real service. Please take 300 Credits.',
+      done: 'Make yourself at home among the stacks whenever you are in Downtown.',
+      hint: 'Enter Apex Coffee Roasters on Nowhere Blvd, talk to Barista Nora, and return to Arthur.'
+    }
+  },
+  {
+    id: 'nora',
+    name: 'Barista Nora',
+    initials: 'BN',
+    accent: '#f59e0b',
+    role: 'Head Barista · Apex Coffee Roasters',
+    interiorId: 'coffee',
+    x: 500, y: 0.08, z: -4, yaw: Math.PI,
+    profile: { coat: '#292524', shirt: '#fef3c7', pants: '#1c1917', scarf: '#f59e0b', skin: '#d8ab8c', hair: '#3b2416', shoes: '#18181b', bag: 'none', height: 1.68, isQuestNpc: false },
+    questId: null,
+    topicLabel: 'Ask for coffee recommendations',
+    topicText: 'Our dark twilight roast is built for commuters heading all the way up to Mountain Terrain. Warm, smoky, and strong enough to keep you awake through the storm.',
+    lines: {
+      default: 'Welcome in from Nowhere Boulevard! Fresh single-origin espresso all evening—and do look both ways before crossing the avenue out front.'
+    }
+  },
+  {
+    id: 'sofia',
+    name: 'Engineer Sofia',
+    initials: 'ES',
+    accent: '#a855f7',
+    role: 'Signal Control · Transit HQ',
+    interiorId: 'hq',
+    x: 500, y: 0.08, z: 116, yaw: Math.PI,
+    profile: { coat: '#1e293b', shirt: '#e0f2fe', pants: '#0f172a', scarf: '#a855f7', skin: '#cca084', hair: '#17171a', shoes: '#111827', bag: 'none', height: 1.72, isQuestNpc: true },
+    questId: 'clocktower-relay',
+    topicLabel: 'Ask about the control room',
+    topicText: 'From this console we monitor every switch, crossing signal, and overhead catenary feeder across all 2.8 kilometers of the Nowhere Line.',
+    lines: {
+      offer: 'Good timing—the historic brick clocktower down at Amber Crossing is dropping telemetry packets on our southern circuit. If you ride south to Amber Crossing and reset the relay beacon beside the tower, Operations will make it worth your while.',
+      active: 'Head south to Amber Crossing and inspect the glowing violet Signal Relay mounted right beside the brick clocktower.',
+      ready: 'Green across every board! Telemetry lock is back at one hundred percent. Here is 400 Credits from Transit HQ.',
+      done: 'Every signal from Hit Avenue to Mountain Terrain is running clean thanks to you.',
+      hint: 'Travel to Amber Crossing (360m), reset the violet Clocktower Relay (E), and return to Transit HQ.'
+    }
+  },
+  {
+    id: 'reyes',
+    name: 'Chief Reyes',
+    initials: 'CR',
+    accent: '#60a5fa',
+    role: 'Tower Security · Metro Bank Lobby',
+    interiorId: 'bank',
+    x: 500, y: 0.08, z: 76, yaw: Math.PI,
+    profile: { coat: '#172554', shirt: '#f8fafc', pants: '#0f172a', scarf: '#60a5fa', skin: '#b37e5d', hair: '#1e293b', shoes: '#090a0d', bag: 'none', height: 1.82, isQuestNpc: true },
+    questId: 'city-insider',
+    topicLabel: 'Ask about the district',
+    topicText: 'Metro Bank sits right at the heart of Nowhere Boulevard. Between the coffee roastery, the bookshop, and Transit HQ to the north, this strip never really sleeps.',
+    lines: {
+      offer: 'Running an evening lobby check across our partner buildings on Nowhere Boulevard. If you are already exploring Downtown, step inside Apex Coffee, Nowhere Books, and Transit HQ to confirm all three lobbies are open, then check back with me.',
+      active: 'Just walk through the doors of Apex Coffee Roasters, Nowhere Books, and Transit HQ, then swing back to Metro Bank Lobby.',
+      ready: 'All three flagship lobbies accounted for and clear. Appreciate the help—here is 500 Credits.',
+      done: 'Everything on Nowhere Boulevard is running smoothly tonight.',
+      hint: 'Enter Apex Coffee, Nowhere Books, and Transit HQ (E at each glowing entrance), then return to Chief Reyes.'
+    }
+  },
+  {
+    id: 'sasha',
+    name: 'Stylist Sasha',
+    initials: 'SS',
+    accent: '#f472b6',
+    role: 'Creative Director · Nowhere Style',
+    interiorId: 'boutique',
+    x: 500, y: 0.08, z: 156, yaw: Math.PI,
+    profile: { coat: '#831843', shirt: '#fdf2f8', pants: '#18181b', scarf: '#f472b6', skin: '#d8b094', hair: '#1f1612', shoes: '#f8fafc', bag: 'none', height: 1.73, isQuestNpc: true },
+    questId: 'fresh-fit',
+    topicLabel: 'Ask about Midtown fashion',
+    topicText: 'Out here you go from crisp autumn woods to coastal breeze to a full alpine rainstorm in ten minutes—your coat and boots have to look sharp in every climate.',
+    lines: {
+      offer: 'Welcome to Nowhere Style! You have great posture, but let us elevate your silhouette. Try putting together a fresh custom outfit at our fitting station and let me see the finished look.',
+      active: 'Open the Wardrobe fitting studio and customize your coat, knit, trousers, or footwear—then talk to me again!',
+      ready: 'Now THAT is effortless Midtown tailoring. Sharp lines, clean contrast. Take 250 Credits on the house!',
+      done: 'Drop by anytime you feel like switching coats before heading up to the mountains.',
+      hint: 'Press U (or click the Wardrobe icon in the top-right) to customize your outfit, then talk to Sasha.'
+    }
+  },
+  {
+    id: 'vinnie',
+    name: 'Vinnie "Two-Stops" Salgado',
+    initials: 'VS',
+    accent: '#ef4444',
+    role: 'Inmate · Nowhere County Jail Cell B',
+    stationId: 'downtown-central',
+    interiorId: 'jail',
+    x: 498.5, y: 0.08, z: 217.5, yaw: -0.6,
+    profile: { coat: '#ea580c', shirt: '#f8fafc', pants: '#c2410c', scarf: '#ea580c', skin: '#cfa080', hair: '#1c1816', hairStyle: 'fade', shoes: '#1e2024', bag: 'none', height: 1.76, isQuestNpc: true },
+    questId: 'vinnie-stash',
+    topicLabel: 'Ask how to escape this jail',
+    topicText: 'Listen close: the last guy in Cell A left a bent steel shiv on the edge of the bunk. Grab it (E), pry open that rusty air-vent grate in your back wall, slip down the maintenance tunnel to the Guard Control Desk, and flip the Sallyport Override Switch!',
+    lines: {
+      offer: 'Caught by the fare inspectors, huh? Happens to the best of us. Once you break out of Cell A, do me a favor—I stashed a waterproof locker box behind the brick clocktower at Amber Crossing. Grab it before the county finds it and keep 450 Credits.',
+      active: 'Escape Cell A first (grab the bunk shiv, pry the rear vent, flip the Sallyport switch), then ride down to Amber Crossing and search behind the brick clocktower.',
+      ready: 'You actually got my stash out of Amber Crossing! Legend. Here is your cut.',
+      done: 'Keep your pass stamped—or at least keep your running shoes laced.',
+      hint: 'Grab the bunk shiv in Cell A, pry the rear air-vent grate, flip the Guard Control Override, then retrieve Vinnie’s stash behind Amber Crossing clocktower.'
+    }
+  },
+  {
+    id: 'devon',
+    name: 'Devon "Handles" Brooks',
+    initials: 'DB',
+    accent: '#10b981',
+    role: 'Streetball Captain · Nowhere Park Court',
+    stationId: 'downtown-central',
+    x: 49.0, y: 0.22, z: 1373.5, yaw: Math.PI,
+    profile: { coat: '#166534', shirt: '#f8fafc', pants: '#111827', scarf: '#166534', skin: '#8d5b3e', hair: '#121215', hairStyle: 'fade', shoes: '#f8fafc', bag: 'none', height: 1.86, isQuestNpc: true },
+    questId: 'king-of-court',
+    topicLabel: 'Ask about pickup rules',
+    topicText: 'Simple streetball rules: First to 7 wins. 2 points inside the arc, 3 from downtown. Hold Space or Click to time the green release meter on your jumper, use Shift to blow past defenders, and tap E on defense to poke the ball loose!',
+    lines: {
+      offer: 'Welcome to Nowhere Park Court! We run full-speed pickup right here under the Downtown lights. Think you can take me and Tasha to 7?',
+      active: 'Step onto the hardwood and beat us to 7 points! Hold Space or Left-Click to shoot in the green zone.',
+      ready: 'Buckets from everywhere! You officially run Nowhere Park Court—take 450 Credits.',
+      done: 'Anytime you want a rematch, step onto the court and call next.',
+      hint: 'Start a Pickup Basketball game on Nowhere Park Court and be first to 7 points!'
+    }
+  }
+];
+
+const AMBIENT_POOLS = {
+  'hit-avenue': [
+    'Those crimson maples glow like embers right before dusk. Easily my favorite stop on the line.',
+    'Keep back behind the yellow tactile strip when 2066A rolls in—it carries real weight.',
+    'Nothing beats stepping out into crisp autumn air after a long day in Downtown.'
+  ],
+  'amber-crossing': [
+    'That red-brick clocktower has watched light-rail cars cross this valley for generations.',
+    'One stop north and the clouds open straight into bright summer sun at Dream Alley.',
+    'Sometimes you can hear the old crossing bells echoing all the way down the ridge.'
+  ],
+  'dream-alley': [
+    'Clear summer skies every afternoon here. Feels worlds away from the alpine storm up north.',
+    'Have you talked to Marcus on the west platform? Looked like he lost something important.',
+    'Head one stop north to Harbor Pier if you want to smell the salt air off the bay.'
+  ],
+  'harbor-pier': [
+    'You can walk straight off the east platform onto the wooden boardwalk overlooking the sailboats.',
+    'Stay back from the far edge of the pier—Harbor Bay drops off deep and cold right there.',
+    'When the lighthouse lamp sweeps across the water, the whole harbor shimmers.'
+  ],
+  'downtown-central': [
+    'Look both ways before stepping onto Nowhere Boulevard—those yellow cabs do not slow down.',
+    'Every glowing doorway along the avenue is open. Apex Coffee and Nowhere Books are right across the street.',
+    'Walk north past the Central Fountain and you will hit Metro Bank and Transit HQ.'
+  ],
+  'midtown-plaza': [
+    'That violet glass skybridge overhead looks unreal once the city dusk settles in.',
+    'Nowhere Style Boutique just opened across the boulevard if you want a sharper coat.',
+    'Chief Vance over on the platform has been looking for a steady hand to run the north express.'
+  ],
+  'pinecrest-ridge': [
+    'Feel that crisp drop in temperature? You are climbing straight into the alpine weather front.',
+    'The tall evergreens up here smell like cedar and rain.',
+    'Just one more stop north and you hit the storm peaks at Mountain Terrain.'
+  ],
+  'mountain-terrain': [
+    'Watch your footing on the rain-slicked stone—the lamp reflections look like glass.',
+    'Dr. Chen has been tracking this storm all evening from the west platform.',
+    'Hard to believe we left sunny Harbor Pier less than five minutes ago.'
+  ],
+  cabin: [
+    'Watching autumn maples turn into city skyscrapers through these windows never gets old.',
+    'Love the gentle hum of the traction motors when 2066A accelerates out of the station.',
+    'Once the sliding doors chime open, you can step straight out onto either platform.'
+  ]
+};
+
+export function createCommuterCrowd(root) {
+  const coats = ['#2b3445', '#523428', '#234238', '#424752', '#7a5a42', '#1f2633', '#5c2a2a', '#2e3f5c'];
+  const scarves = ['#c97b36', '#94a3b8', '#b83227', '#d8cbb8', '#334155', '#5a7247'];
+  const skins = ['#e0be9e', '#c69574', '#8d5b3e', '#d6aa8a', '#b37e5d'];
+  const hairs = ['#1a1614', '#3b281c', '#5e442f', '#121215', '#786c62'];
+  const firstNames = ['Sam', 'Jordan', 'Taylor', 'Devon', 'Avery', 'Chloe', 'Mateo', 'Nadia', 'Liam', 'Zoe', 'Omar', 'Hana'];
+
+  const npcs = [];
+  const namedMap = {};
+
+  NAMED_NPCS.forEach((def) => {
+    const rig = createHumanRig(def.profile);
+    rig.root.setPos(def.x, def.y, def.z).setRot(0, def.yaw, 0);
+    root.add(rig.root);
+    const npc = {
+      id: def.id,
+      name: def.name,
+      initials: def.initials,
+      accent: def.accent,
+      role: def.role,
+      isNamed: true,
+      interiorId: def.interiorId || null,
+      questId: def.questId,
+      topicLabel: def.topicLabel,
+      topicText: def.topicText,
+      lines: def.lines,
+      rig,
+      x: def.x,
+      y: def.y,
+      z: def.z,
+      baseYaw: def.yaw,
+      onTrain: false,
+      stationary: true
+    };
+    npcs.push(npc);
+    namedMap[def.id] = npc;
+  });
+
+  STATION_SPECS.forEach((st, sIdx) => {
+    for (let i = 0; i < 2; i++) {
+      const side = i === 0 ? -1 : 1;
+      const name = firstNames[(sIdx * 2 + i) % firstNames.length];
+      const rig = createHumanRig({
+        coat: coats[(sIdx * 2 + i) % coats.length],
+        pants: '#1e222a',
+        scarf: scarves[(sIdx + i) % scarves.length],
+        skin: skins[(sIdx + i) % skins.length],
+        hair: hairs[(sIdx + i + 1) % hairs.length],
+        shoes: '#1a1c20',
+        bag: '#272a30',
+        height: 1.68 + ((sIdx + i) % 3) * 0.05
+      });
+      const x = side * (2.8 + i * 0.9);
+      const z = st.z + (i === 0 ? -9 : 11);
+      rig.root.setPos(x, PLATFORM_Y, z);
+      root.add(rig.root);
+
+      npcs.push({
+        id: `commuter-${st.id}-${i}`,
+        name,
+        initials: name.slice(0, 2).toUpperCase(),
+        accent: st.accent,
+        role: `${st.name} Commuter`,
+        isNamed: false,
+        dialoguePool: AMBIENT_POOLS[st.id] || AMBIENT_POOLS['hit-avenue'],
+        dialogueIdx: i,
+        rig,
+        station: st,
+        side,
+        x,
+        y: PLATFORM_Y,
+        z,
+        targetZ: st.z + (Math.random() - 0.5) * 38,
+        pauseTimer: Math.random() * 4,
+        speed: 1.35 + Math.random() * 0.5,
+        onTrain: false,
+        stationary: false
+      });
+    }
+  });
+
+  const cityWalkers = [
+    { x: 13.5, zMin: 1390, zMax: 1520 },
+    { x: 31.5, zMin: 1395, zMax: 1560 },
+    { x: 31.5, zMin: 1620, zMax: 1810 },
+    { x: 13.5, zMin: 1650, zMax: 1820 },
+    { x: 39.0, zMin: 1465, zMax: 1505 },
+    { x: 58.0, zMin: 1465, zMax: 1505 },
+    { x: 66.0, zMin: 1410, zMax: 1590 }
+  ];
+  cityWalkers.forEach((cw, i) => {
+    const name = firstNames[(i + 5) % firstNames.length];
+    const rig = createHumanRig({
+      coat: coats[(i + 2) % coats.length],
+      pants: '#1c2028',
+      scarf: scarves[(i + 3) % scarves.length],
+      skin: skins[(i + 1) % skins.length],
+      hair: hairs[i % hairs.length],
+      shoes: '#1a1c20',
+      bag: '#272a30',
+      height: 1.68 + (i % 3) * 0.05
+    });
+    const z = (cw.zMin + cw.zMax) * 0.5;
+    rig.root.setPos(cw.x, 0.16, z);
+    root.add(rig.root);
+    npcs.push({
+      id: `city-local-${i}`,
+      name,
+      initials: name.slice(0, 2).toUpperCase(),
+      accent: '#fb923c',
+      role: 'Nowhere City Local',
+      isNamed: false,
+      dialoguePool: AMBIENT_POOLS['downtown-central'],
+      dialogueIdx: i,
+      rig,
+      x: cw.x,
+      y: 0.16,
+      z,
+      zMin: cw.zMin,
+      zMax: cw.zMax,
+      targetZ: cw.zMax,
+      pauseTimer: Math.random() * 2,
+      speed: 1.55 + Math.random() * 0.45,
+      onTrain: false,
+      stationary: false,
+      isCity: true
+    });
+  });
+
+  const riderSeats = [
+    { localX: -0.88, localZ: -7.2, yaw: Math.PI * 0.5 },
+    { localX: 0.88, localZ: -1.6, yaw: -Math.PI * 0.5 },
+    { localX: -0.88, localZ: 7.2, yaw: Math.PI * 0.5 }
+  ];
+  for (let i = 0; i < riderSeats.length; i++) {
+    const name = firstNames[(i + 8) % firstNames.length];
+    const rig = createHumanRig({
+      coat: coats[(i + 3) % coats.length],
+      pants: '#1a1d24',
+      scarf: scarves[(i + 1) % scarves.length],
+      skin: skins[(i + 2) % skins.length],
+      hair: hairs[i % hairs.length],
+      hairStyle: i === 1 ? 'layered' : (i === 2 ? 'fade' : 'quiff'),
+      shoes: '#1f2329',
+      bag: 'none',
+      height: 1.70 + i * 0.05
+    });
+    const { localX, localZ, yaw } = riderSeats[i];
+    rig.root.setPos(localX, PLATFORM_Y, localZ).setRot(0, yaw, 0);
+    root.add(rig.root);
+    npcs.push({
+      id: `rider-${i}`,
+      name,
+      initials: name.slice(0, 2).toUpperCase(),
+      accent: '#38bdf8',
+      role: 'NJ Transit 2066A Passenger',
+      isNamed: false,
+      dialoguePool: AMBIENT_POOLS.cabin,
+      dialogueIdx: i,
+      rig,
+      onTrain: true,
+      seated: true,
+      localX,
+      localZ,
+      x: localX,
+      y: PLATFORM_Y,
+      z: localZ
+    });
+  }
+
+  /* =========================================================================
+     RANDOMIZED NJ TRANSIT FARE INSPECTORS (APPEAR AT RANDOM 3-4 OF 8 STOPS!)
+     ========================================================================= */
+  const inspectorDefs = [
+    { id: 'insp-1', name: 'Inspector Kowalski', initials: 'IK', skin: '#dfb89b', hair: '#2a221d', height: 1.83 },
+    { id: 'insp-2', name: 'Inspector Vance',    initials: 'IV', skin: '#946243', hair: '#121215', height: 1.80 },
+    { id: 'insp-3', name: 'Inspector Reyes',    initials: 'IR', skin: '#cc9c7c', hair: '#1d1512', height: 1.76 },
+    { id: 'insp-4', name: 'Inspector Dawson',   initials: 'ID', skin: '#d8ae8e', hair: '#4a382b', height: 1.84 }
+  ];
+  const inspectors = inspectorDefs.map((def) => {
+    const rig = createHumanRig({
+      coat: '#132238',
+      shirt: '#e2e8f0',
+      pants: '#0f172a',
+      scarf: '#1e293b',
+      skin: def.skin,
+      hair: def.hair,
+      shoes: '#111318',
+      bag: 'none',
+      height: def.height,
+      isInspector: true
+    });
+    root.add(rig.root);
+    return {
+      ...def,
+      accent: '#facc15',
+      role: 'NJ Transit Fare Enforcement',
+      rig,
+      stationId: null,
+      homeX: 3.4,
+      homeZ: -5.4,
+      x: 3.4,
+      y: PLATFORM_Y,
+      z: -5.4,
+      yaw: 0,
+      hp: 100,
+      maxHp: 100,
+      state: 'patrol', // patrol | chasing | fighting | knockedOut | cleared
+      knockoutTimer: 0,
+      attackCooldown: 0,
+      visible: false
+    };
+  });
+
+  function rollInspectorAssignments() {
+    // Pick 3 or 4 random stations out of 8 (never every stop!)
+    const pool = [...STATION_SPECS];
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    const activeCount = Math.random() < 0.5 ? 3 : 4;
+    const chosen = pool.slice(0, activeCount);
+
+    inspectors.forEach((insp, idx) => {
+      if (idx < chosen.length) {
+        const st = chosen[idx];
+        const side = st.openEast ? 1 : -st.canopySide;
+        insp.stationId = st.id;
+        insp.homeX = side * 3.1;
+        insp.homeZ = st.z + (idx % 2 === 0 ? -4.8 : 4.8);
+        insp.x = insp.homeX;
+        insp.y = PLATFORM_Y;
+        insp.z = insp.homeZ;
+        insp.yaw = side > 0 ? -Math.PI * 0.5 : Math.PI * 0.5;
+        insp.state = 'patrol';
+        insp.hp = insp.maxHp;
+        insp.knockoutTimer = 0;
+        insp.visible = true;
+        insp.rig.root.visible = true;
+        insp.rig.root.setPos(insp.x, insp.y, insp.z).setRot(0, insp.yaw, 0);
+      } else {
+        insp.stationId = null;
+        insp.visible = false;
+        insp.rig.root.visible = false;
+      }
+    });
+  }
+  rollInspectorAssignments();
+
+  function getInspectorAtStation(stationId) {
+    return inspectors.find((i) => i.visible && i.stationId === stationId && i.state !== 'knockedOut') || null;
+  }
+
+  /* =========================================================================
+     NOWHERE COUNTY JAIL PATROLLING OFFICER (Officer Briggs)
+     ========================================================================= */
+  const guardRig = createHumanRig({
+    coat: '#1e293b',
+    shirt: '#cbd5e1',
+    pants: '#0f172a',
+    scarf: '#1e293b',
+    skin: '#d4a684',
+    hair: '#2a221d',
+    shoes: '#111318',
+    bag: 'none',
+    height: 1.84,
+    isGuard: true
+  });
+  guardRig.root.setPos(496, 0.08, 223.2);
+  root.add(guardRig.root);
+  const jailGuard = {
+    id: 'officer-briggs',
+    name: 'Officer Briggs',
+    initials: 'OB',
+    accent: '#ef4444',
+    role: 'Nowhere County Corrections',
+    rig: guardRig,
+    x: 496,
+    y: 0.08,
+    z: 223.2,
+    dir: 1,
+    speed: 1.65,
+    stunTimer: 0
+  };
+
+  /* =========================================================================
+     TOWN BASKETBALL COURT STREETBALLER (Tasha Reyes — plays pickup with Devon!)
+     ========================================================================= */
+  const tashaRig = createHumanRig({
+    coat: '#b91c1c',
+    shirt: '#fef2f2',
+    pants: '#18181b',
+    scarf: '#b91c1c',
+    skin: '#c48f6e',
+    hair: '#1a1514',
+    hairStyle: 'layered',
+    shoes: '#f8fafc',
+    bag: 'none',
+    height: 1.74
+  });
+  tashaRig.root.setPos(45.5, 0.22, 1364.5).setRot(0, 0.4, 0);
+  root.add(tashaRig.root);
+  const courtDefender = {
+    id: 'tasha-court',
+    name: 'Tasha Reyes',
+    initials: 'TR',
+    accent: '#ef4444',
+    role: 'Streetball Guard · Nowhere Park Court',
+    isNamed: false,
+    dialoguePool: [
+      'Watch Devon’s step-back three—he hits that all evening under the lights.',
+      'Hold Space or Click right when the shot meter hits green for a clean swish!',
+      'Think you can guard me off the dribble? Step on the court with Devon and call next.'
+    ],
+    dialogueIdx: 0,
+    rig: tashaRig,
+    x: 45.5,
+    y: 0.22,
+    z: 1364.5,
+    homeX: 45.5,
+    homeZ: 1364.5,
+    onTrain: false,
+    stationary: true,
+    baseYaw: 0.4
+  };
+  npcs.push(courtDefender);
+
+  function update(dt, train, playerPos, questState) {
+    // Update Jail Guard Patrol inside Nowhere County Jail
+    if (jailGuard.stunTimer > 0) {
+      jailGuard.stunTimer = Math.max(0, jailGuard.stunTimer - dt);
+      jailGuard.rig.root.rotation.x = Math.PI * 0.48;
+      jailGuard.rig.root.position.y = 0.22;
+    } else {
+      jailGuard.rig.root.rotation.x = 0;
+      jailGuard.x += jailGuard.dir * jailGuard.speed * dt;
+      if (jailGuard.x > 505.5) jailGuard.dir = -1;
+      if (jailGuard.x < 491.5) jailGuard.dir = 1;
+      jailGuard.rig.root.setPos(jailGuard.x, jailGuard.y, jailGuard.z).setRot(0, jailGuard.dir > 0 ? Math.PI * 0.5 : -Math.PI * 0.5, 0);
+      jailGuard.rig.animate(dt, jailGuard.speed, false, false, false);
+    }
+
+    // Update Inspectors (patrol & knockout recovery; chasing/fighting driven by main.js!)
+    for (const insp of inspectors) {
+      if (!insp.visible) continue;
+      if (insp.state === 'knockedOut') {
+        insp.knockoutTimer -= dt;
+        insp.rig.root.rotation.x = Math.PI * 0.48;
+        insp.rig.root.position.y = insp.y + 0.14;
+        if (insp.knockoutTimer <= 0) {
+          insp.state = 'patrol';
+          insp.hp = insp.maxHp;
+          insp.x = insp.homeX;
+          insp.z = insp.homeZ;
+          insp.rig.root.rotation.x = 0;
+          insp.rig.root.setPos(insp.x, insp.y, insp.z);
+        }
+      } else if (insp.state === 'patrol' || insp.state === 'cleared') {
+        insp.rig.root.rotation.x = 0;
+        const dx = playerPos.x - insp.x;
+        const dz = playerPos.z - insp.z;
+        const d = Math.hypot(dx, dz);
+        if (d < 8.0) {
+          const targetYaw = Math.atan2(dx, dz);
+          let diff = targetYaw - insp.yaw;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          insp.yaw += diff * Math.min(1, dt * 6);
+        }
+        insp.rig.root.setPos(insp.x, insp.y, insp.z).setRot(0, insp.yaw, 0);
+        insp.rig.animate(dt, 0, false, false, false);
+      }
+    }
+
+    for (const npc of npcs) {
+      if (npc.onTrain) {
+        npc.x = npc.localX;
+        npc.z = train.z + npc.localZ;
+        npc.rig.root.setPos(npc.x, PLATFORM_Y, npc.z);
+        npc.rig.animate(dt, 0, false, false, Boolean(npc.seated));
+        continue;
+      }
+
+      if (npc.stationary) {
+        const dx = playerPos.x - npc.x;
+        const dz = playerPos.z - npc.z;
+        const d = Math.hypot(dx, dz);
+        const targetYaw = d < 7.0 ? Math.atan2(dx, dz) : npc.baseYaw;
+        let diff = targetYaw - npc.rig.root.rotation.y;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        npc.rig.root.rotation.y += diff * Math.min(1, dt * 6);
+        if (npc.rig.questMarker && questState && npc.questId) {
+          const q = questState[npc.questId];
+          npc.rig.questMarker.visible = Boolean(q && q.status !== 'completed');
+        }
+        npc.rig.animate(dt, 0, false);
+        continue;
+      }
+
+      const dxp = playerPos.x - npc.x;
+      const dzp = playerPos.z - npc.z;
+      if (Math.hypot(dxp, dzp) < 2.8) {
+        npc.rig.root.rotation.y = Math.atan2(dxp, dzp);
+        npc.rig.animate(dt, 0, false);
+        continue;
+      }
+
+      if (!npc.isCity && Math.abs(train.z - npc.station.z) < 40 && Math.abs(npc.z - train.z) < 16) {
+        const targetYaw = npc.side > 0 ? -Math.PI * 0.5 : Math.PI * 0.5;
+        npc.rig.root.rotation.y += (targetYaw - npc.rig.root.rotation.y) * Math.min(1, dt * 4);
+        npc.rig.animate(dt, 0, false);
+        continue;
+      }
+
+      if (npc.pauseTimer > 0) {
+        npc.pauseTimer -= dt;
+        npc.rig.animate(dt, 0, false);
+        if (npc.pauseTimer <= 0) {
+          npc.targetZ = npc.isCity
+            ? (npc.zMin + Math.random() * (npc.zMax - npc.zMin))
+            : (npc.station.z + (Math.random() - 0.5) * 44);
+        }
+      } else {
+        const dz = npc.targetZ - npc.z;
+        if (Math.abs(dz) < 0.6) {
+          npc.pauseTimer = 1.8 + Math.random() * 3.8;
+          npc.rig.animate(dt, 0, false);
+        } else {
+          const dir = Math.sign(dz);
+          npc.z += dir * npc.speed * dt;
+          npc.rig.root.setPos(npc.x, npc.y, npc.z);
+          npc.rig.root.rotation.y = dir > 0 ? 0 : Math.PI;
+          npc.rig.animate(dt, npc.speed, false);
+        }
+      }
+    }
+  }
+
+  return {
+    npcs,
+    namedMap,
+    inspectors,
+    rollInspectorAssignments,
+    getInspectorAtStation,
+    jailGuard,
+    courtDefender,
+    update
+  };
+}

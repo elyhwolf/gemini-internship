@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nowhere Line — 3D Open-World Light Rail &amp; City</title>
+  <meta name="description" content="Explore an 8-station 3D light-rail open world with a full walkable Downtown City, interactive people, story quests, a live schematic train map, and drivable NJ Transit 2066A.">
+  <link rel="icon" type="image/svg+xml" href="/nowhere-line/assets/favicon.svg">
+  <link rel="stylesheet" href="/nowhere-line/style.css?v=20261212-v16">
+</head>
+<body>
+  <div class="viewport-frame" id="viewportFrame">
+    <div id="webglMount" class="webgl-mount" aria-label="Nowhere Line 3D Open World"></div>
+    <div class="cinema-vignette" aria-hidden="true"></div>
+    <div class="damage-flash" id="damageFlash" aria-hidden="true"></div>
+    <div class="pov-reticle" id="povReticle" hidden aria-hidden="true"></div>
+
+    <!-- =================================================================
+         DIEGETIC 3D TRANSIT & RAIL-CAB HUD (Toggleable with H)
+         ================================================================= -->
+    <div class="hud-layer" id="hudLayer">
+      <!-- Top-Left: Live Zone Plaque + Active Quest Tracker -->
+      <div class="top-left-stack">
+        <header class="station-plaque">
+          <div class="plaque-stripe" id="plaqueStripe"></div>
+          <div class="plaque-body">
+            <div class="plaque-top">
+              <span class="line-tag" id="lineTag">TRAINS TO NOWHERE</span>
+              <span class="weather-tag" id="weatherTag">AUTUMN DUSK</span>
+            </div>
+            <h1 class="station-name" id="stationName">Hit Avenue</h1>
+            <div class="led-board" aria-live="polite">
+              <span class="led-dot is-boarding" id="ledDot"></span>
+              <span class="led-train" id="ledTrainName">NJ TRANSIT 2066A</span>
+              <span class="led-eta" id="ledEta">BOARDING</span>
+            </div>
+          </div>
+        </header>
+
+        <!-- Active Quest Objective Tracker -->
+        <button type="button" class="quest-tracker" id="questTrackerBtn" title="Open Quests Journal (Q)">
+          <div class="qt-head">
+            <span class="qt-kicker">ACTIVE QUEST &middot; <span id="questProgressCount">0/14</span></span>
+            <span class="qt-meta-right">
+              <span class="qt-dist" id="questDistBadge"></span>
+              <span class="qt-credits" id="creditsBadge">0 CR</span>
+            </span>
+          </div>
+          <div class="qt-title" id="questTitle">First Commute</div>
+          <div class="qt-obj" id="questObjective">Talk to Elena at Hit Avenue</div>
+        </button>
+      </div>
+
+      <!-- Top-Right: Rail-Cab Console Switches & Utility Controls -->
+      <div class="top-controls">
+        <div class="cam-switcher" role="group" aria-label="Camera perspective">
+          <button type="button" class="cam-btn is-active" data-cam="third" title="3rd-Person Free Orbit (V)">
+            <svg viewBox="0 0 18 18" width="13" height="13" aria-hidden="true">
+              <circle cx="9" cy="5.5" r="2.2" fill="none" stroke="currentColor" stroke-width="1.5"/>
+              <path d="M4.5 14.5c.6-2.6 2.4-4 4.5-4s3.9 1.4 4.5 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+            <span>3rd Person</span>
+          </button>
+          <button type="button" class="cam-btn" data-cam="first" title="1st-Person Eye-Level POV (V)">
+            <svg viewBox="0 0 18 18" width="13" height="13" aria-hidden="true">
+              <path d="M2 9s2.7-4.5 7-4.5S16 9 16 9s-2.7 4.5-7 4.5S2 9 2 9Z" fill="none" stroke="currentColor" stroke-width="1.5"/>
+              <circle cx="9" cy="9" r="2" fill="currentColor"/>
+            </svg>
+            <span>1st Person</span>
+          </button>
+        </div>
+
+        <div class="char-switcher" role="group" aria-label="Select character">
+          <button type="button" class="char-btn is-active" data-char="noah">1 Noah</button>
+          <button type="button" class="char-btn" data-char="maya">2 Maya</button>
+          <button type="button" class="char-btn" data-char="kai">3 Kai</button>
+        </div>
+
+        <div class="pass-pill" id="passPill" title="Validate at any platform Ticket Validator">
+          <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true">
+            <rect x="2.5" y="5" width="15" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/>
+            <line x1="6" y1="8.5" x2="11" y2="8.5" stroke="currentColor" stroke-width="1.5"/>
+            <circle cx="14.2" cy="10" r="1.4" fill="currentColor"/>
+          </svg>
+          <span id="passStatusText">PASS</span>
+        </div>
+
+        <button type="button" class="hud-icon-btn" id="openWardrobeBtn" title="Customize Character Outfit (U)" aria-label="Customize Outfit">
+          <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
+            <path d="M7 4l3 2 3-2 3.5 3-2 3-1.5-1v7.5H7V9L5.5 10l-2-3L7 4Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+          </svg>
+        </button>
+
+        <button type="button" class="hud-icon-btn" id="openQuestsBtn" title="Quest Log (Q)" aria-label="Open Quests">
+          <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
+            <path d="M4 5h12M4 10h12M4 15h8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+          </svg>
+        </button>
+
+        <button type="button" class="hud-icon-btn" id="openMapBtn" title="Interactive Rail System Map (M)" aria-label="Open System Map">
+          <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
+            <path d="M2.5 5l5-1.8 5 2 5-1.8v11.6l-5 1.8-5-2-5 1.8V5Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+            <line x1="7.5" y1="3.2" x2="7.5" y2="14.8" stroke="currentColor" stroke-width="1.4"/>
+            <line x1="12.5" y1="5.2" x2="12.5" y2="16.8" stroke="currentColor" stroke-width="1.4"/>
+          </svg>
+        </button>
+
+        <div class="save-control-wrap">
+          <button type="button" class="hud-icon-btn" id="saveProgressBtn" aria-expanded="false" aria-controls="saveMenuPopover" title="Save &amp; Progress Log (Ctrl+S)" aria-label="Save Progress">
+            <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
+              <path d="M4 3.5h9.5l3 3V16.5H4V3.5Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+              <rect x="6.5" y="3.5" width="6" height="4.5" fill="none" stroke="currentColor" stroke-width="1.3"/>
+              <rect x="6.5" y="11" width="7" height="5.5" fill="none" stroke="currentColor" stroke-width="1.3"/>
+            </svg>
+          </button>
+
+          <div class="save-menu-popover" id="saveMenuPopover" hidden>
+            <div class="mixer-head">
+              <span class="mixer-kicker">JOURNEY LOGBOOK</span>
+              <span class="mixer-track-tag" id="saveAutoTag">AUTOSAVE ON</span>
+            </div>
+            <p class="save-status-line" id="saveStatusLine">No manual save yet. Autosaves every 20s and on quests.</p>
+            <button type="button" class="mini-action-btn is-doors-open mixer-mute-btn" id="saveNowBtn">Save Progress Now</button>
+            <button type="button" class="mini-action-btn is-doors-locked mixer-mute-btn" id="resetSaveBtn">Reset Saved Progress</button>
+          </div>
+        </div>
+
+        <div class="audio-control-wrap">
+          <button type="button" class="hud-icon-btn" id="soundBtn" aria-expanded="false" aria-controls="audioMixerPopover" title="Audio Mixer (Music &amp; SFX Volume)" aria-label="Audio Volume Mixer">
+            <svg id="soundOnIcon" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
+              <path d="M3.5 7.5h3.2l4.3-3.5v12l-4.3-3.5H3.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+              <path d="M14 7.2a4 4 0 0 1 0 5.6M16.2 5a7 7 0 0 1 0 10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+            <svg id="soundOffIcon" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" hidden>
+              <path d="M3.5 7.5h3.2l4.3-3.5v12l-4.3-3.5H3.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+              <path d="M13.5 7.5l4 5m0-5l-4 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>
+          </button>
+
+          <div class="audio-mixer-popover" id="audioMixerPopover" hidden>
+            <div class="mixer-head">
+              <span class="mixer-kicker">CAB AUDIO MIXER</span>
+              <span class="mixer-track-tag" id="mixerTrackTag">MAIN LOOP</span>
+            </div>
+            <label class="mixer-row" for="musicVolSlider">
+              <div class="mixer-row-top">
+                <span>MUSIC VOLUME</span>
+                <strong id="musicVolVal">62%</strong>
+              </div>
+              <input type="range" class="mixer-slider is-music" id="musicVolSlider" min="0" max="100" value="62">
+            </label>
+            <label class="mixer-row" for="sfxVolSlider">
+              <div class="mixer-row-top">
+                <span>SOUND EFFECTS</span>
+                <strong id="sfxVolVal">82%</strong>
+              </div>
+              <input type="range" class="mixer-slider is-sfx" id="sfxVolSlider" min="0" max="100" value="82">
+            </label>
+            <button type="button" class="mini-action-btn is-doors-open mixer-mute-btn" id="muteAllBtn">Audio Active · Click to Mute</button>
+          </div>
+        </div>
+
+        <button type="button" class="hud-icon-btn" id="photoModeBtn" title="Hide HUD / Photo Mode (H)" aria-label="Toggle Photo Mode">
+          <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
+            <path d="M2 10s3-5.2 8-5.2S18 10 18 10s-3 5.2-8 5.2S2 10 2 10Z" fill="none" stroke="currentColor" stroke-width="1.5"/>
+            <circle cx="10" cy="10" r="2.4" fill="none" stroke="currentColor" stroke-width="1.5"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Center-Top PA Announcement Pill -->
+      <div class="pa-banner" id="paBanner" role="status" aria-live="polite" hidden>
+        <span class="pa-dot"></span>
+        <span id="paText">NJ Transit 2066A now boarding at Hit Avenue.</span>
+      </div>
+
+      <!-- Live Inspector Pursuit / Brawl Combat HUD -->
+      <div class="encounter-banner" id="encounterBanner" hidden>
+        <div class="enc-head">
+          <span class="enc-badge" id="encBadge">FARE ENFORCEMENT</span>
+          <span class="enc-status" id="encStatus">OUTRUN INSPECTOR · 26m TO ESCAPE</span>
+        </div>
+        <div class="enc-hp-track" id="encHpWrap" hidden>
+          <div class="enc-hp-fill" id="encHpFill"></div>
+          <span class="enc-hp-label" id="encHpLabel">INSPECTOR HP 100</span>
+        </div>
+        <div class="enc-controls" id="encControls">HOLD SHIFT TO SPRINT AWAY · OR STAND AND FIGHT</div>
+      </div>
+
+      <!-- Live 3D Pickup Basketball 2K26 Broadcast Scorebug & Shot Meter HUD -->
+      <div class="hoops-hud" id="hoopsHud" hidden>
+        <div class="hoops-top">
+          <div class="hoops-team">
+            <span>YOU</span>
+            <strong id="hoopsPlayerScore">0</strong>
+            <div class="takeover-track" title="Takeover Streak Meter">
+              <div class="takeover-fill" id="hoopsTakeoverFill"></div>
+            </div>
+          </div>
+          <div class="hoops-mid">
+            <div class="hoops-meta-row">
+              <span class="hoops-title">NOWHERE PARK · FIRST TO 7</span>
+              <span class="hoops-clock" id="hoopsShotClock">24</span>
+              <span class="hoops-zone-badge" id="hoopsZoneBadge">2PT MID</span>
+              <span class="hoops-coverage-badge" id="hoopsCoverageBadge">WIDE OPEN</span>
+            </div>
+            <span class="hoops-callout" id="hoopsCallout">YOUR BALL — HOLD SPACE TO SHOOT</span>
+          </div>
+          <div class="hoops-team is-away">
+            <span>LOCALS</span>
+            <strong id="hoopsNpcScore">0</strong>
+          </div>
+          <button type="button" class="mini-action-btn is-doors-locked" id="leaveCourtBtn">Leave</button>
+        </div>
+
+        <div class="shot-meter-wrap" id="shotMeterWrap">
+          <div class="shot-sweet-spot" id="shotSweetSpot"></div>
+          <div class="shot-meter-fill" id="shotMeterFill"></div>
+          <div class="shot-meter-needle" id="shotMeterNeedle"></div>
+          <span class="shot-meter-label" id="shotMeterLabel">HOLD SPACE TO SHOOT · RELEASE IN GREEN</span>
+        </div>
+
+        <div class="hoops-feedback" id="hoopsFeedback" hidden>
+          <span class="hf-grade" id="hoopsFeedbackGrade">EXCELLENT</span>
+          <span class="hf-detail" id="hoopsFeedbackDetail">WIDE OPEN · 3PT</span>
+        </div>
+
+        <div class="hoops-controls-strip">
+          <span><kbd>SPACE</kbd> Shoot / Contest Block</span>
+          <span><kbd>C</kbd> Crossover</span>
+          <span><kbd>SHIFT</kbd> Turbo</span>
+          <span><kbd>E</kbd> Steal</span>
+          <span><kbd>ESC</kbd> Leave</span>
+        </div>
+      </div>
+
+      <!-- Fare Inspection Confrontation Overlay (Run / Fight / Step Back) -->
+      <div class="inspector-modal" id="inspectorModal" hidden>
+        <div class="insp-stripe"></div>
+        <div class="insp-head">
+          <span class="insp-kicker">NJ TRANSIT FARE ENFORCEMENT · TICKET CHECK</span>
+          <h3 class="insp-title" id="inspModalTitle">Inspector Kowalski</h3>
+        </div>
+        <p class="insp-text" id="inspModalText">Hold it right there — let me see your validated transit pass before you step onto Car 2066A. No stamp on file.</p>
+        <div class="insp-actions">
+          <button type="button" class="mini-action-btn is-accent" id="inspRunBtn">Run For It (Sprint)</button>
+          <button type="button" class="mini-action-btn is-doors-locked" id="inspFightBtn">Fight Inspector</button>
+          <button type="button" class="mini-action-btn" id="inspBackBtn">Step Back &amp; Validate</button>
+        </div>
+      </div>
+
+      <!-- Center-Bottom Polished NPC Dialogue Box -->
+      <div class="dialogue-card" id="dialogueCard" hidden>
+        <div class="dlg-head">
+          <div class="dlg-identity">
+            <span class="dlg-avatar" id="dlgAvatar">EM</span>
+            <div>
+              <span class="dlg-name" id="dlgName">Elena Morales</span>
+              <span class="dlg-role" id="dlgRole">Station Attendant · Hit Avenue</span>
+            </div>
+          </div>
+          <button type="button" class="dlg-close" id="dlgCloseBtn" aria-label="Close dialogue">
+            <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
+              <path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
+        <p class="dlg-text" id="dlgText"></p>
+        <div class="dlg-hint" id="dlgHint" hidden></div>
+        <div class="dlg-actions">
+          <button type="button" class="dlg-btn is-topic" id="dlgTopicBtn" hidden>Ask About Area</button>
+          <div class="dlg-actions-right">
+            <button type="button" class="dlg-btn is-primary" id="dlgPrimaryBtn" hidden>Accept Quest</button>
+            <button type="button" class="dlg-btn" id="dlgDismissBtn">Leave</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Center-Bottom Diegetic Platform Action Tag -->
+      <div class="interact-prompt" id="interactPrompt" hidden>
+        <button type="button" class="interact-btn" id="interactBtn">
+          <span class="keycap" id="interactKey">E</span>
+          <span id="interactLabel">Interact</span>
+        </button>
+      </div>
+
+      <!-- Bottom-Left: Live 3D City & Rail Radar + Controls Legend -->
+      <div class="bottom-left-cluster">
+        <div class="radar-card">
+          <canvas id="radarCanvas" width="196" height="136" aria-label="Live city and rail corridor radar"></canvas>
+          <div class="hp-bar-wrap" title="Character Health">
+            <div class="hp-bar-fill" id="hpBarFill"></div>
+            <span class="hp-label" id="hpLabel">HP 100</span>
+          </div>
+          <div class="energy-bar-wrap" title="Character Sprint Energy (Hold Shift to Sprint — Rest or Sit on Train to Recharge)">
+            <div class="energy-bar-fill" id="energyBarFill"></div>
+            <span class="energy-label" id="energyLabel">ENERGY 100</span>
+          </div>
+          <div class="radar-foot">
+            <span id="radarCoords">Z: 0m</span>
+            <span id="radarZone">HIT AVE</span>
+          </div>
+        </div>
+
+        <div class="controls-bar" id="controlsBar">
+          <span><kbd>WASD</kbd> Move</span>
+          <span class="sep">&middot;</span>
+          <span><kbd>SHIFT</kbd> Sprint</span>
+          <span class="sep">&middot;</span>
+          <span><kbd>SPACE</kbd> Jump / Horn</span>
+          <span class="sep">&middot;</span>
+          <span><kbd>C</kbd> Sit in Train</span>
+          <span class="sep">&middot;</span>
+          <span><kbd>E</kbd> Interact</span>
+          <span class="sep">&middot;</span>
+          <span><kbd>U</kbd> Outfits</span>
+          <span class="sep">&middot;</span>
+          <span><kbd>M</kbd> Map</span>
+        </div>
+      </div>
+
+      <!-- Bottom-Right: Digital Speedometer & Train Actions -->
+      <div class="bottom-right-cluster">
+        <div class="train-telemetry" id="trainTelemetry">
+          <div class="speedo-row">
+            <span class="speedo-val" id="speedoVal">0</span>
+            <span class="speedo-unit">MPH</span>
+            <span class="door-badge is-open" id="doorBadge">DOORS OPEN</span>
+          </div>
+          <div class="speedo-bar-track">
+            <div class="speedo-bar-fill" id="speedoBarFill"></div>
+          </div>
+          <div class="train-actions-row">
+            <button type="button" class="mini-action-btn" id="driveToggleBtn" title="Take/Release Operator Controls (F)">Drive 2066A (F)</button>
+            <button type="button" class="mini-action-btn is-seat-btn" id="sitToggleBtn" title="Sit / Stand in Passenger Seat (C)" hidden>Sit (C)</button>
+            <button type="button" class="mini-action-btn" id="doorsToggleBtn" title="Open/Close Sliding Doors (O)">Doors (O)</button>
+            <button type="button" class="mini-action-btn is-accent" id="departNextBtn" title="Auto-Depart to Next Station (G)">Depart Next (G)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <button type="button" class="restore-hud-btn" id="restoreHudBtn" hidden>Show HUD (H)</button>
+
+    <!-- =================================================================
+         ACTUAL INTERACTIVE TRANSIT SYSTEM MAP DIALOG (8 STOPS + CITY GRID)
+         ================================================================= -->
+    <dialog class="transit-dialog map-dialog-wide" id="mapDialog" aria-labelledby="mapDialogTitle">
+      <div class="dialog-sheet">
+        <div class="dialog-head">
+          <div>
+            <span class="dialog-kicker">NOWHERE LINE &middot; OFFICIAL 8-STATION TRANSIT SYSTEM MAP</span>
+            <h2 id="mapDialogTitle">System Rail Map &amp; Live Dispatch</h2>
+          </div>
+          <button type="button" class="dialog-close" id="closeMapBtn" aria-label="Close map">
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+              <path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="map-layout">
+          <div class="map-canvas-wrap">
+            <canvas id="systemMapCanvas" width="620" height="440" aria-label="Interactive Nowhere Line schematic map"></canvas>
+            <div class="map-legend">
+              <span><i class="lg-dot is-train"></i> NJ Transit 2066A</span>
+              <span><i class="lg-dot is-player"></i> You</span>
+              <span><i class="lg-dot is-quest"></i> Active Quest</span>
+              <span>Click any station node to inspect or travel</span>
+            </div>
+          </div>
+
+          <aside class="station-dossier" id="stationDossier">
+            <div class="dossier-thumb" id="dossierThumb"></div>
+            <div class="dossier-body">
+              <div class="dossier-tags">
+                <span class="dossier-zone" id="dossierZone">AUTUMN WOODS</span>
+                <span class="dossier-weather" id="dossierWeather">AUTUMN DUSK</span>
+              </div>
+              <h3 class="dossier-title" id="dossierTitle">Hit Avenue</h3>
+              <p class="dossier-desc" id="dossierDesc"></p>
+              <div class="dossier-stats">
+                <div><span>LINE MARKER</span><strong id="dossierMarker">0m</strong></div>
+                <div><span>DIST FROM 2066A</span><strong id="dossierDist">0m</strong></div>
+              </div>
+              <div class="dossier-actions">
+                <button type="button" class="ticket-btn is-compact" id="dossierRideBtn">
+                  <span class="ticket-btn-main">
+                    <span class="ticket-kicker">DISPATCH ORDER · CAR 2066A</span>
+                    <span class="ticket-label">Board &amp; Ride Here</span>
+                  </span>
+                  <span class="ticket-stub" aria-hidden="true">
+                    <svg viewBox="0 0 22 22" width="16" height="16">
+                      <path d="M4 11h14M12.5 5.5L18 11l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"/>
+                    </svg>
+                  </span>
+                </button>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- =================================================================
+         QUEST JOURNAL DIALOG (Q)
+         ================================================================= -->
+    <dialog class="transit-dialog" id="questDialog" aria-labelledby="questDialogTitle">
+      <div class="dialog-sheet">
+        <div class="dialog-head">
+          <div>
+            <span class="dialog-kicker">NOWHERE LINE MISSIONS &amp; REWARDS</span>
+            <h2 id="questDialogTitle">Quest Journal</h2>
+          </div>
+          <button type="button" class="dialog-close" id="closeQuestBtn" aria-label="Close quest journal">
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+              <path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
+        <div class="quest-list" id="questList"></div>
+      </div>
+    </dialog>
+
+    <!-- =================================================================
+         OUTFIT CUSTOMIZER / WARDROBE DIALOG (U)
+         ================================================================= -->
+    <dialog class="transit-dialog" id="wardrobeDialog" aria-labelledby="wardrobeTitle">
+      <div class="dialog-sheet">
+        <div class="dialog-head">
+          <div>
+            <span class="dialog-kicker">NOWHERE STYLE &middot; LIVE 3D CHARACTER CUSTOMIZATION</span>
+            <h2 id="wardrobeTitle">Commuter Wardrobe</h2>
+          </div>
+          <button type="button" class="dialog-close" id="closeWardrobeBtn" aria-label="Close wardrobe">
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+              <path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="wardrobe-section">
+          <span class="w-label">STYLE PRESETS</span>
+          <div class="preset-grid" id="outfitPresetsGrid"></div>
+        </div>
+
+        <div class="wardrobe-grid">
+          <div class="wardrobe-section">
+            <span class="w-label">COAT / JACKET</span>
+            <div class="swatch-row" id="swatchCoat"></div>
+          </div>
+          <div class="wardrobe-section">
+            <span class="w-label">INNER SHIRT / KNIT</span>
+            <div class="swatch-row" id="swatchShirt"></div>
+          </div>
+          <div class="wardrobe-section">
+            <span class="w-label">SCARF / COLLAR</span>
+            <div class="swatch-row" id="swatchScarf"></div>
+          </div>
+          <div class="wardrobe-section">
+            <span class="w-label">TROUSERS</span>
+            <div class="swatch-row" id="swatchPants"></div>
+          </div>
+          <div class="wardrobe-section">
+            <span class="w-label">FOOTWEAR</span>
+            <div class="swatch-row" id="swatchShoes"></div>
+          </div>
+          <div class="wardrobe-section">
+            <span class="w-label">BAG / ACCESSORY</span>
+            <div class="swatch-row" id="swatchBag"></div>
+          </div>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- =================================================================
+         ORIGINAL NOWHERE LINE CORRIDOR INCIDENT OVERLAY ("OFF THE LINE")
+         ================================================================= -->
+    <div class="gameover-overlay" id="gameOverOverlay" hidden>
+      <div class="incident-band">
+        <div class="hazard-rail" aria-hidden="true"></div>
+        <div class="incident-body">
+          <div class="incident-meta">
+            <span class="incident-beacon"></span>
+            <span class="go-kicker">CORRIDOR INCIDENT LOG &middot; NOWHERE LINE DISPATCH</span>
+            <span class="incident-stamp" id="goStationStamp">SECTOR: HIT AVENUE &middot; 0m</span>
+          </div>
+          <h2 class="go-title">OFF THE LINE</h2>
+          <p class="go-reason" id="gameOverReason">Struck by NJ Transit 2066A on the active track corridor.</p>
+          <div class="go-actions">
+            <button type="button" class="ticket-btn" id="respawnStationBtn">
+              <span class="ticket-btn-main">
+                <span class="ticket-kicker">EMERGENCY TRANSFER PASS &middot; PRESS R</span>
+                <span class="ticket-label">Reboard Nearest Platform</span>
+              </span>
+              <span class="ticket-stub" aria-hidden="true">
+                <svg viewBox="0 0 28 24" width="24" height="20">
+                  <rect x="2" y="2" width="2" height="20" fill="currentColor"/>
+                  <rect x="6" y="2" width="1.2" height="20" fill="currentColor"/>
+                  <rect x="9" y="2" width="3" height="20" fill="currentColor"/>
+                  <rect x="14" y="2" width="1.5" height="20" fill="currentColor"/>
+                  <rect x="17.5" y="2" width="2.5" height="20" fill="currentColor"/>
+                  <rect x="22" y="2" width="1.2" height="20" fill="currentColor"/>
+                  <rect x="25" y="2" width="1.8" height="20" fill="currentColor"/>
+                </svg>
+              </span>
+            </button>
+            <button type="button" class="cab-switch-btn" id="restartFullBtn">
+              <span class="switch-led"></span>
+              <span>Return to Hit Avenue Terminus</span>
+            </button>
+          </div>
+        </div>
+        <div class="hazard-rail" aria-hidden="true"></div>
+      </div>
+    </div>
+
+    <!-- =================================================================
+         CLEAN 3D ARCHITECTURAL DOUBLE-DOOR BUILDING TRANSITION OVERLAY
+         ================================================================= -->
+    <div class="door-transition" id="doorTransitionOverlay" hidden aria-hidden="true">
+      <div class="door-frame">
+        <div class="door-transom">
+          <span class="door-plaque-kicker" id="doorPlaqueKicker">ENTERING INTERIOR</span>
+          <strong class="door-plaque-title" id="doorPlaqueTitle">APEX COFFEE ROASTERS</strong>
+        </div>
+        <div class="door-leaf is-left">
+          <div class="door-panel is-top"></div>
+          <div class="door-panel is-bottom"></div>
+          <div class="door-handle"></div>
+        </div>
+        <div class="door-leaf is-right">
+          <div class="door-panel is-top"></div>
+          <div class="door-panel is-bottom"></div>
+          <div class="door-handle"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =================================================================
+         STATION DEPARTURE CONCOURSE TITLE OVERLAY
+         ================================================================= -->
+    <div class="title-overlay" id="titleOverlay">
+      <div class="title-card">
+        <div class="concourse-lintel">
+          <div class="tricolor-bar" aria-hidden="true">
+            <span class="tc-orange"></span>
+            <span class="tc-magenta"></span>
+            <span class="tc-blue"></span>
+          </div>
+          <div class="lintel-row">
+            <span class="lintel-track"><i class="led-dot is-boarding"></i> TRACK 01 &middot; CAR 2066A</span>
+            <span class="title-kicker">8 STATIONS &middot; OPEN CITY &middot; DRIVABLE LIGHT RAIL</span>
+          </div>
+        </div>
+        <div class="title-inner">
+          <h2 class="title-heading">Nowhere Line</h2>
+          <p class="title-sub">Step onto the platform at <strong>Hit Avenue</strong>, ride across <strong>Harbor Pier</strong> into <strong>Downtown City</strong>, and climb to the storm-swept summit of <strong>Mountain Terrain</strong>. Meet locals, explore interiors, or take the cab of <strong>2066A</strong> yourself.</p>
+          <div class="title-stations-preview">
+            <div class="preview-thumb" style="background-image:url('/nowhere-line/assets/hit-avenue.jpg')"><span>01 HIT AVE</span></div>
+            <div class="preview-thumb" style="background-image:url('/nowhere-line/assets/harbor-pier.jpg')"><span>04 HARBOR</span></div>
+            <div class="preview-thumb" style="background-image:url('/nowhere-line/assets/downtown-central.jpg')"><span>05 DOWNTOWN</span></div>
+            <div class="preview-thumb" style="background-image:url('/nowhere-line/assets/mountain-terrain.jpg')"><span>08 SUMMIT</span></div>
+          </div>
+          <div class="title-actions">
+            <button type="button" class="ticket-btn is-hero" id="enterStationBtn">
+              <span class="ticket-btn-main">
+                <span class="ticket-kicker" id="enterTicketKicker">ALL-ZONES COMMUTER PASS &middot; TRACK 01</span>
+                <span class="ticket-label" id="enterTicketLabel">Board Nowhere Line</span>
+              </span>
+              <span class="ticket-stub" aria-hidden="true">
+                <svg viewBox="0 0 28 24" width="24" height="20">
+                  <rect x="2" y="2" width="2" height="20" fill="currentColor"/>
+                  <rect x="6" y="2" width="1.2" height="20" fill="currentColor"/>
+                  <rect x="9" y="2" width="3" height="20" fill="currentColor"/>
+                  <rect x="14" y="2" width="1.5" height="20" fill="currentColor"/>
+                  <rect x="17.5" y="2" width="2.5" height="20" fill="currentColor"/>
+                  <rect x="22" y="2" width="1.2" height="20" fill="currentColor"/>
+                  <rect x="25" y="2" width="1.8" height="20" fill="currentColor"/>
+                </svg>
+              </span>
+            </button>
+            <button type="button" class="cab-switch-btn" id="newGameBtn" hidden>
+              <span class="switch-led"></span>
+              <span>Start New Journey</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/nowhere-line/js/main.js?v=20261212-v16"></script>
+</body>
+</html>
