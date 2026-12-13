@@ -8,7 +8,7 @@
   <meta name="description"
     content="Explore a 12-station 3D light-rail open world with two walkable cities, interactive people, story quests, a live schematic train map, and drivable Nowhere Transportation 2066A.">
   <link rel="icon" type="image/svg+xml" href="/nowhere-line/assets/favicon.svg">
-  <link rel="stylesheet" href="/nowhere-line/style.css?v=20261212-v40">
+  <link rel="stylesheet" href="/nowhere-line/style.css?v=20261212-v41">
 </head>
 
 <body>
@@ -595,6 +595,23 @@
             <div class="locker-item-grid" id="lockerItemGrid"></div>
           </section>
         </div>
+
+        <div class="locker-confirm-overlay" id="lockerConfirmOverlay" hidden>
+          <div class="locker-confirm-card" role="alertdialog" aria-labelledby="lockerConfirmTitle">
+            <span class="dialog-kicker">CONFIRM CREDIT PURCHASE</span>
+            <div class="locker-confirm-art" id="lockerConfirmArt"></div>
+            <h3 id="lockerConfirmTitle">Buy Item?</h3>
+            <p class="locker-confirm-desc" id="lockerConfirmDesc"></p>
+            <div class="locker-confirm-math">
+              <div><span>PRICE</span><strong id="lockerConfirmPrice">0 CR</strong></div>
+              <div><span>BALANCE AFTER</span><strong id="lockerConfirmAfter">0 CR</strong></div>
+            </div>
+            <div class="locker-confirm-actions">
+              <button type="button" class="locker-confirm-cancel" id="lockerConfirmCancelBtn">Cancel</button>
+              <button type="button" class="locker-confirm-buy" id="lockerConfirmBuyBtn">Confirm Purchase</button>
+            </div>
+          </div>
+        </div>
       </div>
     </dialog>
 
@@ -723,7 +740,7 @@
     </div>
   </div>
 
-  <script type="module" src="/nowhere-line/js/main.js?v=20261212-v40"></script>
+  <script type="module" src="/nowhere-line/js/main.js?v=20261212-v41"></script>
 </body>
 
 </html>

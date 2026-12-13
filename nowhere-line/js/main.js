@@ -2409,43 +2409,83 @@ function exitCarRide(atAvenueEnd = false) {
     if (document.getElementById('wardrobeDialog')?.open) renderLockerUI();
   }
 
+  let pendingPurchaseConfirm = null;
+
+  function closePurchaseConfirm() {
+    pendingPurchaseConfirm = null;
+    const ov = document.getElementById('lockerConfirmOverlay');
+    if (ov) ov.hidden = true;
+  }
+
+  function openPurchaseConfirm({ title, desc, price, svgHtml, onConfirm }) {
+    if (quests.credits < price) {
+      announcePA(`Need ${price} CR for ${title} (you have ${quests.credits} CR). Complete quests to earn more!`);
+      return;
+    }
+    pendingPurchaseConfirm = onConfirm;
+    const ov = document.getElementById('lockerConfirmOverlay');
+    const art = document.getElementById('lockerConfirmArt');
+    const ttl = document.getElementById('lockerConfirmTitle');
+    const dsc = document.getElementById('lockerConfirmDesc');
+    const prc = document.getElementById('lockerConfirmPrice');
+    const aft = document.getElementById('lockerConfirmAfter');
+    if (art) art.innerHTML = svgHtml;
+    if (ttl) ttl.textContent = title;
+    if (dsc) dsc.textContent = desc || '';
+    if (prc) prc.textContent = `-${price} CR`;
+    if (aft) aft.textContent = `${quests.credits - price} CR`;
+    if (ov) ov.hidden = false;
+  }
+
   function purchaseLockerItem(item) {
     if (state.unlockedItems.has(item.id)) return true;
-    if (quests.credits < item.price) {
-      announcePA(`Need ${item.price} CR to buy ${item.name} (you have ${quests.credits} CR). Complete quests to earn more!`);
-      return false;
-    }
-    quests.credits -= item.price;
-    state.unlockedItems.add(item.id);
-    audio.playValidatorBeep();
-    updateQuestTrackerUI();
-    if (item.slot === 'preset') {
-      applyOutfitToActiveCharacter(item);
-    } else {
-      applyOutfitToActiveCharacter({ [item.slot]: item.color });
-    }
-    announcePA(`Purchased & equipped ${item.name} for ${item.price} CR!`);
-    renderLockerUI();
-    saveGameProgress(false);
+    openPurchaseConfirm({
+      title: `Buy ${item.name}?`,
+      desc: item.questUnlock
+        ? `${item.desc} (Or unlock free by completing "${item.questName}".)`
+        : item.desc,
+      price: item.price,
+      svgHtml: renderItemSvg(item),
+      onConfirm: () => {
+        if (state.unlockedItems.has(item.id) || quests.credits < item.price) return;
+        quests.credits -= item.price;
+        state.unlockedItems.add(item.id);
+        audio.playValidatorBeep();
+        updateQuestTrackerUI();
+        if (item.slot === 'preset') {
+          applyOutfitToActiveCharacter(item);
+        } else {
+          applyOutfitToActiveCharacter({ [item.slot]: item.color });
+        }
+        announcePA(`Purchased & equipped ${item.name} for ${item.price} CR!`);
+        renderLockerUI();
+        saveGameProgress(false);
+      }
+    });
     return true;
   }
 
   function purchaseCharacter(profile) {
     if (state.unlockedChars.has(profile.id)) return true;
     const price = profile.price || 750;
-    if (quests.credits < price) {
-      announcePA(`Need ${price} CR to unlock ${profile.name} (or complete "${profile.questName}").`);
-      return false;
-    }
-    quests.credits -= price;
-    state.unlockedChars.add(profile.id);
-    audio.playValidatorBeep();
-    syncCharacterSwitcherHUD();
-    selectCharacter(profile.id);
-    updateQuestTrackerUI();
-    announcePA(`Unlocked & selected ${profile.name} for ${price} CR!`);
-    renderLockerUI();
-    saveGameProgress(false);
+    openPurchaseConfirm({
+      title: `Unlock ${profile.name}?`,
+      desc: `${profile.bio || profile.role} (Or unlock free by completing "${profile.questName}".)`,
+      price,
+      svgHtml: renderCharacterSvg(profile, state.outfits[profile.id] || {}),
+      onConfirm: () => {
+        if (state.unlockedChars.has(profile.id) || quests.credits < price) return;
+        quests.credits -= price;
+        state.unlockedChars.add(profile.id);
+        audio.playValidatorBeep();
+        syncCharacterSwitcherHUD();
+        selectCharacter(profile.id);
+        updateQuestTrackerUI();
+        announcePA(`Unlocked & selected ${profile.name} for ${price} CR!`);
+        renderLockerUI();
+        saveGameProgress(false);
+      }
+    });
     return true;
   }
 
@@ -2706,10 +2746,27 @@ function exitCarRide(atAvenueEnd = false) {
   function initWardrobeUI() {
     document.querySelectorAll('.locker-mode-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
+        closePurchaseConfirm();
         state.lockerTab = btn.dataset.tab || 'wardrobe';
         renderLockerUI();
       });
     });
+    const confirmCancel = document.getElementById('lockerConfirmCancelBtn');
+    const confirmBuy = document.getElementById('lockerConfirmBuyBtn');
+    const confirmOverlay = document.getElementById('lockerConfirmOverlay');
+    if (confirmCancel) confirmCancel.addEventListener('click', closePurchaseConfirm);
+    if (confirmBuy) {
+      confirmBuy.addEventListener('click', () => {
+        const fn = pendingPurchaseConfirm;
+        closePurchaseConfirm();
+        if (fn) fn();
+      });
+    }
+    if (confirmOverlay) {
+      confirmOverlay.addEventListener('click', (e) => {
+        if (e.target === confirmOverlay) closePurchaseConfirm();
+      });
+    }
     syncCharacterSwitcherHUD();
     renderLockerUI();
   }
@@ -2717,6 +2774,7 @@ function exitCarRide(atAvenueEnd = false) {
   function openWardrobe(initialTab = 'wardrobe') {
     if (state.dead) return;
     clearHeldKeys();
+    closePurchaseConfirm();
     syncQuestUnlocks(true);
     state.lockerTab = typeof initialTab === 'string' ? initialTab : 'wardrobe';
     renderLockerUI();
