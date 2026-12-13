@@ -227,19 +227,117 @@ export const STATION_SPECS = [
     openEast: false,
     paverStyle: 'rain',
     image: '/nowhere-line/assets/mountain-terrain.jpg',
-    description: 'Rain-slicked mirror platforms beneath jagged snow-capped peaks and rolling storm mist.',
-    led: ['Pinecrest Ridge', '3 Min', 'Cloudview Summit', '10 Min'],
+    description: 'Rain-slicked mirror platforms beneath jagged snow-capped peaks — drive north straight into the lit Mountain Tunnel!',
+    led: ['Northstar Tunnel', 'AHEAD', 'Neon Arcade', '6 Min'],
     skyTop: parseRGB('#202834'), skyMid: parseRGB('#475262'), skyHor: parseRGB('#8290a0'),
     cloudCol: parseRGB('#7b8796'), cloudDensity: 0.85,
     fogColor: parseRGB('#566373'), fogDensity: 0.0058,
     sunColor: parseRGB('#b6cce6'), sunIntensity: 1.2, sunDir: [-0.35, 0.65, 0.65],
     hemiSky: parseRGB('#8da3bd'), hemiGround: parseRGB('#252d38'), hemiIntensity: 0.85,
     groundCol: parseRGB('#222931')
+  },
+  {
+    id: 'northstar-gateway',
+    name: 'Northstar Gateway',
+    short: 'NORTHSTAR',
+    subtitle: 'North Portal · Starlight Ave',
+    weatherLabel: 'STARLIGHT NIGHT',
+    zoneTag: 'NORTHSTAR ENTRY',
+    accent: '#22d3ee',
+    z: 3120,
+    zMin: 3084,
+    zMax: 3156,
+    canopySide: -1,
+    openEast: true,
+    paverStyle: 'rain',
+    image: 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#071326"/><stop offset="60%" stop-color="#0e2a4a"/><stop offset="100%" stop-color="#143c5e"/></linearGradient></defs><rect width="320" height="180" fill="url(#g)"/><path d="M0 132 L58 66 L112 124 L170 84 L235 128 L320 96 L320 180 L0 180 Z" fill="#0d1b2d"/><rect x="195" y="54" width="26" height="86" fill="#0f2338" stroke="#22d3ee" stroke-width="1.5"/><rect x="230" y="36" width="32" height="104" fill="#102740" stroke="#38bdf8" stroke-width="1.5"/><rect x="270" y="64" width="24" height="76" fill="#0f2338" stroke="#ec4899" stroke-width="1.5"/><line x1="0" y1="146" x2="320" y2="146" stroke="#22d3ee" stroke-width="2"/><text x="16" y="30" fill="#7dd3fc" font-family="monospace" font-size="11" font-weight="700">NORTHSTAR GATEWAY · 3120M</text></svg>'),
+    description: 'Emerge from the 360m Mountain Tunnel into Northstar City — neon glass plazas, cool starlight skies, and Starlight Avenue.',
+    led: ['Neon Arcade', '2 Min', 'Aurora Terminus', '7 Min'],
+    skyTop: parseRGB('#070d1d'), skyMid: parseRGB('#0f2340'), skyHor: parseRGB('#1d4b6e'),
+    cloudCol: parseRGB('#38bdf8'), cloudDensity: 0.24,
+    fogColor: parseRGB('#10263f'), fogDensity: 0.0024,
+    sunColor: parseRGB('#7dd3fc'), sunIntensity: 0.95, sunDir: [0.42, 0.58, 0.70],
+    hemiSky: parseRGB('#38bdf8'), hemiGround: parseRGB('#121c2c'), hemiIntensity: 0.92,
+    groundCol: parseRGB('#151d29')
+  },
+  {
+    id: 'neon-arcade',
+    name: 'Neon Arcade',
+    short: 'NEON ARCADE',
+    subtitle: 'Northstar Entertainment Core',
+    weatherLabel: 'NEON NIGHT',
+    zoneTag: 'NEON DISTRICT',
+    accent: '#ec4899',
+    z: 3480,
+    zMin: 3444,
+    zMax: 3516,
+    canopySide: -1,
+    openEast: true,
+    paverStyle: 'city',
+    image: 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#120824"/><stop offset="65%" stop-color="#281140"/><stop offset="100%" stop-color="#3c1756"/></linearGradient></defs><rect width="320" height="180" fill="url(#g)"/><rect x="24" y="42" width="42" height="118" fill="#181228" stroke="#ec4899" stroke-width="2"/><rect x="82" y="24" width="52" height="136" fill="#151026" stroke="#22d3ee" stroke-width="2"/><rect x="150" y="50" width="46" height="110" fill="#1b1230" stroke="#f472b6" stroke-width="2"/><rect x="212" y="30" width="48" height="130" fill="#13162b" stroke="#38bdf8" stroke-width="2"/><rect x="274" y="58" width="32" height="102" fill="#1c112d" stroke="#a855f7" stroke-width="2"/><line x1="0" y1="158" x2="320" y2="158" stroke="#ec4899" stroke-width="2.5"/><text x="16" y="24" fill="#f9a8d4" font-family="monospace" font-size="11" font-weight="700">NEON ARCADE · STARLIGHT AVE</text></svg>'),
+    description: 'Vibrant neon towers, Starlight Ramen Bar, Northstar Tech Arcade, glowing crosswalks, and pulsing midnight traffic.',
+    led: ['Skybridge Central', '2 Min', 'Aurora Terminus', '5 Min'],
+    skyTop: parseRGB('#0b071c'), skyMid: parseRGB('#24123d'), skyHor: parseRGB('#4b1d5e'),
+    cloudCol: parseRGB('#e879f9'), cloudDensity: 0.28,
+    fogColor: parseRGB('#1d1433'), fogDensity: 0.0022,
+    sunColor: parseRGB('#f0abfc'), sunIntensity: 0.92, sunDir: [0.35, 0.55, 0.75],
+    hemiSky: parseRGB('#c084fc'), hemiGround: parseRGB('#1b132b'), hemiIntensity: 0.96,
+    groundCol: parseRGB('#191726')
+  },
+  {
+    id: 'skybridge-central',
+    name: 'Skybridge Central',
+    short: 'SKYBRIDGE',
+    subtitle: 'Northstar Financial Towers',
+    weatherLabel: 'CYBER NIGHT',
+    zoneTag: 'SKYBRIDGE CORE',
+    accent: '#a855f7',
+    z: 3840,
+    zMin: 3804,
+    zMax: 3876,
+    canopySide: -1,
+    openEast: true,
+    paverStyle: 'city',
+    image: 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#090c1f"/><stop offset="65%" stop-color="#1c1a47"/><stop offset="100%" stop-color="#2e2466"/></linearGradient></defs><rect width="320" height="180" fill="url(#g)"/><rect x="30" y="18" width="54" height="146" fill="#12162d" stroke="#a855f7" stroke-width="2"/><rect x="220" y="14" width="60" height="150" fill="#12162d" stroke="#38bdf8" stroke-width="2"/><rect x="84" y="68" width="136" height="16" fill="#1e2948" stroke="#38bdf8" stroke-width="2"/><rect x="84" y="106" width="136" height="14" fill="#251d47" stroke="#c084fc" stroke-width="2"/><text x="16" y="24" fill="#d8b4fe" font-family="monospace" font-size="11" font-weight="700">SKYBRIDGE CENTRAL · 3840M</text></svg>'),
+    description: 'Soaring violet-lit skyscrapers linked by elevated glass skybridges spanning the tracks and Starlight Avenue.',
+    led: ['Aurora Terminus', '2 Min', 'Mountain Tunnel', '7 Min'],
+    skyTop: parseRGB('#070b1a'), skyMid: parseRGB('#1a1c42'), skyHor: parseRGB('#33326b'),
+    cloudCol: parseRGB('#818cf8'), cloudDensity: 0.26,
+    fogColor: parseRGB('#161938'), fogDensity: 0.0021,
+    sunColor: parseRGB('#a5b4fc'), sunIntensity: 0.96, sunDir: [0.28, 0.62, 0.72],
+    hemiSky: parseRGB('#818cf8'), hemiGround: parseRGB('#16182c'), hemiIntensity: 0.94,
+    groundCol: parseRGB('#171929')
+  },
+  {
+    id: 'aurora-terminus',
+    name: 'Aurora Terminus',
+    short: 'AURORA BAY',
+    subtitle: 'Northern Waterfront Overlook',
+    weatherLabel: 'AURORA BOREALIS',
+    zoneTag: 'AURORA BAY',
+    accent: '#34d399',
+    z: 4200,
+    zMin: 4164,
+    zMax: 4236,
+    canopySide: -1,
+    openEast: true,
+    paverStyle: 'rain',
+    image: 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#041219"/><stop offset="55%" stop-color="#0a2d36"/><stop offset="100%" stop-color="#0f3d42"/></linearGradient></defs><rect width="320" height="180" fill="url(#g)"/><path d="M0 58 Q80 20 160 52 T320 42 L320 74 Q240 88 160 66 T0 84 Z" fill="#34d399" opacity="0.38"/><path d="M0 80 Q95 44 190 72 T320 60 L320 88 Q210 100 130 82 T0 98 Z" fill="#a855f7" opacity="0.28"/><rect x="0" y="138" width="320" height="42" fill="#082430"/><line x1="0" y1="138" x2="320" y2="138" stroke="#34d399" stroke-width="2"/><text x="16" y="24" fill="#6ee7b7" font-family="monospace" font-size="11" font-weight="700">AURORA TERMINUS · 4200M</text></svg>'),
+    description: 'Northernmost coastal terminus beneath shimmering emerald-violet Aurora Borealis ribbons and the illuminated Aurora Overlook Pier.',
+    led: ['Skybridge Central', '3 Min', 'Hit Ave Express', '14 Min'],
+    skyTop: parseRGB('#040e18'), skyMid: parseRGB('#0b2d38'), skyHor: parseRGB('#18555c'),
+    cloudCol: parseRGB('#34d399'), cloudDensity: 0.34,
+    fogColor: parseRGB('#0c2934'), fogDensity: 0.0020,
+    sunColor: parseRGB('#6ee7b7'), sunIntensity: 1.05, sunDir: [0.22, 0.56, 0.80],
+    hemiSky: parseRGB('#34d399'), hemiGround: parseRGB('#0e212b'), hemiIntensity: 1.02,
+    groundCol: parseRGB('#112126')
   }
 ];
 
 export const WORLD_Z_MIN = -65;
-export const WORLD_Z_MAX = 2600;
+export const WORLD_Z_MAX = 4320;
+export const TUNNEL_Z_START = 2600;
+export const TUNNEL_Z_END = 2960;
 export const PLATFORM_Y = 0.95;
 
 export function getStationById(id) {
@@ -303,6 +401,7 @@ export function buildWorld(root) {
   const mastMat = createMaterial({ map: createBrushedSteelTexture(1, 3), color: '#6b7582', metalness: 0.75, roughness: 0.34, bumpScale: 0.25 });
   const mastGeo = geoCylinder(0.09, 0.12, 6.8, 7);
   for (let z = WORLD_Z_MIN; z <= WORLD_Z_MAX; z += 42) {
+    if (z >= TUNNEL_Z_START - 8 && z <= TUNNEL_Z_END + 8) continue;
     const inStation = STATION_SPECS.some((s) => z >= s.zMin - 4 && z <= s.zMax + 4);
     const side = inStation ? -4.8 : -3.2;
     root.add(new Mesh3D(mastGeo, mastMat).setPos(side, 3.4, z));
@@ -352,14 +451,14 @@ export function buildWorld(root) {
         );
       });
 
-      // Omit outer fence on East (+1) side for open-plaza stations (Harbor Pier, Downtown Central, Midtown Plaza)!
+      // Omit outer fence on East (+1) side for open-plaza stations (Harbor Pier, Downtown, Midtown, Northstar City)!
       if (!(side === 1 && st.openEast)) {
         const fenceX = side * (1.75 + platWidth - 0.14);
         group.add(new Mesh3D(geoBox(0.08, 0.08, len), ironMat).setPos(fenceX, PLATFORM_Y + 1.15, st.z));
         group.add(new Mesh3D(geoBox(0.06, 0.06, len), ironMat).setPos(fenceX, PLATFORM_Y + 0.18, st.z));
-        obstacles.push({
-          minX: fenceX - 0.22, maxX: fenceX + 0.22, minZ: st.zMin, maxZ: st.zMax,
-          bottomY: PLATFORM_Y, topY: PLATFORM_Y + 1.25
+        // Solid full-height fence collider so player can NEVER noclip through station fences from either side!
+        buildingColliders.push({
+          minX: fenceX - 0.24, maxX: fenceX + 0.24, minZ: st.zMin, maxZ: st.zMax
         });
         const postGeo = geoBox(0.08, 1.2, 0.08);
         for (let fz = st.zMin; fz <= st.zMax; fz += 3.6) {
@@ -1165,7 +1264,326 @@ export function buildWorld(root) {
     sallyportDoorMat
   };
 
+  // 6. Starlight Ramen Bar Interior (Northstar City — z = 280)
+  buildInteriorRoom('ramen', 280, 'STARLIGHT RAMEN BAR', {
+    subtitle: 'MIDNIGHT BROTH · NORTHSTAR CITY',
+    floor: '#382a24', floorMap: intWoodTex, wall: '#261b26', wallMap: intWallTex, ceiling: '#120d16',
+    lightColor: '#ffae52', accentColor: '#ec4899', signBg: '#1b0d1a',
+    populate(room, cx, cz, cols) {
+      const barMat = createMaterial({ map: intWoodTex, color: '#6b3f28', roughness: 0.45, bumpScale: 0.35 });
+      const stoolMat = createMaterial({ color: '#ec4899', roughness: 0.5, metalness: 0.25 });
+      const lanternMat = createMaterial({ color: '#fff2cc', emissive: '#ff8a3d', emissiveIntensity: 2.2 });
+      room.add(new Mesh3D(geoBox(8.6, 1.05, 1.2), barMat).setPos(0, 0.6, -2.5));
+      cols.push({ minX: cx - 4.5, maxX: cx + 4.5, minZ: cz - 3.25, maxZ: cz - 1.75 });
+      [-3.4, -1.7, 0, 1.7, 3.4].forEach((sx) => {
+        room.add(new Mesh3D(geoCylinder(0.28, 0.24, 0.72, 10), stoolMat).setPos(sx, 0.42, -1.1));
+        cols.push({ minX: cx + sx - 0.35, maxX: cx + sx + 0.35, minZ: cz - 1.45, maxZ: cz - 0.75 });
+        room.add(new Mesh3D(geoSphere(0.24, 10, 8), lanternMat).setPos(sx, 3.35, -2.1));
+      });
+    }
+  });
+
+  // 7. Northstar Tech Arcade Interior (Northstar City — z = 330)
+  buildInteriorRoom('arcade', 330, 'NORTHSTAR TECH ARCADE', {
+    subtitle: '24H NEON CABINETS · STARLIGHT AVE',
+    floor: '#1a2034', floorMap: intMarbleTex, wall: '#16142c', wallMap: intWallTex, ceiling: '#0b0a18',
+    lightColor: '#38bdf8', accentColor: '#22d3ee', signBg: '#0b1024',
+    populate(room, cx, cz, cols) {
+      const cabMat = createMaterial({ color: '#1e1b4b', roughness: 0.35, metalness: 0.55 });
+      const scrCols = ['#22d3ee', '#ec4899', '#a855f7', '#32d583'];
+      [-4.6, -2.2, 2.2, 4.6].forEach((ax, idx) => {
+        room.add(new Mesh3D(geoBox(1.1, 2.15, 0.95), cabMat).setPos(ax, 1.15, -4.4));
+        const scrMat = createMaterial({ color: scrCols[idx % 4], emissive: scrCols[idx % 4], emissiveIntensity: 2.2 });
+        room.add(new Mesh3D(geoBox(0.84, 0.72, 0.1), scrMat).setPos(ax, 1.52, -3.9));
+        cols.push({ minX: cx + ax - 0.65, maxX: cx + ax + 0.65, minZ: cz - 5.0, maxZ: cz - 3.85 });
+      });
+      // Center illuminated neon air-hockey table
+      room.add(new Mesh3D(geoBox(3.4, 0.88, 1.8), cabMat).setPos(0, 0.52, -0.4));
+      room.add(new Mesh3D(geoBox(3.1, 0.06, 1.5), createMaterial({ color: '#bae6fd', emissive: '#38bdf8', emissiveIntensity: 1.1 })).setPos(0, 0.98, -0.4));
+      cols.push({ minX: cx - 1.85, maxX: cx + 1.85, minZ: cz - 1.4, maxZ: cz + 0.6 });
+    }
+  });
+
+  // 8. Northstar Sky-Gallery Interior (Skybridge Central — z = 380)
+  buildInteriorRoom('gallery', 380, 'NORTHSTAR SKY-GALLERY', {
+    subtitle: 'OBSERVATORY LOUNGE · SKYBRIDGE CORE',
+    floor: '#242b3c', floorMap: intMarbleTex, wall: '#1b2436', wallMap: intWallTex, ceiling: '#0e1422',
+    lightColor: '#a5b4fc', accentColor: '#a855f7', signBg: '#11162a',
+    populate(room, cx, cz, cols) {
+      const pedMat = createMaterial({ map: intMarbleTex, color: '#e2e8f0', roughness: 0.25 });
+      const holoMat = createMaterial({ color: '#c084fc', emissive: '#a855f7', emissiveIntensity: 1.9, transparent: true, opacity: 0.72 });
+      [-3.6, 0, 3.6].forEach((px) => {
+        room.add(new Mesh3D(geoBox(1.2, 1.1, 1.2), pedMat).setPos(px, 0.62, -2.0));
+        room.add(new Mesh3D(geoSphere(0.45, 12, 10), holoMat).setPos(px, 1.72, -2.0));
+        cols.push({ minX: cx + px - 0.72, maxX: cx + px + 0.72, minZ: cz - 2.72, maxZ: cz - 1.28 });
+      });
+    }
+  });
+
   root.add(intGroup);
+
+  /* =========================================================================
+     NORTHSTAR MOUNTAIN TUNNEL (z = 2600 -> z = 2960, 360M LIT ALPINE BORE)
+     Drive straight north past Mountain Terrain through a lit concrete tunnel
+     carved directly through the snow-capped alpine mountain range!
+     ========================================================================= */
+  const tunnelGroup = new Node3D();
+  const tunnelWallMat = createMaterial({ map: createConcreteTexture('#323946', 4, 2), roughness: 0.88, bumpScale: 0.62, castShadow: false });
+  const tunnelArchMat = createMaterial({ map: createConcreteTexture('#4b5563', 2, 2), roughness: 0.82, bumpScale: 0.55, castShadow: false });
+  const tunnelRoofMat = createMaterial({ map: createConcreteTexture('#222731', 4, 2), roughness: 0.92, castShadow: false });
+  const tunnelLampMat = createMaterial({ color: '#fff3d1', emissive: '#ffbe5c', emissiveIntensity: 3.4 });
+  const tunnelStripMat = createMaterial({ color: '#bae6fd', emissive: '#22d3ee', emissiveIntensity: 2.5 });
+
+  const tunLen = TUNNEL_Z_END - TUNNEL_Z_START; // 360m
+  const tunMidZ = (TUNNEL_Z_START + TUNNEL_Z_END) * 0.5; // 2780
+
+  // Continuous solid concrete tunnel walls, roof, angled upper haunches & emergency catwalks
+  tunnelGroup.add(new Mesh3D(geoBox(0.95, 6.8, tunLen), tunnelWallMat).setPos(-4.6, 3.4, tunMidZ));
+  tunnelGroup.add(new Mesh3D(geoBox(0.95, 6.8, tunLen), tunnelWallMat).setPos(4.6, 3.4, tunMidZ));
+  tunnelGroup.add(new Mesh3D(geoBox(10.4, 1.1, tunLen), tunnelRoofMat).setPos(0, 6.75, tunMidZ));
+  // Raised concrete emergency safety walkways along both sides inside the bore
+  [-3.25, 3.25].forEach((wx) => {
+    tunnelGroup.add(new Mesh3D(geoBox(1.75, 0.72, tunLen), tunnelArchMat).setPos(wx, 0.36, tunMidZ));
+  });
+  // Solid tunnel wall colliders (prevent ANY noclip out into mountain rock!)
+  buildingColliders.push({ minX: -14.0, maxX: -4.1, minZ: TUNNEL_Z_START - 2, maxZ: TUNNEL_Z_END + 2 });
+  buildingColliders.push({ minX: 4.1, maxX: 14.0, minZ: TUNNEL_Z_START - 2, maxZ: TUNNEL_Z_END + 2 });
+
+  // Reinforced Concrete Structural Ribs + Bright Overhead & Sidewall Tunnel Lights every 20m!
+  for (let tz = TUNNEL_Z_START + 10; tz <= TUNNEL_Z_END - 10; tz += 20) {
+    // Structural concrete rib pillars & ceiling beam
+    tunnelGroup.add(new Mesh3D(geoBox(0.45, 6.4, 0.55), tunnelArchMat).setPos(-4.05, 3.2, tz));
+    tunnelGroup.add(new Mesh3D(geoBox(0.45, 6.4, 0.55), tunnelArchMat).setPos(4.05, 3.2, tz));
+    tunnelGroup.add(new Mesh3D(geoBox(8.6, 0.45, 0.55), tunnelArchMat).setPos(0, 6.1, tz));
+
+    // Glowing overhead sodium-amber LED light bar + cyan wall safety sconces
+    tunnelGroup.add(new Mesh3D(geoBox(2.8, 0.14, 0.9), tunnelLampMat).setPos(0, 5.82, tz));
+    tunnelGroup.add(new Mesh3D(geoBox(0.14, 0.24, 1.4), tunnelStripMat).setPos(-4.02, 2.35, tz));
+    tunnelGroup.add(new Mesh3D(geoBox(0.14, 0.24, 1.4), tunnelStripMat).setPos(4.02, 2.35, tz));
+
+    // Dynamic 3D PointLight inside the tunnel every 40m (illuminates train windshield & concrete bore!)
+    if ((tz - TUNNEL_Z_START) % 40 === 10) {
+      const tLight = new PointLight3D('#ffd58c', 15, 42).setPos(0, 5.3, tz);
+      tunnelGroup.add(tLight);
+      lampLights.push({ light: tLight, stationZ: tz, baseIntensity: 15, range: 85 });
+    }
+  }
+
+  // Grand Reinforced Stone/Concrete South & North Tunnel Portals with Illuminated Headers!
+  [
+    { z: TUNNEL_Z_START, dir: -1, title: 'NORTHSTAR MOUNTAIN TUNNEL', sub: '360M BORE · TO NORTHSTAR CITY', accent: '#22d3ee' },
+    { z: TUNNEL_Z_END, dir: 1, title: 'ALPINE SUMMIT TUNNEL', sub: 'SOUTHBOUND · TO MOUNTAIN TERRAIN', accent: '#ffae34' }
+  ].forEach((portal) => {
+    const pz = portal.z;
+    // Massive flanking portal wing walls + overhead lintel arch
+    tunnelGroup.add(new Mesh3D(geoBox(7.5, 11.5, 2.8), tunnelArchMat).setPos(-8.0, 5.75, pz));
+    tunnelGroup.add(new Mesh3D(geoBox(7.5, 11.5, 2.8), tunnelArchMat).setPos(8.0, 5.75, pz));
+    tunnelGroup.add(new Mesh3D(geoBox(23.5, 4.8, 3.0), tunnelArchMat).setPos(0, 8.9, pz));
+    buildingColliders.push({ minX: -12.0, maxX: -4.1, minZ: pz - 1.6, maxZ: pz + 1.6 });
+    buildingColliders.push({ minX: 4.1, maxX: 12.0, minZ: pz - 1.6, maxZ: pz + 1.6 });
+
+    // Glowing overhead portal nameplate + clearance beacon lamps
+    const pSignTex = createStorefrontSignTexture(portal.title, portal.sub, '#0b1019', portal.accent);
+    const signMesh = new Mesh3D(
+      geoPlane(8.6, 1.85),
+      createMaterial({ map: pSignTex, emissiveMap: pSignTex, emissive: '#ffffff', emissiveIntensity: 1.05, doubleSided: true })
+    ).setPos(0, 8.2, pz + portal.dir * 1.56);
+    if (portal.dir === -1) signMesh.setRot(0, Math.PI, 0);
+    tunnelGroup.add(signMesh);
+
+    [-3.6, 3.6].forEach((bx) => {
+      tunnelGroup.add(new Mesh3D(geoSphere(0.28, 8, 6), tunnelLampMat).setPos(bx, 6.45, pz + portal.dir * 1.55));
+    });
+    const pLight = new PointLight3D(portal.accent, 14, 34).setPos(0, 6.8, pz + portal.dir * 3.5);
+    tunnelGroup.add(pLight);
+    lampLights.push({ light: pLight, stationZ: pz, baseIntensity: 14, range: 95 });
+  });
+
+  root.add(tunnelGroup);
+
+  /* =========================================================================
+     WHOLE NEW SECOND CITY: "NORTHSTAR CITY" (z = 3040 -> z = 4280)
+     Neon-cyber waterfront metropolis beyond the Alpine Mountain Tunnel:
+     - Walkable Starlight Avenue (x=22) & Aurora Boulevard (x=76)
+     - Neon Skyscrapers, 3 Overhead Glass Skybridges, Starlight Hologram Spire
+     - 3 Enterable Buildings (Ramen Bar, Tech Arcade, Sky-Gallery)
+     - Aurora Borealis Ribbons & Walkable Aurora Overlook Pier at z = 4200!
+     ========================================================================= */
+  const northCity = new Node3D();
+  const neonSidewalkMat = createMaterial({ map: createSidewalkTexture(), color: '#8a99b0', roughness: 0.52, metalness: 0.12, bumpScale: 0.42, castShadow: false });
+  const neonRoadVMat = createMaterial({ map: createRoadAsphaltTexture(false), color: '#788496', roughness: 0.46, metalness: 0.14, bumpScale: 0.48, castShadow: false });
+  const neonRoadHMat = createMaterial({ map: createRoadAsphaltTexture(true), color: '#788496', roughness: 0.46, metalness: 0.14, bumpScale: 0.48, castShadow: false });
+  const cyberCyanMat = createMaterial({ color: '#bae6fd', emissive: '#22d3ee', emissiveIntensity: 2.6 });
+  const cyberPinkMat = createMaterial({ color: '#fbcfe8', emissive: '#ec4899', emissiveIntensity: 2.5 });
+  const cyberVioletMat = createMaterial({ color: '#ddd6fe', emissive: '#a855f7', emissiveIntensity: 2.4 });
+  const cyberMintMat = createMaterial({ color: '#bbf7d0', emissive: '#34d399', emissiveIntensity: 2.4 });
+  const cyberGlassMat = createMaterial({ map: glassPair.map, emissiveMap: glassPair.emissiveMap, color: '#88c0f0', emissive: '#a8d8ff', emissiveIntensity: 1.25, roughness: 0.12, metalness: 0.82, bumpScale: 0.25 });
+
+  // Main Northstar City ground slab (walkable area x: 7..134, z: 3060..3960)
+  northCity.add(new Mesh3D(geoBox(132, 0.36, 900), neonSidewalkMat).setPos(73, -0.04, 3510));
+  // Starlight Avenue (x = 22) & Aurora Boulevard (x = 76)
+  northCity.add(new Mesh3D(geoBox(14, 0.08, 860), neonRoadVMat).setPos(22, 0.14, 3510));
+  northCity.add(new Mesh3D(geoBox(14, 0.08, 860), neonRoadVMat).setPos(76, 0.14, 3510));
+
+  // Cross Streets at Northstar Gateway (3120), Neon Arcade (3480), Skybridge Central (3840)
+  [3120, 3480, 3840].forEach((cz) => {
+    northCity.add(new Mesh3D(geoBox(120, 0.09, 13), neonRoadHMat).setPos(68, 0.15, cz));
+    const stripeMat = createMaterial({ color: '#bae6fd', emissive: '#22d3ee', emissiveIntensity: 0.45, roughness: 0.5 });
+    for (let sx = 16.5; sx <= 27.5; sx += 2.2) {
+      northCity.add(new Mesh3D(geoBox(1.1, 0.02, 3.2), stripeMat).setPos(sx, 0.20, cz - 7.8));
+      northCity.add(new Mesh3D(geoBox(1.1, 0.02, 3.2), stripeMat).setPos(sx, 0.20, cz + 7.8));
+    }
+    northCity.add(new Mesh3D(geoCylinder(0.12, 0.15, 6.4, 7), ironMat).setPos(14.5, 3.2, cz - 7.2));
+    solidCylinders.push({ x: 14.5, z: cz - 7.2, r: 0.24, minY: 0, maxY: 6.5 });
+    northCity.add(new Mesh3D(geoBox(11.5, 0.14, 0.14), ironMat).setPos(20.2, 6.2, cz - 7.2));
+    northCity.add(new Mesh3D(geoBox(0.32, 0.16, 11.2), cyberCyanMat).setPos(14.5, 6.22, cz));
+  });
+
+  // Starlight Plaza Holographic Spire Monument (x = 49, z = 3530)
+  northCity.add(new Mesh3D(geoCylinder(4.6, 5.2, 0.7, 14), createMaterial({ color: '#1e293b', roughness: 0.35 })).setPos(49, 0.42, 3530));
+  solidCylinders.push({ x: 49, z: 3530, r: 5.25, minY: 0, maxY: 16 });
+  northCity.add(new Mesh3D(geoCylinder(0.45, 1.4, 14.5, 10), cyberCyanMat).setPos(49, 7.6, 3530));
+  northCity.add(new Mesh3D(geoCylinder(2.6, 2.6, 0.28, 16), cyberPinkMat).setPos(49, 4.2, 3530));
+  northCity.add(new Mesh3D(geoCylinder(1.8, 1.8, 0.24, 16), cyberVioletMat).setPos(49, 8.8, 3530));
+  const spireLight = new PointLight3D('#22d3ee', 15, 42).setPos(49, 6.5, 3530);
+  northCity.add(spireLight);
+  lampLights.push({ light: spireLight, stationZ: 3530, baseIntensity: 15, range: 130 });
+
+  // Illuminated Overhead Steel-and-Glass Skybridges at Skybridge Central (z = 3808, 3872)
+  [3808, 3872].forEach((sz, idx) => {
+    const accentM = idx === 0 ? cyberCyanMat : cyberVioletMat;
+    northCity.add(new Mesh3D(geoBox(54, 2.8, 4.4), createMaterial({ color: '#1e293b', roughness: 0.28, metalness: 0.72 })).setPos(10, 9.6, sz));
+    northCity.add(new Mesh3D(geoBox(54, 1.5, 4.6), createMaterial({ color: '#93c5fd', emissive: '#38bdf8', emissiveIntensity: 0.55, transparent: true, opacity: 0.62 })).setPos(10, 9.6, sz));
+    northCity.add(new Mesh3D(geoBox(54, 0.18, 4.7), accentM).setPos(10, 8.15, sz));
+    northCity.add(new Mesh3D(geoBox(54, 0.18, 4.7), accentM).setPos(10, 11.05, sz));
+  });
+
+  // Northstar City Neon Skyscrapers + 3 Enterable Buildings!
+  const northStores = [
+    { z: 3452, name: 'Starlight Ramen Bar', sub: 'MIDNIGHT NOODLES · OPEN', bg: '#1c0d1b', fg: '#ec4899', interiorId: 'ramen' },
+    { z: 3504, name: 'Northstar Tech Arcade', sub: '24H NEON ARCADE · ENTER', bg: '#091426', fg: '#22d3ee', interiorId: 'arcade' },
+    { z: 3812, name: 'Northstar Sky-Gallery', sub: 'OBSERVATORY LOUNGE · OPEN', bg: '#14112b', fg: '#a855f7', interiorId: 'gallery' },
+    { z: 3148, name: 'Gateway Transit Exchange', sub: 'NORTHSTAR METRO HUB', bg: '#0b1929', fg: '#38bdf8' },
+    { z: 3630, name: 'Prism Cyber Hotel', sub: 'SKY SUITES · STARLIGHT AVE', bg: '#1b112e', fg: '#f472b6' },
+    { z: 3868, name: 'Quantum Spire Tower', sub: 'NORTHSTAR FINANCIAL', bg: '#0f1629', fg: '#34d399' }
+  ];
+  const northBldgs = [
+    { x: 49, z: 3148, w: 26, d: 24, h: 48, neon: cyberCyanMat, store: northStores[3] },
+    { x: 49, z: 3255, w: 28, d: 34, h: 66, neon: cyberVioletMat },
+    { x: 49, z: 3365, w: 28, d: 34, h: 58, neon: cyberPinkMat },
+    { x: 49, z: 3452, w: 26, d: 22, h: 42, neon: cyberPinkMat, store: northStores[0] },
+    { x: 49, z: 3504, w: 26, d: 22, h: 52, neon: cyberCyanMat, store: northStores[1] },
+    { x: 49, z: 3630, w: 28, d: 34, h: 78, neon: cyberPinkMat, store: northStores[4] },
+    { x: 49, z: 3735, w: 28, d: 34, h: 72, neon: cyberVioletMat },
+    { x: 49, z: 3812, w: 26, d: 24, h: 86, neon: cyberVioletMat, store: northStores[2] },
+    { x: 49, z: 3868, w: 26, d: 24, h: 92, neon: cyberMintMat, store: northStores[5] },
+    // East Row along Aurora Boulevard (x = 104)
+    { x: 104, z: 3180, w: 30, d: 42, h: 64, neon: cyberCyanMat },
+    { x: 104, z: 3320, w: 30, d: 42, h: 84, neon: cyberPinkMat },
+    { x: 104, z: 3480, w: 32, d: 44, h: 98, neon: cyberCyanMat },
+    { x: 104, z: 3640, w: 30, d: 42, h: 88, neon: cyberVioletMat },
+    { x: 104, z: 3820, w: 32, d: 46, h: 104, neon: cyberMintMat },
+    // West Skyline framing the left side of the tracks (x = -26)
+    { x: -26, z: 3180, w: 26, d: 40, h: 56, neon: cyberCyanMat },
+    { x: -26, z: 3360, w: 26, d: 42, h: 74, neon: cyberPinkMat },
+    { x: -26, z: 3520, w: 26, d: 42, h: 82, neon: cyberVioletMat },
+    { x: -26, z: 3700, w: 26, d: 42, h: 76, neon: cyberCyanMat },
+    { x: -26, z: 3840, w: 26, d: 44, h: 90, neon: cyberMintMat }
+  ];
+  northBldgs.forEach((b) => {
+    northCity.add(new Mesh3D(geoBox(b.w, b.h, b.d), cyberGlassMat).setPos(b.x, b.h * 0.5, b.z));
+    // Glowing vertical neon corner accents & rooftop crown strip!
+    northCity.add(new Mesh3D(geoBox(b.w + 0.4, 0.55, b.d + 0.4), b.neon).setPos(b.x, b.h + 0.28, b.z));
+    northCity.add(new Mesh3D(geoBox(0.35, b.h * 0.85, 0.35), b.neon).setPos(b.x - b.w * 0.5 - 0.05, b.h * 0.5, b.z - b.d * 0.5 - 0.05));
+    northCity.add(new Mesh3D(geoBox(0.35, b.h * 0.85, 0.35), b.neon).setPos(b.x - b.w * 0.5 - 0.05, b.h * 0.5, b.z + b.d * 0.5 + 0.05));
+    buildingColliders.push({ minX: b.x - b.w * 0.5 - 0.6, maxX: b.x + b.w * 0.5 + 0.6, minZ: b.z - b.d * 0.5 - 0.6, maxZ: b.z + b.d * 0.5 + 0.6 });
+
+    if (b.store) {
+      const signTex = createStorefrontSignTexture(b.store.name, b.store.sub, b.store.bg, b.store.fg);
+      northCity.add(
+        new Mesh3D(geoPlane(12.2, 2.7), createMaterial({ map: signTex, emissiveMap: signTex, emissive: '#ffffff', emissiveIntensity: 1.05, doubleSided: true }))
+          .setPos(b.x - b.w * 0.5 - 0.14, 4.9, b.z)
+          .setRot(0, -Math.PI * 0.5, 0)
+      );
+      if (b.store.interiorId) {
+        const doorX = b.x - b.w * 0.5 - 0.12;
+        northCity.add(new Mesh3D(geoBox(0.24, 3.0, 2.5), createMaterial({ color: b.store.fg, emissive: b.store.fg, emissiveIntensity: 0.9, roughness: 0.2 })).setPos(doorX, 1.55, b.z));
+        northCity.add(new Mesh3D(geoBox(1.5, 0.16, 3.8), ironMat).setPos(doorX - 0.65, 3.25, b.z));
+        buildingDoors.push({
+          id: b.store.interiorId,
+          name: b.store.name,
+          interiorId: b.store.interiorId,
+          doorX: doorX - 1.15,
+          doorZ: b.z,
+          returnX: doorX - 2.35,
+          returnZ: b.z
+        });
+      }
+    }
+  });
+
+  // Neon Streetlights & Live Moving Traffic Cars along Starlight Ave & Aurora Blvd!
+  for (let lz = 3100; lz <= 3910; lz += 42) {
+    [13.8, 30.2, 68.0].forEach((lx) => {
+      northCity.add(new Mesh3D(geoCylinder(0.08, 0.12, 6.4, 6), ironMat).setPos(lx, 3.2, lz));
+      solidCylinders.push({ x: lx, z: lz, r: 0.22, minY: 0, maxY: 6.4 });
+      northCity.add(new Mesh3D(geoBox(0.9, 0.14, 0.28), lz % 84 === 0 ? cyberPinkMat : cyberCyanMat).setPos(lx + (lx < 22 ? 0.45 : -0.45), 6.35, lz));
+    });
+  }
+  const neonCarColors = ['#0f172a', '#3b0764', '#083344', '#be185d', '#1d4ed8', '#065f46'];
+  for (let i = 0; i < 10; i++) {
+    const lane = i % 4;
+    const x = lane === 0 ? 18.8 : (lane === 1 ? 25.2 : (lane === 2 ? 72.8 : 79.2));
+    const dir = (lane === 0 || lane === 2) ? 1 : -1;
+    const z = 3100 + i * 82;
+    const car = new Node3D().setPos(x, 0.65, z);
+    const bodyMat = createMaterial({ color: neonCarColors[i % neonCarColors.length], roughness: 0.22, metalness: 0.72 });
+    car.add(new Mesh3D(geoBox(1.88, 0.78, 4.3), bodyMat));
+    car.add(new Mesh3D(geoBox(1.62, 0.56, 2.15), glassMat).setPos(0, 0.58, -0.15 * dir));
+    // Neon underglow & crisp headlights/taillights
+    car.add(new Mesh3D(geoBox(1.7, 0.08, 3.8), i % 2 === 0 ? cyberCyanMat : cyberPinkMat).setPos(0, -0.34, 0));
+    car.add(new Mesh3D(geoBox(1.5, 0.2, 0.1), headMat).setPos(0, 0.05, dir * 2.18));
+    car.add(new Mesh3D(geoBox(1.5, 0.2, 0.1), tailMat).setPos(0, 0.05, -dir * 2.18));
+    northCity.add(car);
+    trafficCars.push({ node: car, x, z, dir, speed: 12.5 + (i % 4) * 2.6, minZ: 3085, maxZ: 3935 });
+  }
+
+  // AURORA TERMINUS WATERFRONT (z = 4200): Northern Bay, Illuminated Overlook Pier, Aurora Sky Ribbons & Rail End Buffer!
+  northCity.add(new Mesh3D(geoPlane(260, 360), waterMat).setPos(130, -0.1, 4200).setRot(-Math.PI / 2, 0, 0));
+  northCity.add(new Mesh3D(geoBox(28, 0.35, 32), pierWoodMat).setPos(20.5, 0.25, 4200));
+  [-15.4, 15.4].forEach((sideZ) => {
+    const rz = 4200 + sideZ;
+    northCity.add(new Mesh3D(geoBox(25.5, 0.10, 0.10), cyberMintMat).setPos(21.0, 1.18, rz));
+    buildingColliders.push({ minX: 8.5, maxX: 34.4, minZ: rz - 0.28, maxZ: rz + 0.28 });
+  });
+  // Glowing Aurora Pier End Beacon (x = 33.5, z = 4200)
+  northCity.add(new Mesh3D(geoCylinder(0.45, 0.72, 6.2, 10), ironMat).setPos(33.5, 3.3, 4200));
+  northCity.add(new Mesh3D(geoSphere(0.75, 10, 8), cyberMintMat).setPos(33.5, 6.7, 4200));
+  solidCylinders.push({ x: 33.5, z: 4200, r: 0.85, minY: 0, maxY: 7.4 });
+  const auroraBeacon = new PointLight3D('#34d399', 16, 46).setPos(33.5, 6.8, 4200);
+  northCity.add(auroraBeacon);
+  lampLights.push({ light: auroraBeacon, stationZ: 4200, baseIntensity: 16, range: 140 });
+
+  // Shimmering Emerald & Violet Aurora Borealis Sky Curtains high above Aurora Terminus!
+  const auroraRibbons = [];
+  const auroraMats = [
+    createMaterial({ color: '#34d399', emissive: '#34d399', emissiveIntensity: 1.4, transparent: true, opacity: 0.26, unlit: true, doubleSided: true, depthWrite: false }),
+    createMaterial({ color: '#a855f7', emissive: '#a855f7', emissiveIntensity: 1.25, transparent: true, opacity: 0.22, unlit: true, doubleSided: true, depthWrite: false }),
+    createMaterial({ color: '#22d3ee', emissive: '#22d3ee', emissiveIntensity: 1.35, transparent: true, opacity: 0.24, unlit: true, doubleSided: true, depthWrite: false })
+  ];
+  for (let i = 0; i < 6; i++) {
+    const rb = new Mesh3D(geoPlane(220, 28), auroraMats[i % 3])
+      .setPos(-25 + i * 22, 48 + (i % 3) * 14, 4120 + i * 55)
+      .setRot(0.18, (i % 2 === 0 ? 0.22 : -0.18), 0);
+    northCity.add(rb);
+    auroraRibbons.push({ mesh: rb, baseX: -25 + i * 22, phase: i * 1.1 });
+  }
+
+  // Heavy End-of-Line Steel Rail Buffer Stop at z = 4285
+  northCity.add(new Mesh3D(geoBox(3.4, 1.5, 1.4), createMaterial({ color: '#dc2626', emissive: '#ef4444', emissiveIntensity: 0.9, roughness: 0.45 })).setPos(0, 0.85, 4285));
+  buildingColliders.push({ minX: -2.0, maxX: 2.0, minZ: 4284.0, maxZ: 4286.2 });
+
+  root.add(northCity);
 
   /* =========================================================================
      GRADE CROSSINGS, FORESTS, PALISADES HILLS & ALPINE PEAKS
@@ -1190,8 +1608,8 @@ export function buildWorld(root) {
 
     for (let i = 0; i < count; i++) {
       const z = zStart + Math.random() * (zEnd - zStart);
-      // NEVER place trees in Harbor Bay water (z ∈ [895, 1265], east of tracks) or Downtown City (z ∈ [1310, 1910], east of tracks)!
-      const forceWest = onlyWest || (z >= 895 && z <= 1275) || (z >= 1310 && z <= 1910);
+      // NEVER place trees in Harbor Bay water, Downtown City, Mountain Tunnel bore, or Northstar City / Aurora Bay!
+      const forceWest = onlyWest || (z >= 895 && z <= 1275) || (z >= 1310 && z <= 1910) || (z >= 2580 && z <= 4320);
       const side = forceWest ? -1 : (Math.random() > 0.5 ? 1 : -1);
       const x = side * (12.0 + Math.random() * 62);
       const sc = 0.72 + Math.random() * 0.95;
@@ -1215,7 +1633,8 @@ export function buildWorld(root) {
   addTreeCluster(-65, 560, 320, ['#b8321c', '#d8691e', '#e39a2b', '#8d2417', '#c94c1d'], 'deciduous', false);
   addTreeCluster(540, 960, 220, ['#2e6930', '#3d7d34', '#4d8e3b', '#235427', '#569942'], 'deciduous', false);
   addTreeCluster(960, 1280, 110, ['#2e6930', '#3d7d34', '#4d8e3b'], 'deciduous', true); // Keep Harbor bay clear on East!
-  addTreeCluster(1920, 2600, 340, ['#1b3329', '#213d32', '#26453a', '#162922'], 'pine', false);
+  addTreeCluster(1920, 2580, 340, ['#1b3329', '#213d32', '#26453a', '#162922'], 'pine', false);
+  addTreeCluster(2975, 3100, 95, ['#132d2b', '#163834', '#1d4440'], 'pine', true); // Northern mountain foothills!
 
   // Dream Alley rolling valley hills
   const hillMat = createMaterial({ map: foliageTex, color: '#396b34', roughness: 0.92, bumpScale: 0.45, castShadow: false });
@@ -1224,19 +1643,26 @@ export function buildWorld(root) {
     { x: 84, z: 740, rx: 54, ry: 34, rz: 110 }
   ].forEach((h) => root.add(new Mesh3D(geoSphere(1, 14, 10), hillMat).setPos(h.x, -4, h.z).setScale(h.rx, h.ry, h.rz)));
 
-  // Pinecrest Ridge & Mountain Terrain Jagged Snow-Capped Alpine Peaks!
+  // Pinecrest Ridge & Mountain Terrain Jagged Snow-Capped Alpine Peaks (flanking & towering ABOVE the 360m Mountain Tunnel!)
   const rockMat = createMaterial({ map: createRockTexture(), roughness: 0.90, bumpScale: 0.72, castShadow: false });
   const snowMat = createMaterial({ map: createConcreteTexture('#e8eff7', 3, 3), roughness: 0.56, bumpScale: 0.32, castShadow: false });
   [
     { x: -95, z: 2180, r: 72, h: 105 }, { x: 96, z: 2190, r: 76, h: 112 },
-    { x: -45, z: 2680, r: 90, h: 155 }, { x: 55, z: 2705, r: 98, h: 174 },
     { x: -120, z: 2560, r: 82, h: 124 }, { x: 125, z: 2550, r: 84, h: 132 },
-    { x: 0, z: 2750, r: 118, h: 198 }
+    // Flanking colossal massif cones carved strictly CLEAR of the tunnel bore (x ∈ [-4.8, +4.8])!
+    { x: -74, z: 2710, r: 66, h: 158 }, { x: 76, z: 2725, r: 68, h: 168 },
+    { x: -72, z: 2860, r: 64, h: 146 }, { x: 74, z: 2875, r: 66, h: 154 },
+    // Distant northern snow peaks behind Aurora Bay
+    { x: -115, z: 4340, r: 82, h: 118 }, { x: 120, z: 4380, r: 86, h: 126 }
   ].forEach((pk) => {
     const ry = Math.random() * Math.PI;
     root.add(new Mesh3D(geoCone(pk.r, pk.h, 7), rockMat).setPos(pk.x, pk.h * 0.45 - 6, pk.z).setRot(0, ry, 0));
     root.add(new Mesh3D(geoCone(pk.r * 0.42, pk.h * 0.42, 7), snowMat).setPos(pk.x, pk.h * 0.76 - 6, pk.z).setRot(0, ry, 0));
   });
+  // Towering snow-capped summit saddle sitting directly ABOVE the Mountain Tunnel roof (y >= 7.3 — bore stays 100% open!)
+  root.add(new Mesh3D(geoBox(128, 22, 340), rockMat).setPos(0, 18.4, tunMidZ));
+  root.add(new Mesh3D(geoCone(78, 125, 7), rockMat).setPos(0, 84, tunMidZ).setRot(0, 0.4, 0));
+  root.add(new Mesh3D(geoCone(36, 56, 7), snowMat).setPos(0, 128, tunMidZ).setRot(0, 0.4, 0));
 
   const mistMat = createMaterial({ color: '#c9d6e4', transparent: true, opacity: 0.16, unlit: true, doubleSided: true, depthWrite: false });
   for (let i = 0; i < 8; i++) {
@@ -1302,7 +1728,20 @@ export function buildWorld(root) {
     env.fogDensity = lerp(stA.fogDensity, stB.fogDensity, st);
     env.sunIntensity = lerp(stA.sunIntensity, stB.sunIntensity, st);
     env.hemiIntensity = lerp(stA.hemiIntensity, stB.hemiIntensity, st);
-    env.sunStrength = focusZ > 2280 ? lerp(1.0, 0.15, clamp((focusZ - 2280) / 240, 0, 1)) : 1.0;
+    env.sunStrength = focusZ > 2280 && focusZ < 2960 ? lerp(1.0, 0.15, clamp((focusZ - 2280) / 240, 0, 1)) : (focusZ >= 2960 ? 0.35 : 1.0);
+
+    // Dramatic enclosed lighting inside the 360m Alpine Mountain Tunnel (z ∈ [2596, 2964])!
+    const tunIn = clamp((focusZ - (TUNNEL_Z_START - 10)) / 24, 0, 1) * clamp(((TUNNEL_Z_END + 10) - focusZ) / 24, 0, 1);
+    if (tunIn > 0.01) {
+      env.sunIntensity = lerp(env.sunIntensity, 0.05, tunIn);
+      env.hemiIntensity = lerp(env.hemiIntensity, 0.22, tunIn);
+      env.fogDensity = lerp(env.fogDensity, 0.0046, tunIn);
+      const tunFog = [0.06, 0.07, 0.09];
+      lerpRGB(env.fogColor, env.fogColor, tunFog, tunIn);
+      lerpRGB(env.skyTop, env.skyTop, [0.02, 0.03, 0.04], tunIn);
+      lerpRGB(env.skyMid, env.skyMid, [0.03, 0.04, 0.06], tunIn);
+      lerpRGB(env.skyHor, env.skyHor, [0.05, 0.06, 0.08], tunIn);
+    }
 
     const nowSec = performance.now() * 0.001;
 
@@ -1320,8 +1759,8 @@ export function buildWorld(root) {
       leafPoints.dirty = true;
     }
 
-    // Falling alpine rain around Pinecrest Ridge & Mountain Terrain
-    const rainVis = clamp((focusZ - 2100) / 260, 0, 1);
+    // Falling alpine rain ONLY around Pinecrest Ridge & Mountain Terrain (stops cleanly inside the tunnel & Northstar City!)
+    const rainVis = clamp((focusZ - 2100) / 260, 0, 1) * (1 - tunIn) * clamp((2970 - focusZ) / 40, 0, 1);
     rainPoints.visible = rainVis > 0.02;
     if (rainPoints.visible) {
       rainPoints.opacity = rainVis * 0.72;
@@ -1337,12 +1776,19 @@ export function buildWorld(root) {
       rainPoints.dirty = true;
     }
 
-    // Animate live city traffic cars along Nowhere Boulevard & East Avenue!
+    // Animate live city traffic cars along Nowhere Boulevard (Downtown) AND Starlight Ave (Northstar City)!
     for (const car of trafficCars) {
+      const cMin = car.minZ !== undefined ? car.minZ : 1335;
+      const cMax = car.maxZ !== undefined ? car.maxZ : 1885;
       car.z += car.dir * car.speed * dt;
-      if (car.z > 1885) car.z = 1335;
-      else if (car.z < 1335) car.z = 1885;
+      if (car.z > cMax) car.z = cMin;
+      else if (car.z < cMin) car.z = cMax;
       car.node.position.z = car.z;
+    }
+
+    // Gently undulate Aurora Borealis ribbons above Aurora Terminus!
+    for (const rb of auroraRibbons) {
+      rb.mesh.position.x = rb.baseX + Math.sin(nowSec * 0.45 + rb.phase) * 14;
     }
 
     // Animate Harbor Lighthouse pulse, cycling Downtown Traffic Signals & Central Fountain Plume
@@ -1367,7 +1813,8 @@ export function buildWorld(root) {
     }
 
     for (const ll of lampLights) {
-      ll.light.intensity = Math.abs(focusZ - ll.stationZ) < 120 ? ll.baseIntensity : 0;
+      const r = ll.range || 120;
+      ll.light.intensity = Math.abs(focusZ - ll.stationZ) < r ? ll.baseIntensity : 0;
     }
 
     // Gently bob visible quest collectibles

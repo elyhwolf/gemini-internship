@@ -346,7 +346,7 @@ export class QuestManager {
 
     const id = npc.questId;
     const q = this.state[id];
-    if (!q) return { text: 'Enjoy the Nowhere Line.', hint: null, actionLabel: null, onAction: null };
+    if (!q) return { text: (npc.lines && (npc.lines.offer || npc.lines.default)) || 'Enjoy the Nowhere Line.', hint: null, actionLabel: null, onAction: null };
 
     if (q.status === 'available') {
       return {

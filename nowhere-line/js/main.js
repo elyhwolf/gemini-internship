@@ -6,6 +6,8 @@ import { LightRail2066A } from './train.js';
 import {
   PLATFORM_Y,
   STATION_SPECS,
+  TUNNEL_Z_END,
+  TUNNEL_Z_START,
   WORLD_Z_MAX,
   WORLD_Z_MIN,
   buildWorld,
@@ -1024,7 +1026,25 @@ function getSurfaceHeight(x, z, curY, currentlyAboard) {
     h = Math.max(h, cityH);
   }
 
-  // All 8 station platforms — ONLY support standing if feet are near/above deck (must JUMP or use ramp from tracks!)
+  // Alpine Mountain Tunnel raised emergency side catwalks (z ∈ [2600, 2960])
+  if (z >= TUNNEL_Z_START && z <= TUNNEL_Z_END && Math.abs(x) >= 2.38 && Math.abs(x) <= 4.15 && curY >= 0.42) {
+    h = Math.max(h, 0.72);
+  }
+
+  // WHOLE NEW SECOND CITY: Northstar City (Starlight Ave & Aurora Blvd, z ∈ [3060, 3960])
+  if (x >= 6.8 && x <= 134 && z >= 3060 && z <= 3960) {
+    const atNorthRamp = Math.abs(z - 3120) < 13.5 || Math.abs(z - 3480) < 13.5 || Math.abs(z - 3840) < 13.5;
+    const northH = (x <= 10.8 && atNorthRamp) ? lerp(PLATFORM_Y, 0.16, clamp((x - 6.8) / 4.0, 0, 1)) : 0.16;
+    h = Math.max(h, northH);
+  }
+
+  // Aurora Terminus Overlook Pier (z ∈ [4184, 4216])
+  if (x >= 6.8 && x <= 34.4 && z >= 4184 && z <= 4216) {
+    const auroraPierH = x <= 10.8 ? lerp(PLATFORM_Y, 0.42, clamp((x - 6.8) / 4.0, 0, 1)) : 0.42;
+    h = Math.max(h, auroraPierH);
+  }
+
+  // All 12 station platforms — ONLY support standing if feet are near/above deck (must JUMP or use ramp from tracks!)
   for (const st of STATION_SPECS) {
     if (Math.abs(x) >= 1.64 && Math.abs(x) <= 6.85) {
       if (z >= st.zMin && z <= st.zMax) {
@@ -1069,14 +1089,14 @@ function pushOutOfBox(x, z, b, pad = 0.32) {
 }
 
 function solveHorizontalCollision(prevX, prevZ, nextX, nextZ, curY) {
-  const P_RAD = 0.32;
+  const P_RAD = 0.34;
 
-  // 1. Inside a 3D Building Interior (solid walls, furniture, jail cell bars, locked gates & NPCs — ZERO noclip!)
+  // 1. Inside a 3D Building Interior (5-pass solid walls, furniture, jail cell bars, locked gates & NPCs — ZERO noclip!)
   if (state.activeInterior) {
     const room = world.interiors[state.activeInterior.interiorId];
     let x = nextX;
     let z = nextZ;
-    for (let iter = 0; iter < 3; iter++) {
+    for (let iter = 0; iter < 5; iter++) {
       x = clamp(x, room.bounds.minX, room.bounds.maxX);
       z = clamp(z, room.bounds.minZ, room.bounds.maxZ);
       if (room.colliders) {
@@ -1092,11 +1112,17 @@ function solveHorizontalCollision(prevX, prevZ, nextX, nextZ, curY) {
     return { x, z };
   }
 
-  const inCityZ = nextZ >= 1320 && nextZ <= 1890;
+  const inDowntownZ = nextZ >= 1320 && nextZ <= 1890;
+  const inNorthCityZ = nextZ >= 3060 && nextZ <= 3960;
+  const inCityZ = inDowntownZ || inNorthCityZ;
   const inHarborZ = nextZ >= 1030 && nextZ <= 1130;
-  const maxX = inCityZ ? 128 : (inHarborZ ? 34 : 22);
-  let x = clamp(nextX, -22, maxX);
-  let z = clamp(nextZ, WORLD_Z_MIN + 4, WORLD_Z_MAX - 4);
+  const inAuroraPierZ = nextZ >= 4160 && nextZ <= 4240;
+  const inTunnelZ = nextZ >= TUNNEL_Z_START - 2 && nextZ <= TUNNEL_Z_END + 2;
+
+  const minXBound = inTunnelZ ? -3.75 : -22;
+  const maxXBound = inTunnelZ ? 3.75 : (inCityZ ? 128 : ((inHarborZ || inAuroraPierZ) ? 34 : 22));
+  let x = clamp(nextX, minXBound, maxXBound);
+  let z = clamp(nextZ, WORLD_Z_MIN + 4, WORLD_Z_MAX - 10);
 
   // If playing pickup basketball, keep comfortably within Nowhere Park Court bounds!
   if (state.hoops.active) {
@@ -1105,13 +1131,20 @@ function solveHorizontalCollision(prevX, prevZ, nextX, nextZ, curY) {
     z = clamp(z, c.minZ + 0.4, c.maxZ - 0.4);
   }
 
-  // 2. Solid NJ Transit 2066A Hull, Seats & Open-Doorway Pass-Through (with Fare Inspector Check!)
+  // 2. Solid NJ Transit 2066A Interior Aisle, Door Jambs & Clean Open-Doorway Exit!
   const dz = z - train.z;
-  const nearDoor = Math.abs(dz - 5.4) < 1.55 || Math.abs(dz + 5.4) < 1.55;
+  const inNorthDoor = Math.abs(dz - 5.4) < 1.25;
+  const inSouthDoor = Math.abs(dz + 5.4) < 1.25;
+  const nearDoor = inNorthDoor || inSouthDoor;
 
   if (state.player.aboardTrain) {
     if (train.doorProgress > 0.45 && nearDoor) {
-      if (Math.abs(x) > 1.52) {
+      // Strictly guide exit cleanly through the open doorway slot (no clipping through door jambs!)
+      const doorCenterZ = inNorthDoor ? train.z + 5.4 : train.z - 5.4;
+      if (Math.abs(x) > 0.72) {
+        z = clamp(z, doorCenterZ - 1.05, doorCenterZ + 1.05);
+      }
+      if (Math.abs(x) > 1.54) {
         state.player.aboardTrain = false;
         state.player.seated = false;
         announcePA(`Stepped onto ${getNearestStation(z).name} platform.`);
@@ -1122,40 +1155,40 @@ function solveHorizontalCollision(prevX, prevZ, nextX, nextZ, curY) {
     return pushOutOfNpcs(clamp(x, -0.68, 0.68), clamp(z, train.z - 11.4, train.z + 11.4), curY);
   }
 
-  // 3. Multi-pass ZERO-NOCLIP outdoor solver (curbs, fences, buildings, clocktower, court, poles, trees, cars, train & people!)
-  for (let iter = 0; iter < 3; iter++) {
-    // 3a. Station Platform Concrete Curb Wall (must JUMP with Space or use ramps to climb from tracks!)
+  // 3. 5-pass ZERO-NOCLIP outdoor solver (2-sided platform slabs, fences, buildings, tunnel walls, clocktower, court, poles, trees, cars, train & people!)
+  for (let iter = 0; iter < 5; iter++) {
+    // 3a. Solid 2-Sided Station Platform Concrete Slabs (must JUMP with Space or use ramps from ANY side!)
     if (curY < PLATFORM_Y - 0.36) {
       for (const st of STATION_SPECS) {
-        if (z >= st.zMin && z <= st.zMax && Math.abs(x) >= 1.62 && Math.abs(prevX) < 1.68) {
-          x = Math.sign(x) * 1.60;
+        if (z < st.zMin - 0.5 || z > st.zMax + 0.5) continue;
+        // West platform slab is always solid from ground level
+        const rW = pushOutOfBox(x, z, { minX: -6.85, maxX: -1.68, minZ: st.zMin, maxZ: st.zMax }, 0.24);
+        x = rW.x; z = rW.z;
+        // East platform slab: leave smooth open ramp slot where st.openEast is true (|z - st.z| < 13)
+        const onOpenEastRamp = st.openEast && Math.abs(z - st.z) < 13.0 && x > 5.8;
+        if (!onOpenEastRamp) {
+          const rE = pushOutOfBox(x, z, { minX: 1.68, maxX: 6.85, minZ: st.zMin, maxZ: st.zMax }, 0.24);
+          x = rE.x; z = rE.z;
         }
       }
     }
 
-    // 3b. Station outer fences
-    for (const st of STATION_SPECS) {
-      if (z >= st.zMin && z <= st.zMax && prevX >= -6.7 && prevX <= 6.7 && curY < PLATFORM_Y + 1.05) {
-        if (x < -6.35) x = -6.35;
-        if (!st.openEast && x > 6.35) x = 6.35;
-      }
-    }
-
-    // 3c. Jumpable Solid 3D Obstacles (benches, stainless kiosks, concrete street planters, railings, bleachers)
+    // 3b. Jumpable Solid 3D Obstacles (benches, stainless kiosks, concrete street planters, railings, bleachers)
     for (const ob of world.obstacles) {
       if (curY < ob.topY - 0.24) {
-        const r = pushOutOfBox(x, z, ob, 0.24);
+        const r = pushOutOfBox(x, z, ob, 0.26);
         x = r.x; z = r.z;
       }
     }
 
-    // 3d. ALL Solid Buildings, Clocktower, West Skyline & Basketball Court Fences
+    // 3c. ALL Solid Buildings, Station Fences, Tunnel Walls, Clocktower, West Skyline & Basketball Court Fences
     for (const b of world.buildingColliders) {
-      const r = pushOutOfBox(x, z, b, 0.24);
+      if (Math.abs(z - (b.minZ + b.maxZ) * 0.5) > (b.maxZ - b.minZ) * 0.5 + 2.0) continue;
+      const r = pushOutOfBox(x, z, b, 0.28);
       x = r.x; z = r.z;
     }
 
-    // 3e. ALL Solid Cylinders (Canopy Columns, Lamp Posts, Masts, Streetlights, Fountain, Lighthouse, Hoops & Tree Trunks!)
+    // 3d. ALL Solid Cylinders (Canopy Columns, Lamp Posts, Masts, Streetlights, Fountain, Spire, Lighthouse, Hoops & Tree Trunks!)
     for (const cyl of world.solidCylinders) {
       if (Math.abs(z - cyl.z) > cyl.r + 1.2 || Math.abs(x - cyl.x) > cyl.r + 1.2) continue;
       if (curY >= cyl.maxY - 0.15) continue;
@@ -1171,19 +1204,19 @@ function solveHorizontalCollision(prevX, prevZ, nextX, nextZ, curY) {
       }
     }
 
-    // 3f. Solid Moving City Cars (no walking through parked/moving traffic!)
+    // 3e. Solid Moving City Cars (Downtown AND Northstar City — no walking through traffic!)
     if (inCityZ && curY < 1.5) {
       for (const car of world.trafficCars) {
         if (Math.abs(z - car.z) > 3.2 || Math.abs(x - car.x) > 2.2) continue;
-        const r = pushOutOfBox(x, z, { minX: car.x - 1.05, maxX: car.x + 1.05, minZ: car.z - 2.3, maxZ: car.z + 2.3 }, 0.25);
+        const r = pushOutOfBox(x, z, { minX: car.x - 1.05, maxX: car.x + 1.05, minZ: car.z - 2.3, maxZ: car.z + 2.3 }, 0.28);
         x = r.x; z = r.z;
       }
     }
 
-    // 3g. Solid Exterior Train Collision (with Fare Inspector boarding check!)
+    // 3f. Solid Exterior Train Hull Collision via pushOutOfBox (ZERO corner/side clipping + Fare Inspector check!)
     const tdz = z - train.z;
-    const tNearDoor = Math.abs(tdz - 5.4) < 1.55 || Math.abs(tdz + 5.4) < 1.55;
-    if (curY < 3.45 && Math.abs(tdz) < 13.35 && Math.abs(x) < 1.62) {
+    const tNearDoor = Math.abs(tdz - 5.4) < 1.25 || Math.abs(tdz + 5.4) < 1.25;
+    if (curY < 3.45 && Math.abs(tdz) < 13.55 && Math.abs(x) < 1.78) {
       if (train.doorProgress > 0.45 && tNearDoor && curY >= PLATFORM_Y - 0.25 && Math.abs(train.velocity) < 1.0) {
         if (Math.abs(x) < 1.15) {
           if (checkInspectorBeforeBoarding()) {
@@ -1194,14 +1227,19 @@ function solveHorizontalCollision(prevX, prevZ, nextX, nextZ, curY) {
           }
         }
       } else {
-        if (Math.abs(prevX) >= 1.58) x = Math.sign(prevX || 1) * 1.64;
-        else z = train.z + Math.sign(tdz || 1) * 13.4;
+        const rT = pushOutOfBox(x, z, { minX: -1.42, maxX: 1.42, minZ: train.z - 13.18, maxZ: train.z + 13.18 }, 0.30);
+        x = rT.x; z = rT.z;
       }
     }
 
-    // 3h. Solid Person-to-Person Capsule Collision (NPCs + Active Fare Inspectors!)
+    // 3g. Solid Person-to-Person Capsule Collision (NPCs + Active Fare Inspectors!)
     const nRes = pushOutOfNpcs(x, z, curY);
     x = nRes.x; z = nRes.z;
+
+    // Re-enforce tunnel corridor wall bounds cleanly every pass
+    if (z >= TUNNEL_Z_START - 2 && z <= TUNNEL_Z_END + 2) {
+      x = clamp(x, -3.75, 3.75);
+    }
   }
 
   return { x, z };
@@ -1359,6 +1397,11 @@ function resolveThirdPersonCamera(camTarget, desiredEye) {
     ex = ox + dx * t;
     ey = Math.max(0.45, oy + dy * t);
     ez = oz + dz * t;
+    // Keep 3rd-person walking camera cleanly inside the lit Alpine Mountain Tunnel bore!
+    if ((oz >= TUNNEL_Z_START - 3 && oz <= TUNNEL_Z_END + 3) || (ez >= TUNNEL_Z_START - 2 && ez <= TUNNEL_Z_END + 2)) {
+      ex = clamp(ex, -3.55, 3.55);
+      ey = clamp(ey, 0.55, 5.45);
+    }
   }
 
   return { x: ex, y: ey, z: ez };
@@ -1688,21 +1731,33 @@ function openQuestJournal() {
 }
 
 const MAP_NODES = [
-  { id: 'hit-avenue', x: 92, y: 368 },
-  { id: 'amber-crossing', x: 158, y: 312 },
-  { id: 'dream-alley', x: 232, y: 266 },
-  { id: 'harbor-pier', x: 318, y: 244 },
-  { id: 'downtown-central', x: 394, y: 204 },
-  { id: 'midtown-plaza', x: 448, y: 154 },
-  { id: 'pinecrest-ridge', x: 492, y: 102 },
-  { id: 'mountain-terrain', x: 542, y: 54 }
+  { id: 'hit-avenue', x: 54, y: 388 },
+  { id: 'amber-crossing', x: 96, y: 342 },
+  { id: 'dream-alley', x: 146, y: 300 },
+  { id: 'harbor-pier', x: 204, y: 274 },
+  { id: 'downtown-central', x: 266, y: 238 },
+  { id: 'midtown-plaza', x: 304, y: 194 },
+  { id: 'pinecrest-ridge', x: 334, y: 148 },
+  { id: 'mountain-terrain', x: 368, y: 104 },
+  // 360m Alpine Mountain Tunnel runs from Mountain Terrain -> Northstar Gateway!
+  { id: 'northstar-gateway', x: 432, y: 138 },
+  { id: 'neon-arcade', x: 478, y: 192 },
+  { id: 'skybridge-central', x: 518, y: 126 },
+  { id: 'aurora-terminus', x: 558, y: 58 }
 ];
 
 function zToMapPoint(z) {
-  const seg = clamp(z / 360, 0, MAP_NODES.length - 1);
-  const i = Math.min(MAP_NODES.length - 2, Math.floor(seg));
-  const t = seg - i;
-  return { x: lerp(MAP_NODES[i].x, MAP_NODES[i + 1].x, t), y: lerp(MAP_NODES[i].y, MAP_NODES[i + 1].y, t) };
+  if (z <= STATION_SPECS[0].z) return { x: MAP_NODES[0].x, y: MAP_NODES[0].y };
+  for (let i = 0; i < STATION_SPECS.length - 1; i++) {
+    const zA = STATION_SPECS[i].z;
+    const zB = STATION_SPECS[i + 1].z;
+    if (z <= zB) {
+      const t = clamp((z - zA) / Math.max(1, zB - zA), 0, 1);
+      return { x: lerp(MAP_NODES[i].x, MAP_NODES[i + 1].x, t), y: lerp(MAP_NODES[i].y, MAP_NODES[i + 1].y, t) };
+    }
+  }
+  const last = MAP_NODES[MAP_NODES.length - 1];
+  return { x: last.x, y: last.y };
 }
 
 function drawSystemMapCanvas() {
@@ -1718,42 +1773,77 @@ function drawSystemMapCanvas() {
   for (let gy = 0; gy < h; gy += 32) { c.beginPath(); c.moveTo(0, gy); c.lineTo(w, gy); c.stroke(); }
 
   c.fillStyle = 'rgba(229, 131, 59, 0.12)';
-  c.beginPath(); c.ellipse(120, 345, 92, 68, -0.25, 0, Math.PI * 2); c.fill();
+  c.beginPath(); c.ellipse(84, 368, 72, 54, -0.25, 0, Math.PI * 2); c.fill();
   c.fillStyle = 'rgba(229, 131, 59, 0.52)';
-  c.font = '700 10px ui-monospace, Menlo, monospace';
-  c.fillText('AUTUMN WOODS', 34, 412);
+  c.font = '700 9px ui-monospace, Menlo, monospace';
+  c.fillText('AUTUMN WOODS', 22, 422);
 
-  c.fillStyle = 'rgba(14, 116, 178, 0.25)';
-  c.beginPath(); c.moveTo(285, 255); c.quadraticCurveTo(395, 290, 490, 380); c.lineTo(620, 380); c.lineTo(620, 440); c.lineTo(255, 440); c.closePath(); c.fill();
+  c.fillStyle = 'rgba(14, 116, 178, 0.22)';
+  c.beginPath(); c.moveTo(185, 290); c.quadraticCurveTo(280, 322, 360, 400); c.lineTo(420, 440); c.lineTo(175, 440); c.closePath(); c.fill();
   c.fillStyle = 'rgba(56, 189, 248, 0.55)';
-  c.fillText('HARBOR BAY', 392, 342);
+  c.fillText('HARBOR BAY', 240, 365);
 
   c.fillStyle = 'rgba(251, 146, 60, 0.10)';
-  c.fillRect(398, 128, 128, 108);
-  c.strokeStyle = 'rgba(255, 196, 120, 0.22)';
-  c.lineWidth = 1.2;
-  for (let cx = 414; cx <= 516; cx += 24) { c.beginPath(); c.moveTo(cx, 130); c.lineTo(cx, 234); c.stroke(); }
-  for (let cy = 144; cy <= 224; cy += 22) { c.beginPath(); c.moveTo(400, cy); c.lineTo(524, cy); c.stroke(); }
+  c.fillRect(262, 168, 92, 92);
   c.fillStyle = 'rgba(255, 210, 145, 0.72)';
-  c.fillText('NOWHERE CITY', 432, 248);
+  c.fillText('NOWHERE CITY', 268, 274);
 
-  c.fillStyle = 'rgba(148, 163, 184, 0.14)';
-  c.beginPath(); c.moveTo(465, 95); c.lineTo(545, 18); c.lineTo(615, 95); c.closePath(); c.fill();
-  c.fillStyle = 'rgba(186, 210, 238, 0.6)';
-  c.fillText('ALPINE PEAKS', 506, 26);
+  // Alpine Peaks & Mountain Tunnel Massif
+  c.fillStyle = 'rgba(148, 163, 184, 0.16)';
+  c.beginPath(); c.moveTo(318, 140); c.lineTo(392, 42); c.lineTo(454, 140); c.closePath(); c.fill();
+  c.fillStyle = 'rgba(186, 210, 238, 0.68)';
+  c.fillText('MOUNTAIN TUNNEL', 344, 52);
 
-  const lineGrad = c.createLinearGradient(85, 370, 545, 50);
+  // Whole New Second City: Northstar City & Aurora Bay!
+  c.fillStyle = 'rgba(236, 72, 153, 0.10)';
+  c.fillRect(438, 108, 118, 116);
+  c.strokeStyle = 'rgba(34, 211, 238, 0.24)';
+  c.lineWidth = 1;
+  for (let cx = 454; cx <= 546; cx += 22) { c.beginPath(); c.moveTo(cx, 110); c.lineTo(cx, 222); c.stroke(); }
+  for (let cy = 124; cy <= 212; cy += 22) { c.beginPath(); c.moveTo(440, cy); c.lineTo(554, cy); c.stroke(); }
+  c.fillStyle = 'rgba(125, 211, 252, 0.8)';
+  c.fillText('NORTHSTAR CITY', 452, 238);
+
+  c.fillStyle = 'rgba(52, 211, 153, 0.18)';
+  c.beginPath(); c.ellipse(558, 52, 54, 34, -0.2, 0, Math.PI * 2); c.fill();
+  c.fillStyle = 'rgba(110, 231, 183, 0.75)';
+  c.fillText('AURORA BAY', 518, 22);
+
+  // Southern + Mountain Corridor Track Line (Stops 0..7)
+  const lineGrad = c.createLinearGradient(50, 388, 370, 100);
   lineGrad.addColorStop(0, '#e5833b');
-  lineGrad.addColorStop(0.32, '#38bdf8');
-  lineGrad.addColorStop(0.62, '#fb923c');
-  lineGrad.addColorStop(0.8, '#a855f7');
+  lineGrad.addColorStop(0.4, '#38bdf8');
+  lineGrad.addColorStop(0.7, '#fb923c');
   lineGrad.addColorStop(1, '#7aa2d4');
   c.strokeStyle = lineGrad;
-  c.lineWidth = 6;
+  c.lineWidth = 5.5;
   c.lineCap = 'round';
   c.lineJoin = 'round';
   c.beginPath();
-  MAP_NODES.forEach((n, idx) => (idx === 0 ? c.moveTo(n.x, n.y) : c.lineTo(n.x, n.y)));
+  for (let i = 0; i <= 7; i++) (i === 0 ? c.moveTo(MAP_NODES[i].x, MAP_NODES[i].y) : c.lineTo(MAP_NODES[i].x, MAP_NODES[i].y));
+  c.stroke();
+
+  // Dashed Glowing Mountain Tunnel Segment (Stop 7 Mountain Terrain -> Stop 8 Northstar Gateway)
+  c.save();
+  c.strokeStyle = '#ffcf7a';
+  c.lineWidth = 5;
+  c.setLineDash([7, 5]);
+  c.beginPath();
+  c.moveTo(MAP_NODES[7].x, MAP_NODES[7].y);
+  c.lineTo(MAP_NODES[8].x, MAP_NODES[8].y);
+  c.stroke();
+  c.restore();
+
+  // Northstar City & Aurora Bay Neon Corridor (Stops 8..11)
+  const northGrad = c.createLinearGradient(430, 140, 560, 56);
+  northGrad.addColorStop(0, '#22d3ee');
+  northGrad.addColorStop(0.38, '#ec4899');
+  northGrad.addColorStop(0.72, '#a855f7');
+  northGrad.addColorStop(1, '#34d399');
+  c.strokeStyle = northGrad;
+  c.lineWidth = 5.5;
+  c.beginPath();
+  for (let i = 8; i < MAP_NODES.length; i++) (i === 8 ? c.moveTo(MAP_NODES[i].x, MAP_NODES[i].y) : c.lineTo(MAP_NODES[i].x, MAP_NODES[i].y));
   c.stroke();
 
   const wp = quests.getActiveWaypoint();
@@ -1761,22 +1851,22 @@ function drawSystemMapCanvas() {
     const st = STATION_SPECS[idx];
     const isSelected = st.id === state.selectedMapStationId;
     if (isSelected) {
-      c.strokeStyle = '#ffffff'; c.lineWidth = 2.5;
-      c.beginPath(); c.arc(n.x, n.y, 13, 0, Math.PI * 2); c.stroke();
+      c.strokeStyle = '#ffffff'; c.lineWidth = 2.4;
+      c.beginPath(); c.arc(n.x, n.y, 11.5, 0, Math.PI * 2); c.stroke();
     }
     c.fillStyle = '#0b1019';
-    c.beginPath(); c.arc(n.x, n.y, 8, 0, Math.PI * 2); c.fill();
-    c.strokeStyle = st.accent; c.lineWidth = 3.5; c.stroke();
+    c.beginPath(); c.arc(n.x, n.y, 6.8, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = st.accent; c.lineWidth = 3; c.stroke();
 
     if (wp && wp.stationId === st.id) {
       c.fillStyle = '#ffae34';
-      c.beginPath(); c.arc(n.x, n.y - 17, 4.5, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.arc(n.x, n.y - 14, 4, 0, Math.PI * 2); c.fill();
     }
     c.fillStyle = isSelected ? '#ffffff' : '#cbd5e1';
-    c.font = `${isSelected ? '700' : '600'} 11px -apple-system, BlinkMacSystemFont, sans-serif`;
-    const flipLabel = idx === 3 || idx === 4 || idx === 5;
+    c.font = `${isSelected ? '700' : '600'} 10px -apple-system, BlinkMacSystemFont, sans-serif`;
+    const flipLabel = idx === 3 || idx === 4 || idx === 5 || idx === 6 || idx === 7 || idx === 11;
     c.textAlign = flipLabel ? 'right' : 'left';
-    c.fillText(st.name, flipLabel ? n.x - 14 : n.x + 14, flipLabel ? n.y - 10 : n.y + 4);
+    c.fillText(st.name, flipLabel ? n.x - 11 : n.x + 11, flipLabel ? n.y - 7 : n.y + 4);
   });
   c.textAlign = 'left';
 
@@ -1789,7 +1879,7 @@ function drawSystemMapCanvas() {
   const refZ = state.activeInterior ? state.activeInterior.returnZ : state.player.pos.z;
   const refX = state.activeInterior ? state.activeInterior.returnX : state.player.pos.x;
   const pPt = zToMapPoint(refZ);
-  const cityOffset = refX > 8 ? clamp(refX * 0.75, 0, 72) : 0;
+  const cityOffset = refX > 8 ? clamp(refX * 0.45, 0, 48) : 0;
   c.fillStyle = '#32d583'; c.strokeStyle = '#080c12'; c.lineWidth = 2;
   c.beginPath(); c.arc(pPt.x + cityOffset, pPt.y, 5.5, 0, Math.PI * 2); c.fill(); c.stroke();
 }
@@ -2410,15 +2500,19 @@ function animate(now) {
       const baseSpd = PLAYER_PROFILES[state.charId].speed * (state.player.aboardTrain ? 0.65 : (state.hoops.active ? 1.18 * takeoverSpd : 1.0));
       moveSpeed = baseSpd * (sprinting ? 1.62 : 1.0);
 
-      const solved = solveHorizontalCollision(
-        state.player.pos.x,
-        state.player.pos.z,
-        state.player.pos.x + dirX * moveSpeed * dt,
-        state.player.pos.z + dirZ * moveSpeed * dt,
-        state.player.pos.y
-      );
-      state.player.pos.x = solved.x;
-      state.player.pos.z = solved.z;
+      // Sub-stepped horizontal collision so fast sprinting can NEVER tunnel through thin walls, doors, or fences!
+      const totalDx = dirX * moveSpeed * dt;
+      const totalDz = dirZ * moveSpeed * dt;
+      const subSteps = Math.max(1, Math.ceil(Math.hypot(totalDx, totalDz) / 0.24));
+      let cx = state.player.pos.x;
+      let cz = state.player.pos.z;
+      for (let s = 0; s < subSteps; s++) {
+        const solved = solveHorizontalCollision(cx, cz, cx + totalDx / subSteps, cz + totalDz / subSteps, state.player.pos.y);
+        cx = solved.x;
+        cz = solved.z;
+      }
+      state.player.pos.x = cx;
+      state.player.pos.z = cz;
 
       const targetYaw = Math.atan2(dirX, dirZ);
       let diff = targetYaw - state.player.yaw;
@@ -2488,20 +2582,20 @@ function animate(now) {
         triggerGameOver('Struck by NJ Transit 2066A on the active light-rail tracks.');
       }
 
-      // 2. Hit by moving AI city traffic on Nowhere Boulevard / East Avenue!
-      if (!state.dead && pz >= 1320 && pz <= 1890 && py < 1.45) {
+      // 2. Hit by moving AI city traffic on Nowhere Boulevard (Downtown) OR Starlight Avenue (Northstar City)!
+      const inTrafficZone = (pz >= 1320 && pz <= 1890) || (pz >= 3060 && pz <= 3960);
+      if (!state.dead && inTrafficZone && py < 1.45) {
         for (const car of world.trafficCars) {
           if (Math.abs(px - car.x) < 1.38 && Math.abs(pz - car.z) < 2.65) {
-            // Knock player sideways off the lane & apply heavy impact damage
             state.player.pos.x += (px >= car.x ? 2.4 : -2.4);
             state.player.velY = 3.2;
-            applyDamage(55, 'Hit by speeding traffic on Nowhere Boulevard.');
+            applyDamage(55, pz >= 3060 ? 'Hit by speeding neon traffic on Starlight Avenue.' : 'Hit by speeding traffic on Nowhere Boulevard.');
             break;
           }
         }
       }
 
-      // 3. Fell off Harbor Pier boardwalk (end OR either side!) into deep Harbor Bay water!
+      // 3. Fell off Harbor Pier or Aurora Overlook Pier into deep bay water!
       const inHarborWaterBand = pz >= 915 && pz <= 1245 && px > 10.2;
       const onPierDeck = px >= 6.8 && px <= 30.1 && pz >= 1065 && pz <= 1095;
       if (!state.dead && inHarborWaterBand && !onPierDeck && py <= 0.16) {
@@ -2509,6 +2603,11 @@ function animate(now) {
       }
       if (!state.dead && pz >= 1060 && pz <= 1100 && px > 30.25) {
         triggerGameOver('Stepped off the end of Harbor Pier into Harbor Bay.');
+      }
+      const inAuroraWater = pz >= 4040 && pz <= 4360 && px > 10.2;
+      const onAuroraPier = px >= 6.8 && px <= 34.4 && pz >= 4184 && pz <= 4216;
+      if (!state.dead && inAuroraWater && !onAuroraPier && py <= 0.16) {
+        triggerGameOver('Plunged into the freezing midnight waters of Aurora Bay.');
       }
     }
   }
@@ -2980,16 +3079,25 @@ function animate(now) {
       z: train.z + 11.45 + Math.cos(state.cam.yaw) * 18
     };
   } else if (train.manualDrive && state.cameraMode === 'third') {
-    // 3rd-Person Chase Camera orbiting NJ Transit 2066A while driving!
-    const dist = Math.max(14, state.cam.dist * 2.4);
+    // 3rd-Person Chase Camera orbiting NJ Transit 2066A (auto-tucks cleanly inside the Mountain Tunnel bore!)
+    const inTunnelChase = train.z >= TUNNEL_Z_START - 18 && train.z <= TUNNEL_Z_END + 18;
+    const dist = inTunnelChase ? 13.5 : Math.max(14, state.cam.dist * 2.4);
     camTarget = { x: 0, y: PLATFORM_Y + 1.7, z: train.z + 2 };
-    const tx = -Math.sin(state.cam.yaw) * Math.cos(state.cam.pitch) * dist;
-    const ty = Math.max(2.2, PLATFORM_Y + 2.4 + Math.sin(state.cam.pitch) * dist);
+    let tx = -Math.sin(state.cam.yaw) * Math.cos(state.cam.pitch) * dist;
+    let ty = Math.max(2.2, PLATFORM_Y + 2.4 + Math.sin(state.cam.pitch) * dist);
     const tz = train.z - Math.cos(state.cam.yaw) * Math.cos(state.cam.pitch) * dist;
+    if (tz >= TUNNEL_Z_START - 6 && tz <= TUNNEL_Z_END + 6) {
+      tx = clamp(tx, -3.4, 3.4);
+      ty = clamp(ty, 2.2, 5.25);
+    }
     const k = Math.min(1, dt * 8);
     state.cam.eye.x = lerp(state.cam.eye.x, tx, k);
     state.cam.eye.y = lerp(state.cam.eye.y, ty, k);
     state.cam.eye.z = lerp(state.cam.eye.z, tz, k);
+    if (state.cam.eye.z >= TUNNEL_Z_START - 4 && state.cam.eye.z <= TUNNEL_Z_END + 4) {
+      state.cam.eye.x = clamp(state.cam.eye.x, -3.4, 3.4);
+      state.cam.eye.y = clamp(state.cam.eye.y, 2.2, 5.25);
+    }
   } else if (state.cameraMode === 'third') {
     const dist = state.activeInterior ? Math.min(state.cam.dist, 3.3) : (state.player.aboardTrain ? Math.min(state.cam.dist, 2.3) : state.cam.dist);
     const desiredEye = {
@@ -3024,16 +3132,18 @@ function animate(now) {
   // Dynamic Biome Accent + Contextual Button Colors!
   document.documentElement.style.setProperty('--zone-accent', nearestSt.accent);
 
-  // Update Top-Left Plaque & Speedometer
+  // Update Top-Left Plaque & Speedometer (includes Alpine Mountain Tunnel & Northstar City!)
+  const inMountainTunnel = !state.activeInterior && focusZ >= TUNNEL_Z_START && focusZ <= TUNNEL_Z_END;
   const inDowntownCity = !state.activeInterior && state.player.pos.x > 11 && state.player.pos.z >= 1320 && state.player.pos.z <= 1890;
+  const inNorthstarCity = !state.activeInterior && state.player.pos.x > 11 && state.player.pos.z >= 3060 && state.player.pos.z <= 3960;
   document.getElementById('stationName').textContent = state.activeInterior
     ? state.activeInterior.name
-    : (inDowntownCity ? 'Nowhere City' : nearestSt.name);
+    : (inMountainTunnel ? 'Northstar Tunnel' : (inNorthstarCity ? 'Northstar City' : (inDowntownCity ? 'Nowhere City' : nearestSt.name)));
   document.getElementById('lineTag').textContent = state.activeInterior
     ? 'INDOOR BUILDING INTERIOR'
-    : (inDowntownCity ? 'NOWHERE BLVD · DOWNTOWN' : nearestSt.subtitle.toUpperCase());
-  document.getElementById('weatherTag').textContent = state.activeInterior ? 'INDOORS' : nearestSt.weatherLabel;
-  document.getElementById('plaqueStripe').style.backgroundColor = nearestSt.accent;
+    : (inMountainTunnel ? '360M ALPINE BORE · LIT TUNNEL' : (inNorthstarCity ? 'STARLIGHT AVE · NORTHSTAR CITY' : (inDowntownCity ? 'NOWHERE BLVD · DOWNTOWN' : nearestSt.subtitle.toUpperCase())));
+  document.getElementById('weatherTag').textContent = state.activeInterior ? 'INDOORS' : (inMountainTunnel ? 'TUNNEL' : nearestSt.weatherLabel);
+  document.getElementById('plaqueStripe').style.backgroundColor = inMountainTunnel ? '#ffcf7a' : nearestSt.accent;
 
   // Hide bottom-right Train Telemetry & Controls completely while inside Nowhere County Jail!
   const telemetryEl = document.getElementById('trainTelemetry');

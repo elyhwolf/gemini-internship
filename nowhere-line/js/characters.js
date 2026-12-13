@@ -544,13 +544,75 @@ export const NAMED_NPCS = [
     profile: { coat: '#166534', shirt: '#f8fafc', pants: '#111827', scarf: '#166534', skin: '#8d5b3e', hair: '#121215', hairStyle: 'fade', shoes: '#f8fafc', bag: 'none', height: 1.86, isQuestNpc: true },
     questId: 'king-of-court',
     topicLabel: 'Ask about pickup rules',
-    topicText: 'Simple streetball rules: First to 7 wins. 2 points inside the arc, 3 from downtown. Hold Space or Click to time the green release meter on your jumper, use Shift to blow past defenders, and tap E on defense to poke the ball loose!',
+    topicText: 'Simple 2K streetball rules: First to 7 wins. 2 points inside the arc, 3 from downtown. Hold Space to shoot and release in the Green Window, press C for a Crossover ankle-breaker, Shift for Turbo, Space on defense to Block, and E to Steal!',
     lines: {
       offer: 'Welcome to Nowhere Park Court! We run full-speed pickup right here under the Downtown lights. Think you can take me and Tasha to 7?',
-      active: 'Step onto the hardwood and beat us to 7 points! Hold Space or Left-Click to shoot in the green zone.',
+      active: 'Step onto the hardwood and beat us to 7 points! Hold Space to shoot in the green zone and press C for a crossover.',
       ready: 'Buckets from everywhere! You officially run Nowhere Park Court—take 450 Credits.',
       done: 'Anytime you want a rematch, step onto the court and call next.',
       hint: 'Start a Pickup Basketball game on Nowhere Park Court and be first to 7 points!'
+    }
+  },
+  {
+    id: 'rina',
+    name: 'Chef Rina Sato',
+    initials: 'RS',
+    accent: '#ec4899',
+    role: 'Head Chef · Starlight Ramen Bar',
+    stationId: 'neon-arcade',
+    interiorId: 'ramen',
+    x: 500, y: 0.08, z: 277.6, yaw: 0,
+    profile: { coat: '#1e1b2e', shirt: '#f472b6', pants: '#111827', scarf: '#ec4899', skin: '#e6c5a8', hair: '#151520', hairStyle: 'long', shoes: '#18181b', bag: 'none', height: 1.66, isQuestNpc: false },
+    questId: null,
+    topicLabel: 'Ask about Northstar City',
+    topicText: 'Ever since they bored the 360-meter tunnel straight through the Alpine massif, trains from Hit Avenue roll right into Starlight Avenue! Grab a bowl and check out the Tech Arcade next door.',
+    lines: {
+      offer: 'Welcome to Starlight Ramen Bar! Fresh midnight tonkotsu right off Neon Arcade Station.',
+      active: 'Nothing warms you up after the Alpine Mountain Tunnel like hot ramen.',
+      ready: 'Enjoy the neon skyline out on Starlight Avenue!',
+      done: 'Stop back anytime you take 2066A north through the mountain!',
+      hint: ''
+    }
+  },
+  {
+    id: 'zoe',
+    name: 'Zoe Vega',
+    initials: 'ZV',
+    accent: '#22d3ee',
+    role: 'Arcade Champion · Northstar Tech Arcade',
+    stationId: 'neon-arcade',
+    interiorId: 'arcade',
+    x: 502.4, y: 0.08, z: 329.5, yaw: -Math.PI * 0.65,
+    profile: { coat: '#0f2942', shirt: '#22d3ee', pants: '#111827', scarf: '#38bdf8', skin: '#d8ad8c', hair: '#2a1c36', hairStyle: 'short', shoes: '#e2e8f0', bag: 'none', height: 1.71, isQuestNpc: false },
+    questId: null,
+    topicLabel: 'Ask about Aurora Terminus',
+    topicText: 'Keep driving 2066A two stops past Neon Arcade, under the glowing Skybridges, and you hit Aurora Terminus. Walk out on the glass pier and look up—the northern lights ripple right over the bay.',
+    lines: {
+      offer: 'You rode 2066A all the way through the Mountain Tunnel? Welcome to Northstar Tech Arcade!',
+      active: 'Try riding north to Skybridge Central and Aurora Terminus—best views on the entire line.',
+      ready: 'Northstar City never sleeps!',
+      done: 'See you on the high-score board!',
+      hint: ''
+    }
+  },
+  {
+    id: 'astrid',
+    name: 'Captain Astrid Lind',
+    initials: 'AL',
+    accent: '#34d399',
+    role: 'Northern Beacon Keeper · Aurora Terminus',
+    stationId: 'aurora-terminus',
+    x: 26.5, y: 0.42, z: 4200, yaw: -Math.PI * 0.5,
+    profile: { coat: '#0d3b3e', shirt: '#e2e8f0', pants: '#111827', scarf: '#34d399', skin: '#ebd0b8', hair: '#c9a66b', hairStyle: 'bob', shoes: '#1e293b', bag: 'none', height: 1.74, isQuestNpc: false },
+    questId: null,
+    topicLabel: 'Ask about the Aurora Bay',
+    topicText: 'You made it to kilometer 4.2—the absolute northern edge of the Nowhere Line. On clear nights the emerald and violet auroras dance straight across Aurora Bay.',
+    lines: {
+      offer: 'Welcome to Aurora Terminus! Few operators push Car 2066A all the way past the Mountain Tunnel to the northern lights.',
+      active: 'Walk out toward the emerald beacon at the end of the pier—the aurora reflection on the bay is unforgettable.',
+      ready: 'Safe travels back southbound through Northstar City and the Alpine Tunnel!',
+      done: 'The beacon stays lit for every train on the Nowhere Line.',
+      hint: ''
     }
   }
 ];
@@ -593,8 +655,28 @@ const AMBIENT_POOLS = {
   ],
   'mountain-terrain': [
     'Watch your footing on the rain-slicked stone—the lamp reflections look like glass.',
-    'Dr. Chen has been tracking this storm all evening from the west platform.',
+    'Keep driving 2066A straight north past this platform and you will enter the lit 360m Mountain Tunnel to Northstar City!',
     'Hard to believe we left sunny Harbor Pier less than five minutes ago.'
+  ],
+  'northstar-gateway': [
+    'Coming out of that lit alpine tunnel into the neon skyline of Northstar City never gets old.',
+    'Walk straight off the east platform onto Starlight Avenue—the whole new city is open!',
+    'Next stop north is Neon Arcade, right beside Starlight Ramen Bar and the Tech Arcade.'
+  ],
+  'neon-arcade': [
+    'Starlight Ramen Bar and Northstar Tech Arcade are both open right across Starlight Avenue!',
+    'Look at that holographic spire glowing down the plaza—Northstar City really comes alive at midnight.',
+    'Watch for neon cabs speeding down Starlight Avenue when crossing the street.'
+  ],
+  'skybridge-central': [
+    'Those glowing glass skybridges span straight across the light-rail corridor and Starlight Avenue.',
+    'Northstar Sky-Gallery is open right across the plaza if you want to explore inside.',
+    'One more stop north and you reach the northern lights at Aurora Terminus!'
+  ],
+  'aurora-terminus': [
+    'Look up—emerald and violet Aurora Borealis ribbons are shimmering right over Aurora Bay!',
+    'Step out onto the illuminated Aurora Overlook Pier and talk to Captain Astrid by the beacon.',
+    'Four kilometers north of Hit Avenue—from autumn maples through a mountain tunnel to the northern lights!'
   ],
   cabin: [
     'Watching autumn maples turn into city skyscrapers through these windows never gets old.',
