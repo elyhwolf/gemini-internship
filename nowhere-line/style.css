@@ -2952,6 +2952,253 @@ button {
   text-align: center;
 }
 
+/* ==========================================================================
+   Tactile Luxury Brass & Cyber-Glass Elevator Control Panel
+   ========================================================================== */
+.elevator-modal {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(410px, calc(100vw - 28px));
+  z-index: 42;
+  pointer-events: auto;
+}
+
+.elevator-modal[hidden] {
+  display: none;
+}
+
+.elev-bezel {
+  border-radius: 4px;
+  border: 1px solid rgba(212, 166, 74, 0.55);
+  border-top: 3px solid #f59e0b;
+  border-bottom: 3px solid #040508;
+  background: linear-gradient(180deg, rgba(22, 24, 30, 0.97) 0%, rgba(10, 12, 16, 0.99) 100%);
+  backdrop-filter: blur(18px);
+  box-shadow:
+    0 32px 84px rgba(0, 0, 0, 0.88),
+    inset 0 1px 0 rgba(255, 224, 150, 0.22);
+  padding: 16px 18px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.elevator-modal.is-cyber .elev-bezel {
+  border-color: rgba(34, 211, 238, 0.58);
+  border-top-color: #22d3ee;
+  box-shadow:
+    0 32px 84px rgba(0, 0, 0, 0.9),
+    0 0 28px rgba(34, 211, 238, 0.18),
+    inset 0 1px 0 rgba(186, 230, 253, 0.22);
+}
+
+.elev-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.elev-led-display {
+  width: 56px;
+  height: 44px;
+  border-radius: 3px;
+  border: 1px solid rgba(255, 174, 52, 0.45);
+  background: #05070b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  box-shadow: inset 0 0 14px rgba(255, 174, 52, 0.18);
+  flex-shrink: 0;
+}
+
+.elevator-modal.is-cyber .elev-led-display {
+  border-color: rgba(34, 211, 238, 0.55);
+  box-shadow: inset 0 0 14px rgba(34, 211, 238, 0.22);
+}
+
+.elev-led-arrow {
+  font-size: 0.62rem;
+  color: #f59e0b;
+}
+
+.elevator-modal.is-cyber .elev-led-arrow {
+  color: #22d3ee;
+}
+
+.elev-led-floor {
+  font-family: var(--font-mono);
+  font-size: 1.2rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #ffcf70;
+  text-shadow: 0 0 10px rgba(255, 174, 52, 0.65);
+}
+
+.elevator-modal.is-cyber .elev-led-floor {
+  color: #7dd3fc;
+  text-shadow: 0 0 10px rgba(34, 211, 238, 0.72);
+}
+
+.elev-title-wrap {
+  flex: 1;
+  min-width: 0;
+}
+
+.elev-kicker {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.54rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #fbbf24;
+  margin-bottom: 2px;
+}
+
+.elevator-modal.is-cyber .elev-kicker {
+  color: #22d3ee;
+}
+
+.elev-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.38rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #f8fafc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.elev-floors-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.elev-floor-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 3px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: linear-gradient(180deg, rgba(30, 35, 44, 0.92) 0%, rgba(16, 19, 26, 0.96) 100%);
+  color: #e2e8f0;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.08s ease;
+}
+
+.elev-floor-btn:hover:not(:disabled) {
+  border-color: rgba(255, 174, 52, 0.72);
+  background: linear-gradient(180deg, rgba(52, 42, 24, 0.94) 0%, rgba(28, 22, 12, 0.98) 100%);
+  transform: translateY(-1px);
+}
+
+.elevator-modal.is-cyber .elev-floor-btn:hover:not(:disabled) {
+  border-color: rgba(34, 211, 238, 0.78);
+  background: linear-gradient(180deg, rgba(16, 48, 66, 0.94) 0%, rgba(9, 26, 38, 0.98) 100%);
+}
+
+.elev-floor-btn.is-current {
+  border-color: rgba(50, 213, 131, 0.65);
+  background: linear-gradient(180deg, rgba(16, 48, 36, 0.85) 0%, rgba(10, 28, 22, 0.94) 100%);
+  cursor: default;
+}
+
+.elev-num-badge {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid rgba(212, 166, 74, 0.65);
+  background: radial-gradient(circle at 35% 30%, #2a2f3a 0%, #0d1016 100%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: #fde68a;
+  flex-shrink: 0;
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.18);
+}
+
+.elevator-modal.is-cyber .elev-num-badge {
+  border-color: rgba(34, 211, 238, 0.72);
+  color: #a5f3fc;
+}
+
+.elev-floor-btn.is-current .elev-num-badge {
+  border-color: #32d583;
+  color: #a7f3d0;
+  box-shadow: 0 0 12px rgba(50, 213, 131, 0.45);
+}
+
+.elev-floor-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.elev-floor-name {
+  font-family: var(--font-display);
+  font-size: 1.04rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: #f8fafc;
+}
+
+.elev-floor-sub {
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  letter-spacing: 0.06em;
+  color: #94a3b8;
+}
+
+.elev-status-pill {
+  font-family: var(--font-mono);
+  font-size: 0.52rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  padding: 3px 6px;
+  border-radius: 2px;
+  background: rgba(50, 213, 131, 0.18);
+  border: 1px solid rgba(50, 213, 131, 0.5);
+  color: #6ee7b7;
+}
+
+.elev-foot {
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  font-family: var(--font-mono);
+  font-size: 0.52rem;
+  letter-spacing: 0.11em;
+  color: #64748b;
+  text-align: center;
+}
+
+/* Elevator Metallic Sliding Door Mode */
+.door-transition.is-elevator .door-leaf {
+  background: linear-gradient(90deg, #1b222d 0%, #2d3748 48%, #1a202c 100%);
+  border-color: rgba(212, 166, 74, 0.42);
+}
+
+.door-transition.is-elevator.is-cyber .door-leaf {
+  background: linear-gradient(90deg, #0b1628 0%, #142842 48%, #0a1424 100%);
+  border-color: rgba(34, 211, 238, 0.55);
+}
+
 @media (max-width: 860px) {
 
   .map-layout,

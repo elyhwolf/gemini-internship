@@ -1,8 +1,8 @@
-import { TransitAudio } from './audio.js?v=bgm10';
-import { OUTFIT_PRESETS, PLAYER_PROFILES, createCommuterCrowd, createHumanRig } from './characters.js?v=24';
-import { Node3D, Renderer3D, clamp, lerp } from './gl.js?v=24';
-import { QUEST_DEFS, QuestManager } from './quests.js?v=24';
-import { LightRail2066A } from './train.js?v=24';
+import { TransitAudio } from './audio.js?v=25';
+import { OUTFIT_PRESETS, PLAYER_PROFILES, createCommuterCrowd, createHumanRig } from './characters.js?v=25';
+import { Node3D, Renderer3D, clamp, lerp } from './gl.js?v=25';
+import { QUEST_DEFS, QuestManager } from './quests.js?v=25';
+import { LightRail2066A } from './train.js?v=25';
 import {
   LOOP_SHIFT_Z,
   LOOP_WRAP_NORTH_Z,
@@ -21,7 +21,7 @@ import {
   getNearestStation,
   getStationById,
   isInAnyTunnel
-} from './world.js?v=24';
+} from './world.js?v=25';
 
 const CAM_MODES = ['third', 'first'];
 
@@ -67,8 +67,9 @@ const state = {
   dialogueTopicAction: null,
   dialogueFullText: '',
   dialogueTypingTimer: null,
-  activeInterior: null, // { id, name, returnX, returnZ } when inside a building!
+  activeInterior: null, // { interiorId, name, buildingName, returnX, returnZ, returnYaw } when inside a building!
   doorTransition: false,
+  elevatorOpen: false,
   jail: {
     imprisoned: false,
     hasShiv: false,
@@ -288,6 +289,7 @@ function applySavedGame(data) {
   state.activeInterior = data.activeInterior && world.interiors[data.activeInterior.interiorId]
     ? { ...data.activeInterior }
     : null;
+  world.setActiveInteriorRoom(state.activeInterior ? state.activeInterior.interiorId : null);
 
   if (data.jail) {
     state.jail = {
@@ -472,9 +474,12 @@ function sendToCountyJail(inspector = null) {
   state.activeInterior = {
     interiorId: 'jail',
     name: 'Nowhere County Jail',
+    buildingName: 'Nowhere County Jail',
     returnX: jail.returnX,
-    returnZ: jail.returnZ
+    returnZ: jail.returnZ,
+    returnYaw: -Math.PI * 0.5
   };
+  world.setActiveInteriorRoom('jail');
   state.player.pos.x = jail.spawn.x;
   state.player.pos.y = jail.spawn.y;
   state.player.pos.z = jail.spawn.z;
@@ -1053,17 +1058,33 @@ function getSurfaceHeight(x, z, curY, currentlyAboard) {
     h = Math.max(h, offH);
   }
 
-  // Harbor Pier wooden boardwalk
-  if (x >= 6.8 && x <= 30.2 && z >= 1065 && z <= 1095) {
-    const pierH = x <= 10.8 ? lerp(PLATFORM_Y, 0.42, clamp((x - 6.8) / 4.0, 0, 1)) : 0.42;
+  // Harbor Pier wooden boardwalk + Timber Lighthouse Footbridge + Lighthouse Breakwater Deck!
+  const onHarborMainPier = x >= 6.8 && x <= 30.2 && z >= 1065 && z <= 1095;
+  const onLighthouseBridgeS = x >= 22.6 && x <= 27.8 && z >= 1052.4 && z <= 1066.5;
+  const onLighthouseBridgeE = x >= 24.5 && x <= 45.4 && z >= 1052.2 && z <= 1057.8;
+  const onLighthouseRock = Math.hypot(x - 48, z - 1055) <= 7.0;
+  if (onHarborMainPier || onLighthouseBridgeS || onLighthouseBridgeE || onLighthouseRock) {
+    const pierH = (onHarborMainPier && x <= 10.8) ? lerp(PLATFORM_Y, 0.42, clamp((x - 6.8) / 4.0, 0, 1)) : 0.42;
     h = Math.max(h, pierH);
   }
 
-  // Open Downtown & Midtown City sidewalks & grand plaza ramps
-  if (x >= 6.8 && x <= 134 && z >= 1320 && z <= 1890) {
+  // Amber Crossing West Clocktower Plaza Ramp (x ∈ [-24, -6.8], z ∈ [338, 386])
+  if (x <= -6.8 && x >= -24 && z >= 338 && z <= 386) {
+    const atClockRamp = Math.abs(z - 360) < 13.5;
+    const westClockH = (x >= -10.8 && atClockRamp) ? lerp(PLATFORM_Y, 0.16, clamp((-6.8 - x) / 4.0, 0, 1)) : 0.16;
+    h = Math.max(h, westClockH);
+  }
+
+  // Open Downtown & Midtown City sidewalks & grand plaza ramps (BOTH East & Westside Avenues!)
+  if (z >= 1320 && z <= 1890) {
     const atCityRamp = Math.abs(z - 1440) < 13.5 || Math.abs(z - 1800) < 13.5;
-    const cityH = (x <= 10.8 && atCityRamp) ? lerp(PLATFORM_Y, 0.16, clamp((x - 6.8) / 4.0, 0, 1)) : 0.16;
-    h = Math.max(h, cityH);
+    if (x >= 6.8 && x <= 134) {
+      const cityH = (x <= 10.8 && atCityRamp) ? lerp(PLATFORM_Y, 0.16, clamp((x - 6.8) / 4.0, 0, 1)) : 0.16;
+      h = Math.max(h, cityH);
+    } else if (x <= -6.8 && x >= -86) {
+      const cityWH = (x >= -10.8 && atCityRamp) ? lerp(PLATFORM_Y, 0.16, clamp((-6.8 - x) / 4.0, 0, 1)) : 0.16;
+      h = Math.max(h, cityWH);
+    }
   }
 
   // Alpine & Loop Mountain Tunnel raised emergency side catwalks
@@ -1071,11 +1092,16 @@ function getSurfaceHeight(x, z, curY, currentlyAboard) {
     h = Math.max(h, 0.72);
   }
 
-  // WHOLE NEW SECOND CITY: Northstar City (Starlight Ave & Aurora Blvd, z ∈ [3060, 3960])
-  if (x >= 6.8 && x <= 134 && z >= 3060 && z <= 3960) {
+  // WHOLE NEW SECOND CITY: Northstar City (East Starlight/Aurora AND Westside Promenade, z ∈ [3060, 3960])
+  if (z >= 3060 && z <= 3960) {
     const atNorthRamp = Math.abs(z - 3120) < 13.5 || Math.abs(z - 3480) < 13.5 || Math.abs(z - 3840) < 13.5;
-    const northH = (x <= 10.8 && atNorthRamp) ? lerp(PLATFORM_Y, 0.16, clamp((x - 6.8) / 4.0, 0, 1)) : 0.16;
-    h = Math.max(h, northH);
+    if (x >= 6.8 && x <= 134) {
+      const northH = (x <= 10.8 && atNorthRamp) ? lerp(PLATFORM_Y, 0.16, clamp((x - 6.8) / 4.0, 0, 1)) : 0.16;
+      h = Math.max(h, northH);
+    } else if (x <= -6.8 && x >= -46) {
+      const northWH = (x >= -10.8 && atNorthRamp) ? lerp(PLATFORM_Y, 0.16, clamp((-6.8 - x) / 4.0, 0, 1)) : 0.16;
+      h = Math.max(h, northWH);
+    }
   }
 
   // Aurora Terminus Overlook Pier (z ∈ [4184, 4216])
@@ -1164,8 +1190,8 @@ function solveHorizontalCollision(prevX, prevZ, nextX, nextZ, curY) {
     (nextZ >= 2136 && nextZ <= 2188);
   const inTunnelZ = isInAnyTunnel(nextZ, 2);
 
-  const minXBound = inTunnelZ ? -3.75 : -22;
-  const maxXBound = inTunnelZ ? 3.75 : (inCityZ ? 128 : (inOffStationEastZ ? 44 : ((inHarborZ || inAuroraPierZ) ? 34 : 22)));
+  const minXBound = inTunnelZ ? -3.75 : (inDowntownZ ? -84 : (inNorthCityZ ? -44 : -22));
+  const maxXBound = inTunnelZ ? 3.75 : (inCityZ ? 128 : (inHarborZ ? 55 : (inOffStationEastZ ? 44 : (inAuroraPierZ ? 34 : 22))));
   let x = clamp(nextX, minXBound, maxXBound);
   let z = clamp(nextZ, WORLD_Z_MIN + 4, WORLD_Z_MAX - 10);
 
@@ -1206,9 +1232,12 @@ function solveHorizontalCollision(prevX, prevZ, nextX, nextZ, curY) {
     if (curY < PLATFORM_Y - 0.36) {
       for (const st of STATION_SPECS) {
         if (z < st.zMin - 0.5 || z > st.zMax + 0.5) continue;
-        // West platform slab is always solid from ground level
-        const rW = pushOutOfBox(x, z, { minX: -6.85, maxX: -1.68, minZ: st.zMin, maxZ: st.zMax }, 0.24);
-        x = rW.x; z = rW.z;
+        // West platform slab: leave smooth open ramp slot where st.openWest is true (|z - st.z| < 13)
+        const onOpenWestRamp = st.openWest && Math.abs(z - st.z) < 13.0 && x < -5.8;
+        if (!onOpenWestRamp) {
+          const rW = pushOutOfBox(x, z, { minX: -6.85, maxX: -1.68, minZ: st.zMin, maxZ: st.zMax }, 0.24);
+          x = rW.x; z = rW.z;
+        }
         // East platform slab: leave smooth open ramp slot where st.openEast is true (|z - st.z| < 13)
         const onOpenEastRamp = st.openEast && Math.abs(z - st.z) < 13.0 && x > 5.8;
         if (!onOpenEastRamp) {
@@ -1491,7 +1520,7 @@ function snapCameraNow() {
 /* ============================================================================
    ENTER & EXIT ALL CITY BUILDINGS — CLEAN 3D DOUBLE-DOOR ANIMATION
    ============================================================================ */
-function runDoorTransition(kicker, title, isEntering, onSwap) {
+function runDoorTransition(kicker, title, isEntering, onSwap, opts = {}) {
   if (state.doorTransition) return;
   state.doorTransition = true;
   clearHeldKeys();
@@ -1503,12 +1532,16 @@ function runDoorTransition(kicker, title, isEntering, onSwap) {
   document.getElementById('doorPlaqueTitle').textContent = title;
 
   // Reset state cleanly before starting transition
-  overlay.classList.remove('is-closing', 'is-opening');
+  overlay.classList.remove('is-closing', 'is-opening', 'is-elevator', 'is-cyber');
+  if (opts.elevator) overlay.classList.add('is-elevator');
+  if (opts.cyber) overlay.classList.add('is-cyber');
   overlay.hidden = false;
   void overlay.offsetWidth; // Force reflow for smooth CSS 3D door animation
   overlay.classList.add('is-closing');
-  audio.playDoorSwing(isEntering);
+  if (opts.elevator) audio.playElevatorRide();
+  else audio.playDoorSwing(isEntering);
 
+  const holdMs = opts.elevator ? 520 : 220;
   // Swap interior/exterior & snap camera instantaneously while doors are fully shut!
   setTimeout(() => {
     onSwap();
@@ -1520,22 +1553,26 @@ function runDoorTransition(kicker, title, isEntering, onSwap) {
     // Release control cleanly once double doors finish swinging open
     setTimeout(() => {
       overlay.hidden = true;
-      overlay.classList.remove('is-opening');
+      overlay.classList.remove('is-opening', 'is-elevator', 'is-cyber');
       state.doorTransition = false;
     }, 540);
-  }, 220);
+  }, holdMs);
 }
 
 function enterBuilding(door) {
   const room = world.interiors[door.interiorId];
   if (!room || state.doorTransition) return;
+  closeElevatorPanel();
   runDoorTransition('ENTERING INTERIOR', door.name, true, () => {
     state.activeInterior = {
       interiorId: door.interiorId,
       name: door.name,
+      buildingName: door.name,
       returnX: door.returnX,
-      returnZ: door.returnZ
+      returnZ: door.returnZ,
+      returnYaw: door.returnYaw !== undefined ? door.returnYaw : -Math.PI * 0.5
     };
+    world.setActiveInteriorRoom(door.interiorId);
     const sp = (door.interiorId === 'jail' && !state.jail.imprisoned && room.visitorSpawn) ? room.visitorSpawn : room.spawn;
     state.player.aboardTrain = false;
     state.player.seated = false;
@@ -1549,25 +1586,155 @@ function enterBuilding(door) {
     state.cam.pitch = 0.08;
     quests.onEnterInterior(door.interiorId);
     updateQuestTrackerUI();
-    announcePA(`Entered ${door.name}. Walk back to the green door to exit.`);
+    const elevHint = room.elevator ? ' Use the West-wall Elevator (E) to visit upper floors!' : '';
+    announcePA(`Entered ${door.name}.${elevHint}`);
   });
 }
 
 function exitBuilding() {
   if (!state.activeInterior || state.doorTransition) return;
+  closeElevatorPanel();
   const info = state.activeInterior;
-  runDoorTransition('EXITING TO STREET', 'Nowhere Boulevard', false, () => {
+  const exitYaw = info.returnYaw !== undefined ? info.returnYaw : -Math.PI * 0.5;
+  const nearSt = getNearestStation(info.returnZ);
+  runDoorTransition('EXITING TO EXTERIOR', nearSt.name, false, () => {
     state.activeInterior = null;
+    world.setActiveInteriorRoom(null);
     state.player.pos.x = info.returnX;
-    state.player.pos.y = 0.16;
+    state.player.pos.y = Math.max(0.16, getSurfaceHeight(info.returnX, info.returnZ, 0.5, false));
     state.player.pos.z = info.returnZ;
     state.player.velY = 0;
     state.player.onGround = true;
-    state.player.yaw = -Math.PI * 0.5;
-    state.cam.yaw = -Math.PI * 0.5; // Facing out onto Nowhere Blvd
+    state.player.yaw = exitYaw;
+    state.cam.yaw = exitYaw;
     state.cam.pitch = 0.14;
-    announcePA(`Exited ${info.name} onto Nowhere Boulevard.`);
+    announcePA(`Exited ${info.buildingName || info.name}.`);
   });
+}
+
+/* ============================================================================
+   WORKING MULTI-FLOOR ELEVATOR SYSTEM (HOTELS, TOWERS, CLOCKTOWER, LIGHTHOUSE)
+   ============================================================================ */
+function closeElevatorPanel() {
+  state.elevatorOpen = false;
+  const modal = document.getElementById('elevatorModal');
+  if (modal) modal.hidden = true;
+}
+
+function rideElevatorToFloor(floor) {
+  if (!state.activeInterior || state.doorTransition) return;
+  const targetRoom = world.interiors[floor.interiorId];
+  if (!targetRoom) return;
+  closeElevatorPanel();
+  const curInfo = state.activeInterior;
+  const isCyber = targetRoom.elevator && targetRoom.elevator.style === 'cyber';
+  const bldgName = curInfo.buildingName || curInfo.name;
+  runDoorTransition(
+    `ELEVATOR CAB · FLOOR ${floor.floorNum}`,
+    `${bldgName} — ${floor.label}`,
+    true,
+    () => {
+      state.activeInterior = {
+        ...curInfo,
+        interiorId: floor.interiorId,
+        name: `${bldgName} · ${floor.floorNum}F`
+      };
+      world.setActiveInteriorRoom(floor.interiorId);
+      const spX = targetRoom.elevator ? targetRoom.elevator.spawnX : targetRoom.spawn.x;
+      const spZ = targetRoom.elevator ? targetRoom.elevator.spawnZ : targetRoom.spawn.z;
+      const spYaw = targetRoom.elevator ? targetRoom.elevator.spawnYaw : Math.PI;
+      state.player.pos.x = spX;
+      state.player.pos.y = 0.08;
+      state.player.pos.z = spZ;
+      state.player.velY = 0;
+      state.player.onGround = true;
+      state.player.yaw = spYaw;
+      state.cam.yaw = spYaw;
+      state.cam.pitch = 0.08;
+      quests.onEnterInterior(floor.interiorId);
+      updateQuestTrackerUI();
+      announcePA(`DING! Arrived at Floor ${floor.floorNum}: ${floor.label} (${bldgName}).`);
+    },
+    { elevator: true, cyber: isCyber }
+  );
+}
+
+function openElevatorPanel(room) {
+  if (!room || !room.elevator || state.doorTransition) return;
+  clearHeldKeys();
+  state.elevatorOpen = true;
+  document.getElementById('interactPrompt').hidden = true;
+  const modal = document.getElementById('elevatorModal');
+  modal.classList.toggle('is-cyber', room.elevator.style === 'cyber');
+
+  const curInfo = state.activeInterior;
+  const curFloorObj = room.elevator.floors.find((f) => f.interiorId === room.id) || room.elevator.floors[0];
+  document.getElementById('elevLedFloor').textContent = curFloorObj ? curFloorObj.floorNum : '01';
+  document.getElementById('elevLedArrow').textContent = curFloorObj && curFloorObj.floorNum === '01' ? '▲' : '▼';
+  document.getElementById('elevKicker').textContent = room.elevator.style === 'cyber'
+    ? 'NORTHSTAR CYBER-GLASS LIFT'
+    : 'EXPRESS ARCHITECTURAL ELEVATOR';
+  document.getElementById('elevBuildingTitle').textContent = (curInfo && (curInfo.buildingName || curInfo.name)) || room.title;
+
+  const list = document.getElementById('elevFloorsList');
+  list.innerHTML = '';
+  // Display highest floor at top, ground/basement at bottom like a real elevator panel!
+  [...room.elevator.floors].reverse().forEach((fl) => {
+    const isCur = fl.interiorId === room.id;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `elev-floor-btn${isCur ? ' is-current' : ''}`;
+    btn.disabled = isCur;
+    btn.innerHTML = `
+      <span class="elev-num-badge">${fl.floorNum}</span>
+      <span class="elev-floor-meta">
+        <span class="elev-floor-name">${fl.label}</span>
+        <span class="elev-floor-sub">${fl.sub}</span>
+      </span>
+      ${isCur ? '<span class="elev-status-pill">CURRENT</span>' : ''}
+    `;
+    if (!isCur) {
+      btn.addEventListener('click', () => rideElevatorToFloor(fl));
+    }
+    list.appendChild(btn);
+  });
+  modal.hidden = false;
+  audio.playValidatorBeep();
+}
+
+function triggerInteriorProp(prop) {
+  if (!prop) return;
+  if (prop.actionType === 'boost') {
+    state.hp = 100;
+    state.energy = 100;
+    state.exhausted = false;
+    updateHealthUI();
+    updateEnergyUI();
+  } else if (prop.actionType === 'arcade') {
+    quests.credits += 15;
+    updateQuestTrackerUI();
+  } else if (prop.actionType === 'bowling') {
+    world.triggerBowlingStrike();
+  } else if (prop.actionType === 'cinema') {
+    world.cycleCinemaReel();
+  } else if (prop.actionType === 'dj') {
+    world.triggerClubPulse();
+  }
+
+  switch (prop.sfx) {
+    case 'bell': audio.playServiceBell(); break;
+    case 'foghorn': audio.playFoghorn(); break;
+    case 'bowling': audio.playBowlingStrike(); break;
+    case 'splash': audio.playWaterSplash(); break;
+    case 'jazz': audio.playSynthChord('jazz'); break;
+    case 'synth': audio.playSynthChord('synth'); break;
+    case 'arcade': audio.playSynthChord('arcade'); break;
+    case 'dj': audio.playSynthChord('dj'); break;
+    case 'metal': audio.playMetalClank(); break;
+    case 'elevator': audio.playElevatorRide(); break;
+    default: audio.playValidatorBeep(); break;
+  }
+  announcePA(prop.message || prop.label);
 }
 
 /* ============================================================================
@@ -2115,7 +2282,7 @@ function selectCharacter(charId) {
 function detectInteractables() {
   const promptEl = document.getElementById('interactPrompt');
   const inspectorModalOpen = state.encounter.mode === 'prompt' || !document.getElementById('inspectorModal').hidden;
-  if (!state.started || state.dead || state.hudHidden || state.dialogueOpen || state.doorTransition || inspectorModalOpen || state.encounter.mode === 'fight' || state.hoops.active) {
+  if (!state.started || state.dead || state.hudHidden || state.dialogueOpen || state.doorTransition || state.elevatorOpen || inspectorModalOpen || state.encounter.mode === 'fight' || state.hoops.active) {
     promptEl.hidden = true;
     state.activeAction = null;
     return;
@@ -2215,10 +2382,29 @@ function detectInteractables() {
           };
         }
       }
-    } else if (Math.hypot(px - room.exitPos.x, pz - room.exitPos.z) < 2.6) {
-      found = { key: 'E', mood: 'is-door', label: `Exit ${state.activeInterior.name}`, action: exitBuilding };
+    } else if (room.elevator && Math.hypot(px - room.elevator.x, pz - room.elevator.z) < 2.45) {
+      found = {
+        key: 'E',
+        mood: 'is-kiosk',
+        label: `Use Elevator (${room.elevator.floorLabel} — Select Floor)`,
+        action: () => openElevatorPanel(room)
+      };
+    } else if (!room.noStreetExit && Math.hypot(px - room.exitPos.x, pz - room.exitPos.z) < 2.6) {
+      found = { key: 'E', mood: 'is-door', label: `Exit ${state.activeInterior.buildingName || state.activeInterior.name}`, action: exitBuilding };
     } else if (state.activeInterior.interiorId === 'boutique' && Math.hypot(px - 500, pz - 160.6) < 2.6) {
       found = { key: 'U', mood: 'is-wardrobe', label: 'Open Commuter Wardrobe', action: openWardrobe };
+    } else if (room.props && room.props.length) {
+      for (const prop of room.props) {
+        if (Math.hypot(px - prop.x, pz - prop.z) < (prop.radius || 2.3)) {
+          found = {
+            key: 'E',
+            mood: prop.mood || 'is-kiosk',
+            label: prop.label,
+            action: () => triggerInteriorProp(prop)
+          };
+          break;
+        }
+      }
     }
   }
 
@@ -2447,16 +2633,16 @@ function drawRadar() {
   const cityBot = toRadar(22, 1320).y;
   if (cityBot > 0 && cityTop < h) {
     c.fillStyle = 'rgba(255, 255, 255, 0.08)';
-    [22, 76].forEach((ax) => {
+    [-51, -14.5, 22, 76].forEach((ax) => {
       const p = toRadar(ax, centerZ);
-      c.fillRect(p.x - 6, Math.max(0, cityTop), 12, Math.min(h, cityBot) - Math.max(0, cityTop));
+      c.fillRect(p.x - 5, Math.max(0, cityTop), 10, Math.min(h, cityBot) - Math.max(0, cityTop));
     });
-    // Building doorway pins
-    c.fillStyle = 'rgba(50, 213, 131, 0.65)';
-    for (const d of world.buildingDoors) {
-      const dp = toRadar(d.doorX, d.doorZ);
-      if (dp.x > 0 && dp.x < w && dp.y > 0 && dp.y < h) c.fillRect(dp.x - 2, dp.y - 2, 4, 4);
-    }
+  }
+  // Show glowing emerald doorway pins for ALL enterable buildings across the entire 4.5km world!
+  c.fillStyle = 'rgba(50, 213, 131, 0.72)';
+  for (const d of world.buildingDoors) {
+    const dp = toRadar(d.doorX, d.doorZ);
+    if (dp.x > 0 && dp.x < w && dp.y > 0 && dp.y < h) c.fillRect(dp.x - 2, dp.y - 2, 4, 4);
   }
 
   const railX = toRadar(0, centerZ).x;
@@ -2546,6 +2732,7 @@ function animate(now) {
   const modalOpen = document.getElementById('mapDialog').open
     || document.getElementById('questDialog').open
     || document.getElementById('wardrobeDialog').open
+    || state.elevatorOpen
     || state.encounter.mode === 'prompt';
   const frozen = !state.started || state.dead || modalOpen || state.dialogueOpen || state.doorTransition;
 
@@ -2790,13 +2977,16 @@ function animate(now) {
         }
       }
 
-      // 3. Fell off Harbor Pier or Aurora Overlook Pier into deep bay water!
+      // 3. Fell off Harbor Pier or Aurora Overlook Pier into deep bay water! (Lighthouse Footbridge & Rock are safe!)
       const inHarborWaterBand = pz >= 915 && pz <= 1245 && px > 10.2;
-      const onPierDeck = px >= 6.8 && px <= 30.1 && pz >= 1065 && pz <= 1095;
+      const onPierDeck = (px >= 6.8 && px <= 30.1 && pz >= 1065 && pz <= 1095)
+        || (px >= 22.6 && px <= 27.8 && pz >= 1052.4 && pz <= 1066.5)
+        || (px >= 24.5 && px <= 45.4 && pz >= 1052.2 && pz <= 1057.8)
+        || Math.hypot(px - 48, pz - 1055) <= 7.0;
       if (!state.dead && inHarborWaterBand && !onPierDeck && py <= 0.16) {
         triggerGameOver('Swept into the freezing deep waters of Harbor Bay.');
       }
-      if (!state.dead && pz >= 1060 && pz <= 1100 && px > 30.25) {
+      if (!state.dead && pz >= 1066.6 && pz <= 1100 && px > 30.25) {
         triggerGameOver('Stepped off the end of Harbor Pier into Harbor Bay.');
       }
       const inAuroraWater = pz >= 4040 && pz <= 4360 && px > 10.2;
@@ -3530,6 +3720,7 @@ window.addEventListener('keydown', (e) => {
     return;
   }
 
+  if (e.code === 'Escape' && state.elevatorOpen) { closeElevatorPanel(); return; }
   if (e.code === 'Escape' && state.hoops.active) { endPickupBasketball(); return; }
   if (e.code === 'Escape' && state.dialogueOpen) { closeDialogue(); return; }
   if (state.dialogueOpen) {
@@ -3933,6 +4124,9 @@ muteAllBtn.addEventListener('click', () => {
   audio.setEnabled(!audio.enabled);
   syncAudioUI();
 });
+
+const elevCloseBtn = document.getElementById('elevCloseBtn');
+if (elevCloseBtn) elevCloseBtn.addEventListener('click', closeElevatorPanel);
 
 initWardrobeUI();
 updateQuestTrackerUI();

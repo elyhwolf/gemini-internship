@@ -14,7 +14,7 @@ import {
   lerp,
   lerpRGB,
   parseRGB
-} from './gl.js?v=24';
+} from './gl.js?v=25';
 import {
   createAlloyWheelTexture,
   createBallastTexture,
@@ -47,7 +47,7 @@ import {
   createTerrainTexture,
   createWaterTexture,
   createWoodPlankTexture
-} from './textures.js?v=24';
+} from './textures.js?v=25';
 
 export const STATION_SPECS = [
   {
@@ -87,6 +87,7 @@ export const STATION_SPECS = [
     zMax: 396,
     canopySide: 1,
     openEast: true,
+    openWest: true,
     paverStyle: 'autumn',
     image: '/nowhere-line/assets/amber-crossing.jpg',
     description: 'Brick clocktower junction, iron valley footbridge, and the Watchmaker Courtyard & Gazebo off the east ramp.',
@@ -159,6 +160,7 @@ export const STATION_SPECS = [
     zMax: 1476,
     canopySide: -1,
     openEast: true, // Wide open plaza directly into the full walkable Downtown City!
+    openWest: true, // Open west ramp straight onto Westside Avenue!
     paverStyle: 'city',
     image: '/nowhere-line/assets/downtown-central.jpg',
     description: 'Step straight off the platform into Downtown City — skyscrapers, Apex Coffee, City Fountain, and live avenues.',
@@ -183,6 +185,7 @@ export const STATION_SPECS = [
     zMax: 1836,
     canopySide: -1,
     openEast: true, // Connected directly to North Nowhere Boulevard!
+    openWest: true,
     paverStyle: 'city',
     image: '/nowhere-line/assets/midtown-plaza.jpg',
     description: 'Upper metropolis hub beneath the Transit HQ Tower with glass skybridge and bustling boulevard.',
@@ -255,6 +258,7 @@ export const STATION_SPECS = [
     zMax: 3156,
     canopySide: -1,
     openEast: true,
+    openWest: true,
     paverStyle: 'rain',
     image: 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#071326"/><stop offset="60%" stop-color="#0e2a4a"/><stop offset="100%" stop-color="#143c5e"/></linearGradient></defs><rect width="320" height="180" fill="url(#g)"/><path d="M0 132 L58 66 L112 124 L170 84 L235 128 L320 96 L320 180 L0 180 Z" fill="#0d1b2d"/><rect x="195" y="54" width="26" height="86" fill="#0f2338" stroke="#22d3ee" stroke-width="1.5"/><rect x="230" y="36" width="32" height="104" fill="#102740" stroke="#38bdf8" stroke-width="1.5"/><rect x="270" y="64" width="24" height="76" fill="#0f2338" stroke="#ec4899" stroke-width="1.5"/><line x1="0" y1="146" x2="320" y2="146" stroke="#22d3ee" stroke-width="2"/><text x="16" y="30" fill="#7dd3fc" font-family="monospace" font-size="11" font-weight="700">NORTHSTAR GATEWAY · 3120M</text></svg>'),
     description: 'Emerge from the 360m Mountain Tunnel into Northstar City — neon glass plazas, cool starlight skies, and Starlight Avenue.',
@@ -279,6 +283,7 @@ export const STATION_SPECS = [
     zMax: 3516,
     canopySide: -1,
     openEast: true,
+    openWest: true,
     paverStyle: 'city',
     image: 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#120824"/><stop offset="65%" stop-color="#281140"/><stop offset="100%" stop-color="#3c1756"/></linearGradient></defs><rect width="320" height="180" fill="url(#g)"/><rect x="24" y="42" width="42" height="118" fill="#181228" stroke="#ec4899" stroke-width="2"/><rect x="82" y="24" width="52" height="136" fill="#151026" stroke="#22d3ee" stroke-width="2"/><rect x="150" y="50" width="46" height="110" fill="#1b1230" stroke="#f472b6" stroke-width="2"/><rect x="212" y="30" width="48" height="130" fill="#13162b" stroke="#38bdf8" stroke-width="2"/><rect x="274" y="58" width="32" height="102" fill="#1c112d" stroke="#a855f7" stroke-width="2"/><line x1="0" y1="158" x2="320" y2="158" stroke="#ec4899" stroke-width="2.5"/><text x="16" y="24" fill="#f9a8d4" font-family="monospace" font-size="11" font-weight="700">NEON ARCADE · STARLIGHT AVE</text></svg>'),
     description: 'Vibrant neon towers, Starlight Ramen Bar, Northstar Tech Arcade, glowing crosswalks, and pulsing midnight traffic.',
@@ -303,6 +308,7 @@ export const STATION_SPECS = [
     zMax: 3876,
     canopySide: -1,
     openEast: true,
+    openWest: true,
     paverStyle: 'city',
     image: 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#090c1f"/><stop offset="65%" stop-color="#1c1a47"/><stop offset="100%" stop-color="#2e2466"/></linearGradient></defs><rect width="320" height="180" fill="url(#g)"/><rect x="30" y="18" width="54" height="146" fill="#12162d" stroke="#a855f7" stroke-width="2"/><rect x="220" y="14" width="60" height="150" fill="#12162d" stroke="#38bdf8" stroke-width="2"/><rect x="84" y="68" width="136" height="16" fill="#1e2948" stroke="#38bdf8" stroke-width="2"/><rect x="84" y="106" width="136" height="14" fill="#251d47" stroke="#c084fc" stroke-width="2"/><text x="16" y="24" fill="#d8b4fe" font-family="monospace" font-size="11" font-weight="700">SKYBRIDGE CENTRAL · 3840M</text></svg>'),
     description: 'Soaring violet-lit skyscrapers linked by elevated glass skybridges spanning the tracks and Starlight Avenue.',
@@ -472,8 +478,9 @@ export function buildWorld(root) {
         );
       });
 
-      // Omit outer fence on East (+1) side for open-plaza stations (Harbor Pier, Downtown, Midtown, Northstar City)!
-      if (!(side === 1 && st.openEast)) {
+      // Omit outer fence on open-plaza sides (East or West) and build grand plaza steps straight to the city/landmarks!
+      const isOpenSide = (side === 1 && st.openEast) || (side === -1 && st.openWest);
+      if (!isOpenSide) {
         const fenceX = side * (1.75 + platWidth - 0.14);
         group.add(new Mesh3D(geoBox(0.08, 0.08, len), ironMat).setPos(fenceX, PLATFORM_Y + 1.15, st.z));
         group.add(new Mesh3D(geoBox(0.06, 0.06, len), ironMat).setPos(fenceX, PLATFORM_Y + 0.18, st.z));
@@ -486,13 +493,13 @@ export function buildWorld(root) {
           group.add(new Mesh3D(postGeo, ironMat).setPos(fenceX, PLATFORM_Y + 0.6, fz));
         }
       } else {
-        // Wide grand plaza steps leading smoothly down from platform (y=0.95) to city/pier sidewalk!
-        const ramp = new Mesh3D(geoBox(4.2, 0.16, 26), paverMat).setPos(8.7, PLATFORM_Y * 0.48, st.z).setRot(0, 0, -0.22);
+        // Wide grand plaza steps leading smoothly down from platform (y=0.95) to city/pier/clocktower sidewalk!
+        const ramp = new Mesh3D(geoBox(4.2, 0.16, 26), paverMat).setPos(side * 8.7, PLATFORM_Y * 0.48, st.z).setRot(0, 0, -side * 0.22);
         group.add(ramp);
       }
 
       [-12, 12].forEach((bz) => {
-        if (side === 1 && st.openEast && Math.abs(bz) < 15) return;
+        if (isOpenSide && Math.abs(bz) < 15) return;
         const bx = side * 5.3;
         const wz = st.z + bz;
         const bench = new Node3D().setPos(bx, PLATFORM_Y, wz);
@@ -590,7 +597,7 @@ export function buildWorld(root) {
     for (let i = 0; i < 6; i++) {
       const lz = st.z - 25 + i * 10;
       const lampX = valSide * 5.45;
-      if (st.openEast && valSide === 1 && Math.abs(lz - st.z) < 14) continue;
+      if (((st.openEast && valSide === 1) || (st.openWest && valSide === -1)) && Math.abs(lz - st.z) < 14) continue;
       group.add(new Mesh3D(poleGeo, ironMat).setPos(lampX, PLATFORM_Y + 2.15, lz));
       solidCylinders.push({ x: lampX, z: lz, r: 0.22, minY: PLATFORM_Y, maxY: PLATFORM_Y + 4.5 });
       group.add(new Mesh3D(globeBig, lampGlassMat).setPos(lampX, PLATFORM_Y + 4.45, lz));
@@ -614,6 +621,23 @@ export function buildWorld(root) {
   buildingColliders.push({ minX: -17.3, maxX: -10.7, minZ: 356.7, maxZ: 363.3 });
   root.add(new Mesh3D(geoCone(4.4, 6.5, 4), ironMat).setPos(-14, 25, 360).setRot(0, Math.PI / 4, 0));
   root.add(new Mesh3D(geoBox(14, 0.5, 2.8), ironMat).setPos(0, 6.9, 344)); // Historic iron footbridge spanning tracks
+  // Glowing Brass Clocktower Entrance Door (East face -> Enterable Gear Chamber & Belfry Lift!)
+  const landmarkDoorGlow = createMaterial({ color: '#ffdf9e', emissive: '#ffae34', emissiveIntensity: 1.25, roughness: 0.2 });
+  const landmarkDoorFrame = createMaterial({ color: '#1b2028', metalness: 0.72, roughness: 0.28 });
+  root.add(new Mesh3D(geoBox(0.32, 3.0, 2.4), landmarkDoorFrame).setPos(-10.95, 1.56, 359.0));
+  root.add(new Mesh3D(geoBox(0.14, 2.68, 1.9), landmarkDoorGlow).setPos(-10.82, 1.44, 359.0));
+  const clockSignTex = createStorefrontSignTexture('AMBER CLOCKTOWER', 'GEAR CHAMBER · BELFRY LIFT', '#1c140e', '#f59e0b');
+  root.add(new Mesh3D(geoPlane(4.8, 1.15), createMaterial({ map: clockSignTex, emissiveMap: clockSignTex, emissive: '#ffffff', emissiveIntensity: 0.85, doubleSided: true })).setPos(-10.82, 3.85, 359.0).setRot(0, Math.PI * 0.5, 0));
+  buildingDoors.push({
+    id: 'door-clocktower',
+    name: 'Amber Crossing Clocktower',
+    interiorId: 'clocktower',
+    doorX: -9.5,
+    doorZ: 359.0,
+    returnX: -8.4,
+    returnZ: 359.0,
+    returnYaw: Math.PI * 0.5
+  });
 
   /* =========================================================================
      HARBOR PIER LANDMARK: REFLECTIVE BAY, WOODEN PIER, SAILBOATS & LIGHTHOUSE
@@ -628,13 +652,23 @@ export function buildWorld(root) {
   for (let px = 10; px <= 29; px += 6) {
     [-13, 13].forEach((pz) => root.add(new Mesh3D(geoCylinder(0.22, 0.24, 2.4, 7), woodMat).setPos(px, -0.4, 1080 + pz)));
   }
-  // Nautical timber safety railings, mooring bollards & glowing dock lanterns along North & South edges of pier
+  // Nautical timber safety railings (with open 4.2m walkway gate at South-East x=23..28 for the Lighthouse Footbridge!)
   [-14.6, 14.6].forEach((sideZ) => {
     const rz = 1080 + sideZ;
-    root.add(new Mesh3D(geoBox(21.5, 0.09, 0.09), ropeMat).setPos(19.5, 1.22, rz));
-    root.add(new Mesh3D(geoBox(21.5, 0.07, 0.07), ropeMat).setPos(19.5, 0.82, rz));
-    obstacles.push({ minX: 9.0, maxX: 30.2, minZ: rz - 0.35, maxZ: rz + 0.35, bottomY: 0.42, topY: 1.28 });
+    if (sideZ < 0) {
+      // Split south railing to open directly onto the Lighthouse Timber Footbridge (x = 22.8..27.6)!
+      root.add(new Mesh3D(geoBox(13.5, 0.09, 0.09), ropeMat).setPos(15.6, 1.22, rz));
+      root.add(new Mesh3D(geoBox(13.5, 0.07, 0.07), ropeMat).setPos(15.6, 0.82, rz));
+      obstacles.push({ minX: 9.0, maxX: 22.4, minZ: rz - 0.35, maxZ: rz + 0.35, bottomY: 0.42, topY: 1.28 });
+      root.add(new Mesh3D(geoBox(2.8, 0.09, 0.09), ropeMat).setPos(29.0, 1.22, rz));
+      obstacles.push({ minX: 27.8, maxX: 30.2, minZ: rz - 0.35, maxZ: rz + 0.35, bottomY: 0.42, topY: 1.28 });
+    } else {
+      root.add(new Mesh3D(geoBox(21.5, 0.09, 0.09), ropeMat).setPos(19.5, 1.22, rz));
+      root.add(new Mesh3D(geoBox(21.5, 0.07, 0.07), ropeMat).setPos(19.5, 0.82, rz));
+      obstacles.push({ minX: 9.0, maxX: 30.2, minZ: rz - 0.35, maxZ: rz + 0.35, bottomY: 0.42, topY: 1.28 });
+    }
     for (let px = 10; px <= 29.5; px += 4.8) {
+      if (sideZ < 0 && px > 22.0 && px < 28.0) continue;
       root.add(new Mesh3D(geoCylinder(0.11, 0.13, 1.05, 7), woodMat).setPos(px, 0.92, rz));
       if (px > 26) {
         root.add(new Mesh3D(geoSphere(0.18, 8, 6), lampGlassMat).setPos(px, 1.56, rz));
@@ -644,11 +678,23 @@ export function buildWorld(root) {
       }
     }
   });
-  // Rocky stone breakwater beneath Harbor Lighthouse
-  root.add(new Mesh3D(geoCylinder(6.5, 8.8, 2.6, 10), createMaterial({ color: '#4b5563', roughness: 0.92 })).setPos(48, 0.4, 1055));
-  solidCylinders.push({ x: 48, z: 1055, r: 8.8, minY: -1, maxY: 16 });
 
-  // Harbor Lighthouse on rocky outcrop
+  // Walkable Timber Lighthouse Footbridge (L-shaped boardwalk from Pier South edge -> Harbor Lighthouse Door!)
+  root.add(new Mesh3D(geoBox(4.8, 0.32, 13.0), pierWoodMat).setPos(25.2, 0.25, 1059.5)); // South span z: 1053..1066
+  root.add(new Mesh3D(geoBox(20.5, 0.32, 5.2), pierWoodMat).setPos(35.0, 0.25, 1055.0)); // East span x: 24.8..45.2
+  // Footbridge posts & dock lanterns
+  for (let fx = 28; fx <= 43; fx += 5) {
+    root.add(new Mesh3D(geoCylinder(0.12, 0.14, 2.2, 7), woodMat).setPos(fx, -0.35, 1052.5));
+    root.add(new Mesh3D(geoCylinder(0.12, 0.14, 2.2, 7), woodMat).setPos(fx, -0.35, 1057.5));
+    if (fx === 33 || fx === 43) {
+      root.add(new Mesh3D(geoSphere(0.16, 8, 6), lampGlassMat).setPos(fx, 1.35, 1052.5));
+    }
+  }
+  // Rocky stone breakwater beneath Harbor Lighthouse (walkable flat top around door + solid central tower collider!)
+  root.add(new Mesh3D(geoCylinder(6.8, 8.8, 0.72, 12), createMaterial({ color: '#4b5563', roughness: 0.92 })).setPos(48, 0.06, 1055));
+  solidCylinders.push({ x: 48, z: 1055, r: 3.1, minY: -1, maxY: 16 });
+
+  // Harbor Lighthouse on rocky outcrop — NOW 100% ENTERABLE with Spiral Lantern Lift!
   const whiteMat = createMaterial({ color: '#f1f5f9', roughness: 0.45 });
   const redMat = createMaterial({ color: '#c82828', roughness: 0.5 });
   root.add(new Mesh3D(geoCylinder(2.0, 3.0, 14, 10), whiteMat).setPos(48, 7, 1055));
@@ -656,6 +702,21 @@ export function buildWorld(root) {
   root.add(new Mesh3D(geoSphere(1.1, 8, 6), lampGlassMat).setPos(48, 15.2, 1055));
   lighthouseBeam = new PointLight3D('#ffe49e', 18, 55).setPos(48, 15.5, 1055);
   root.add(lighthouseBeam);
+  // Glowing Brass Lighthouse Entrance Door on West Face (x = 45.0, z = 1055)
+  root.add(new Mesh3D(geoBox(0.36, 2.9, 2.1), landmarkDoorFrame).setPos(45.05, 1.85, 1055));
+  root.add(new Mesh3D(geoBox(0.16, 2.55, 1.65), landmarkDoorGlow).setPos(44.92, 1.72, 1055));
+  const lhSignTex = createStorefrontSignTexture('HARBOR LIGHTHOUSE', 'KEEPER QUARTERS · LANTERN LIFT', '#0b1929', '#38bdf8');
+  root.add(new Mesh3D(geoPlane(4.4, 1.05), createMaterial({ map: lhSignTex, emissiveMap: lhSignTex, emissive: '#ffffff', emissiveIntensity: 0.9, doubleSided: true })).setPos(44.9, 3.9, 1055).setRot(0, -Math.PI * 0.5, 0));
+  buildingDoors.push({
+    id: 'door-lighthouse',
+    name: 'Harbor Bay Lighthouse',
+    interiorId: 'lighthouse',
+    doorX: 43.6,
+    doorZ: 1055,
+    returnX: 42.4,
+    returnZ: 1055,
+    returnYaw: -Math.PI * 0.5
+  });
 
   // Sailboats floating on the bay
   [
@@ -684,12 +745,15 @@ export function buildWorld(root) {
   const limeFacade = createMaterial({ map: limePair.map, emissiveMap: limePair.emissiveMap, emissive: '#ffffff', emissiveIntensity: 0.95, roughness: 0.64, metalness: 0.10, bumpScale: 0.58 });
   const brickFacade = createMaterial({ map: brickPair.map, emissiveMap: brickPair.emissiveMap, emissive: '#ffffff', emissiveIntensity: 0.95, roughness: 0.80, bumpScale: 0.66 });
 
-  // Broad concrete downtown city ground slab (walkable area x: 7..135, z: 1320..1900)
+  // Broad concrete downtown city ground slab (walkable East x: 7..135 AND Westside Promenade x: -86..-7, z: 1320..1900!)
   cityGroup.add(new Mesh3D(geoBox(132, 0.36, 580), sidewalkMat).setPos(73, -0.04, 1610));
+  cityGroup.add(new Mesh3D(geoBox(82, 0.36, 580), sidewalkMat).setPos(-48, -0.04, 1610));
 
-  // Nowhere Boulevard (North-South 4-lane avenue at x = 22) + East Avenue (x = 76)
+  // Nowhere Boulevard (x = 22), East Avenue (x = 76), Westside Avenue (x = -14.5) & Palisades Lane (x = -51)
   cityGroup.add(new Mesh3D(geoBox(14, 0.08, 560), roadVMat).setPos(22, 0.14, 1610));
   cityGroup.add(new Mesh3D(geoBox(14, 0.08, 560), roadVMat).setPos(76, 0.14, 1610));
+  cityGroup.add(new Mesh3D(geoBox(10, 0.08, 560), roadVMat).setPos(-14.5, 0.14, 1610));
+  cityGroup.add(new Mesh3D(geoBox(10, 0.08, 560), roadVMat).setPos(-51, 0.14, 1610));
 
   // Cross Streets at Downtown Central (z = 1440), Park Street (z = 1620), and Midtown Plaza (z = 1800)
   [1440, 1620, 1800].forEach((cz) => {
@@ -733,37 +797,40 @@ export function buildWorld(root) {
   const doorGlowMat = createMaterial({ color: '#ffdf9e', emissive: '#ffae34', emissiveIntensity: 1.2, roughness: 0.2 });
   const doorFrameMat = createMaterial({ color: '#181d26', metalness: 0.7, roughness: 0.3 });
 
-  function addBuilding(x, z, w, h, d, mat, signSpec = null, doorSpec = null) {
+  function addBuilding(x, z, w, h, d, mat, signSpec = null, doorSpec = null, doorSide = -1) {
     cityGroup.add(new Mesh3D(geoBox(w, h, d), mat).setPos(x, h * 0.5 + 0.14, z));
     cityGroup.add(new Mesh3D(geoBox(w * 0.72, 1.8, d * 0.72), ironMat).setPos(x, h + 1.0, z));
     if (h > 55) {
       cityGroup.add(new Mesh3D(geoCylinder(0.18, 0.45, 14, 6), steelSideMat).setPos(x, h + 8.5, z));
       cityGroup.add(new Mesh3D(geoSphere(0.45, 6, 6), createMaterial({ color: '#ef4444', emissive: '#ef4444', emissiveIntensity: 3.0 })).setPos(x, h + 15.5, z));
     }
+    const faceSign = doorSide < 0 ? -1 : 1;
+    const faceX = x + faceSign * (w * 0.5 + 0.15);
     if (signSpec) {
       const sTex = createStorefrontSignTexture(signSpec.title, signSpec.sub, signSpec.bg, signSpec.accent);
       const sMat = createMaterial({ map: sTex, emissiveMap: sTex, emissive: '#ffffff', emissiveIntensity: 0.75, doubleSided: true });
-      cityGroup.add(new Mesh3D(geoPlane(Math.min(w * 0.8, 10), 2.6), sMat).setPos(x - w * 0.5 - 0.15, 4.4, z).setRot(0, -Math.PI / 2, 0));
+      cityGroup.add(new Mesh3D(geoPlane(Math.min(w * 0.85, 10.6), 2.6), sMat).setPos(faceX, 4.4, z).setRot(0, faceSign < 0 ? -Math.PI / 2 : Math.PI / 2, 0));
       // Angled architectural storefront awning over the entrance
       const awningMat = createMaterial({ color: signSpec.bg, roughness: 0.65 });
-      cityGroup.add(new Mesh3D(geoBox(1.8, 0.14, 5.6), awningMat).setPos(x - w * 0.5 - 0.85, 3.25, z).setRot(0, 0, 0.24));
-      const pL = new PointLight3D(signSpec.accent, 8, 18).setPos(x - w * 0.5 - 2.0, 4.4, z);
+      cityGroup.add(new Mesh3D(geoBox(1.8, 0.14, 5.6), awningMat).setPos(x + faceSign * (w * 0.5 + 0.85), 3.25, z).setRot(0, 0, -faceSign * 0.24));
+      const pL = new PointLight3D(signSpec.accent, 8, 18).setPos(x + faceSign * (w * 0.5 + 2.0), 4.4, z);
       cityGroup.add(pL);
       lampLights.push({ light: pL, stationZ: z, baseIntensity: 8 });
     }
-    // Illuminated walk-in ground-floor doorway on west face (facing Nowhere Blvd or East Ave!)
-    const doorX = x - w * 0.5 - 0.12;
+    // Illuminated walk-in ground-floor doorway on street-facing side!
+    const doorX = x + faceSign * (w * 0.5 + 0.12);
     cityGroup.add(new Mesh3D(geoBox(0.35, 3.1, 2.8), doorFrameMat).setPos(doorX, 1.68, z));
-    cityGroup.add(new Mesh3D(geoBox(0.14, 2.75, 2.2), doorGlowMat).setPos(doorX - 0.12, 1.54, z));
+    cityGroup.add(new Mesh3D(geoBox(0.14, 2.75, 2.2), doorGlowMat).setPos(doorX + faceSign * 0.12, 1.54, z));
     const entryInfo = doorSpec || { id: `lobby-${x}-${z}`, name: `Tower ${z} Lobby`, interiorId: 'bank' };
     buildingDoors.push({
       id: entryInfo.id,
       name: entryInfo.name,
       interiorId: entryInfo.interiorId,
-      doorX: doorX - 1.3,
+      doorX: doorX + faceSign * 1.3,
       doorZ: z,
-      returnX: doorX - 2.3,
-      returnZ: z
+      returnX: doorX + faceSign * 2.35,
+      returnZ: z,
+      returnYaw: faceSign < 0 ? -Math.PI * 0.5 : Math.PI * 0.5
     });
 
     buildingColliders.push({ minX: x - w * 0.5 - 0.6, maxX: x + w * 0.5 + 0.6, minZ: z - d * 0.5 - 0.6, maxZ: z + d * 0.5 + 0.6 });
@@ -776,35 +843,37 @@ export function buildWorld(root) {
   addBuilding(48, 1546, 24, 38, 30, limeFacade,
     { title: 'NOWHERE BOOKS', sub: 'VINYL · PRESS · GALLERY', bg: '#0f172a', accent: '#38bdf8' },
     { id: 'door-books', name: 'Nowhere Books & Vinyl', interiorId: 'books' });
-  addBuilding(48, 1588, 22, 46, 28, glassFacadeA, null,
-    { id: 'door-meridian', name: 'Meridian Suites Lobby', interiorId: 'bank' });
+  addBuilding(48, 1588, 22, 46, 28, glassFacadeA,
+    { title: 'MERIDIAN GRAND HOTEL', sub: 'SUITES · ELEVATOR ROOFTOP POOL', bg: '#1a1410', accent: '#f59e0b' },
+    { id: 'door-meridian', name: 'Meridian Grand Hotel', interiorId: 'hotel-lobby' });
   addBuilding(49, 1660, 26, 64, 34, glassFacadeA,
-    { title: 'METRO BANK', sub: 'DOWNTOWN TOWER', bg: '#0b1324', accent: '#60a5fa' },
-    { id: 'door-bank', name: 'Metro Bank Tower Lobby', interiorId: 'bank' });
-  addBuilding(49, 1712, 24, 52, 32, limeFacade, null,
-    { id: 'door-veritas', name: 'Veritas Lofts Lobby', interiorId: 'books' });
+    { title: 'METRO BANK TOWER', sub: 'VAULT · TRADING ELEVATOR', bg: '#0b1324', accent: '#60a5fa' },
+    { id: 'door-bank', name: 'Metro Bank Tower', interiorId: 'bank' });
+  addBuilding(49, 1712, 24, 52, 32, limeFacade,
+    { title: 'VERITAS LOFTS', sub: 'PENTHOUSES · ROOF CONSERVATORY', bg: '#10211c', accent: '#34d399' },
+    { id: 'door-veritas', name: 'Veritas Penthouse Lofts', interiorId: 'apt-lobby' });
   addBuilding(49, 1762, 26, 88, 34, glassFacadeA,
-    { title: 'TRANSIT HQ', sub: 'NOWHERE LINE OPERATIONS', bg: '#09111f', accent: '#a855f7' },
+    { title: 'TRANSIT HQ', sub: 'OPERATIONS · 30F OBSERVATORY', bg: '#09111f', accent: '#a855f7' },
     { id: 'door-hq', name: 'Transit HQ Operations', interiorId: 'hq' });
   addBuilding(49, 1842, 24, 58, 36, glassFacadeA,
     { title: 'NOWHERE STYLE', sub: 'BOUTIQUE · CUSTOM OUTFITS', bg: '#210b19', accent: '#f472b6' },
     { id: 'door-boutique', name: 'Nowhere Style Boutique', interiorId: 'boutique' });
 
-  // Outer East Skyline Row (across East Avenue, x = 104) — INCLUDING NOWHERE COUNTY JAIL!
+  // Outer East Skyline Row (across East Avenue, x = 104) — EVERY BUILDING BESPOKE & ENTERABLE!
   const jailStoneMat = createMaterial({ map: createJailBlockTexture(3, 4), roughness: 0.88, bumpScale: 0.62 });
   addBuilding(104, 1365, 28, 28, 40, jailStoneMat,
     { title: 'NOWHERE COUNTY JAIL', sub: 'DEPT OF CORRECTIONS · CELLBLOCK A', bg: '#16141a', accent: '#ef4444' },
     { id: 'door-jail', name: 'Nowhere County Jail', interiorId: 'jail' });
   [
-    [1415, 74, glassFacadeA, 'One Nowhere Center', 'bank'],
-    [1475, 62, brickFacade, 'Eastside Roastery', 'coffee'],
-    [1535, 84, glassFacadeA, 'Skyline Spire', 'hq'],
-    [1595, 54, limeFacade, 'Parkside Gallery', 'books'],
-    [1665, 92, glassFacadeA, 'Apex Financial Tower', 'bank'],
-    [1730, 70, glassFacadeA, 'Midtown Atelier', 'boutique'],
-    [1795, 86, glassFacadeA, 'Northgate Exchange', 'bank'],
-    [1855, 58, limeFacade, 'Summit View Apartments', 'books']
-  ].forEach(([bz, bh, mat, bName, bInt]) => addBuilding(104, bz, 28, bh, 42, mat, null, { id: `east-${bz}`, name: bName, interiorId: bInt }));
+    [1415, 74, glassFacadeA, 'One Nowhere Grand Hotel', 'hotel-lobby', { title: 'ONE NOWHERE HOTEL', sub: '24F ROOFTOP SKYBAR · ELEVATOR', bg: '#1b140d', accent: '#f59e0b' }],
+    [1475, 62, brickFacade, 'Eastside 24H Chrome Diner', 'diner', { title: 'EASTSIDE 24H DINER', sub: 'SHAKES · PANCAKES · JUKEBOX', bg: '#260b12', accent: '#fb7185' }],
+    [1535, 84, glassFacadeA, 'Skyline Grand Cinema', 'cinema', { title: 'SKYLINE GRAND CINEMA', sub: 'WIDESCREEN · POPCORN LOUNGE', bg: '#180c24', accent: '#c084fc' }],
+    [1595, 54, limeFacade, 'Parkside Modern Art Museum', 'museum', { title: 'PARKSIDE ART MUSEUM', sub: 'SCULPTURE & GALLERY · OPEN', bg: '#121826', accent: '#38bdf8' }],
+    [1665, 92, glassFacadeA, 'Apex Financial Tower', 'bank', { title: 'APEX FINANCIAL TOWER', sub: 'BULLION VAULT · 40F TRADING', bg: '#0b1426', accent: '#60a5fa' }],
+    [1730, 70, glassFacadeA, 'Midtown Spa & Lap Pool', 'gym', { title: 'MIDTOWN SPA & POOL', sub: 'HEATED POOL · GYM · SAUNA', bg: '#0b2229', accent: '#2dd4bf' }],
+    [1795, 86, glassFacadeA, 'Northgate Sound Studio', 'studio', { title: 'NORTHGATE STUDIO', sub: 'RECORDING · SYNTHS · ON AIR', bg: '#1f1021', accent: '#f472b6' }],
+    [1855, 58, limeFacade, 'Summit View Apartments', 'apt-lobby', { title: 'SUMMIT VIEW LOFTS', sub: 'GAMER LOFTS · SKY GARDEN', bg: '#0f201a', accent: '#34d399' }]
+  ].forEach(([bz, bh, mat, bName, bInt, sSpec]) => addBuilding(104, bz, 28, bh, 42, mat, sSpec, { id: `east-${bz}`, name: bName, interiorId: bInt }));
 
   /* =========================================================================
      TOWN BASKETBALL COURT ("NOWHERE PARK COURT" — x = 49, z = 1368)
@@ -900,15 +969,20 @@ export function buildWorld(root) {
     obstacles.push({ minX: 30.1, maxX: 32.3, minZ: pz - 1.75, maxZ: pz + 1.75, bottomY: 0.16, topY: 0.88 });
   });
 
-  // West Skyline Silhouette across the rail tracks (x = -34 & -68) so the city wraps 360°!
+  // West Skyline across the rail tracks (x = -34 & -68) — NOW 100% WALKABLE & ENTERABLE with East-facing Storefronts!
   [
-    [-34, 1380, 44, limeFacade], [-34, 1445, 66, glassFacadeA], [-34, 1515, 52, brickFacade],
-    [-34, 1590, 78, glassFacadeA], [-34, 1670, 62, limeFacade], [-34, 1745, 86, glassFacadeA],
-    [-34, 1825, 58, glassFacadeA], [-68, 1420, 82, glassFacadeA], [-68, 1560, 96, glassFacadeA],
-    [-68, 1710, 90, glassFacadeA]
-  ].forEach(([bx, bz, bh, mat]) => {
-    cityGroup.add(new Mesh3D(geoBox(26, bh, 42), mat).setPos(bx, bh * 0.5, bz));
-    buildingColliders.push({ minX: bx - 13.5, maxX: bx + 13.5, minZ: bz - 21.5, maxZ: bz + 21.5 });
+    [-34, 1380, 44, limeFacade, 'Westside Lanes Bowling', 'bowling', { title: 'WESTSIDE LANES', sub: 'BOWLING · BILLIARDS · OPEN', bg: '#1d1026', accent: '#f59e0b' }],
+    [-34, 1445, 66, glassFacadeA, 'Boulevard Grand Hotel', 'hotel-lobby', { title: 'BOULEVARD GRAND', sub: 'LUXURY HOTEL · 24F POOL', bg: '#1c140e', accent: '#ffae34' }],
+    [-34, 1515, 52, brickFacade, 'Railside 24H Diner', 'diner', { title: 'RAILSIDE 24H DINER', sub: 'CLASSIC BOOTH · JUKEBOX', bg: '#260b12', accent: '#fb7185' }],
+    [-34, 1590, 78, glassFacadeA, 'Palisades Sound Lab', 'studio', { title: 'PALISADES SOUND LAB', sub: 'MIXING DESK · VOCAL BOOTH', bg: '#190f24', accent: '#a855f7' }],
+    [-34, 1670, 62, limeFacade, 'Westside Modern Museum', 'museum', { title: 'WESTSIDE MUSEUM', sub: 'CONTEMPORARY ART & LIGHT', bg: '#0f172a', accent: '#38bdf8' }],
+    [-34, 1745, 86, glassFacadeA, 'Hudson View Residences', 'apt-lobby', { title: 'HUDSON RESIDENCES', sub: 'ELEVATOR · SKY GARDEN', bg: '#0e201a', accent: '#34d399' }],
+    [-34, 1825, 58, glassFacadeA, 'Midtown Grand Cinema', 'cinema', { title: 'MIDTOWN CINEMA', sub: 'REEL LOUNGE · POPCORN', bg: '#190d26', accent: '#c084fc' }],
+    [-68, 1420, 82, glassFacadeA, 'Ironworks Athletic Club', 'gym', { title: 'IRONWORKS CLUB', sub: 'INDOOR LAP POOL · SAUNA', bg: '#0b2229', accent: '#2dd4bf' }],
+    [-68, 1560, 96, glassFacadeA, 'Reserve Bullion Tower', 'bank', { title: 'RESERVE TOWER', sub: 'GOLD VAULT · 40F BOARDROOM', bg: '#0b1426', accent: '#60a5fa' }],
+    [-68, 1710, 90, glassFacadeA, 'Velvet Underground Club', 'club', { title: 'VELVET UNDERGROUND', sub: 'NIGHTCLUB · LIVE DJ DECK', bg: '#1f0b24', accent: '#ec4899' }]
+  ].forEach(([bx, bz, bh, mat, bName, bInt, sSpec]) => {
+    addBuilding(bx, bz, 26, bh, 42, mat, sSpec, { id: `west-${bx}-${bz}`, name: bName, interiorId: bInt }, 1);
   });
 
   // Illuminated Neon Skybridge spanning over Midtown Plaza tracks (z = 1800)
@@ -1076,8 +1150,8 @@ export function buildWorld(root) {
   makeQuestProp('coffee-order', 35.4, 0.16, 1414, '#f59e0b', 'box');
   // Quest 5: Alpine Weather Beacon at north end of Mountain Terrain!
   makeQuestProp('alpine-beacon', -3.8, PLATFORM_Y, 2549, '#38bdf8', 'beacon');
-  // Quest 8: Historic Clocktower Relay at Amber Crossing!
-  makeQuestProp('clocktower-relay', -9.5, 0.08, 360, '#a855f7', 'beacon');
+  // Quest 8: Historic Clocktower Relay at Amber Crossing (just north of Clocktower doorway!)
+  makeQuestProp('clocktower-relay', -9.5, 0.08, 363.2, '#a855f7', 'beacon');
   // Quest 12: Vinnie's Stash Locker Key tucked behind Amber Crossing clocktower!
   makeQuestProp('vinnie-stash', -18.5, 0.08, 366, '#ef4444', 'box');
 
@@ -1266,17 +1340,28 @@ export function buildWorld(root) {
     fact: 'Mochi loves chin scratches! Despite looking chill, real capybaras can sprint up to 22 mph — about as fast as a small horse — when startled.'
   });
 
-  // 2. HIT AVENUE OFF-STATION: Autumn Maple Orchard Cider Stand (x = 24, z = -4)
+  // 2. HIT AVENUE OFF-STATION: Enterable Autumn Maple Press Cider Barn (x = 24, z = -7)
   landmarksGroup.add(new Mesh3D(geoBox(28, 0.14, 42), createMaterial({ map: createPlatformPaverTexture('autumn'), roughness: 0.84, castShadow: false })).setPos(24, 0.08, 0));
-  landmarksGroup.add(new Mesh3D(geoBox(4.8, 1.1, 1.6), warmTimberMat).setPos(24, 0.62, -6));
-  landmarksGroup.add(new Mesh3D(geoBox(5.6, 0.24, 2.8), roofMat).setPos(24, 3.1, -6).setRot(0.14, 0, 0));
-  [-2.2, 2.2].forEach((px) => landmarksGroup.add(new Mesh3D(geoCylinder(0.12, 0.14, 3.0, 7), warmTimberMat).setPos(24 + px, 1.55, -6)));
-  buildingColliders.push({ minX: 21.3, maxX: 26.7, minZ: -7.1, maxZ: -4.9 });
-  const ciderSignTex = createStorefrontSignTexture('MAPLE ORCHARD CIDER', 'HEIRLOOM APPLES · HIT AVENUE', '#2b160c', '#ffae34');
-  landmarksGroup.add(new Mesh3D(geoPlane(4.4, 1.0), createMaterial({ map: ciderSignTex, emissiveMap: ciderSignTex, emissive: '#ffffff', emissiveIntensity: 0.7, doubleSided: true })).setPos(24, 2.55, -5.1));
-  const orchardLight = new PointLight3D('#ffbe66', 10, 22).setPos(24, 2.7, -4.5);
+  landmarksGroup.add(new Mesh3D(geoBox(6.6, 3.6, 5.0), warmTimberMat).setPos(24, 1.88, -7.2));
+  landmarksGroup.add(new Mesh3D(geoCone(5.4, 2.5, 4), roofMat).setPos(24, 4.92, -7.2).setRot(0, Math.PI * 0.25, 0));
+  landmarksGroup.add(new Mesh3D(geoBox(2.2, 2.7, 0.28), landmarkDoorFrame).setPos(24, 1.44, -4.65));
+  landmarksGroup.add(new Mesh3D(geoBox(1.75, 2.38, 0.14), landmarkDoorGlow).setPos(24, 1.32, -4.55));
+  buildingColliders.push({ minX: 20.4, maxX: 27.6, minZ: -9.9, maxZ: -4.5 });
+  const ciderSignTex = createStorefrontSignTexture('MAPLE CIDER MILL', 'PRESS BARN · TASTING ROOM', '#2b160c', '#ffae34');
+  landmarksGroup.add(new Mesh3D(geoPlane(4.8, 1.1), createMaterial({ map: ciderSignTex, emissiveMap: ciderSignTex, emissive: '#ffffff', emissiveIntensity: 0.82, doubleSided: true })).setPos(24, 3.35, -4.52));
+  const orchardLight = new PointLight3D('#ffbe66', 10, 22).setPos(24, 2.8, -3.5);
   landmarksGroup.add(orchardLight);
   lampLights.push({ light: orchardLight, stationZ: 0, baseIntensity: 10, range: 85 });
+  buildingDoors.push({
+    id: 'door-cider-mill',
+    name: 'Maple Press Cider Mill',
+    interiorId: 'cider-mill',
+    doorX: 24,
+    doorZ: -3.3,
+    returnX: 24,
+    returnZ: -2.2,
+    returnYaw: 0
+  });
 
   // 3. AMBER CROSSING OFF-STATION: Watchmaker's Courtyard & Valley Gazebo (x = 24, z = 360)
   landmarksGroup.add(new Mesh3D(geoBox(26, 0.14, 44), sidewalkMat).setPos(24, 0.08, 362));
@@ -1290,11 +1375,25 @@ export function buildWorld(root) {
   }
   landmarksGroup.add(new Mesh3D(geoCone(4.4, 2.1, 8), ironMat).setPos(25, 4.6, 360));
 
-  // 4. PINECREST RIDGE OFF-STATION: Cedar Fire Lookout Cabin & Campfire (x = 24, z = 2160)
+  // 4. PINECREST RIDGE OFF-STATION: Enterable Cedar Fire Lookout Cabin & Campfire (x = 24, z = 2152)
   landmarksGroup.add(new Mesh3D(geoBox(28, 0.14, 44), createMaterial({ map: createTerrainTexture(), color: '#27382e', roughness: 0.92, castShadow: false })).setPos(24, 0.08, 2162));
   landmarksGroup.add(new Mesh3D(geoBox(6.4, 3.4, 5.2), warmTimberMat).setPos(24, 1.78, 2152));
   landmarksGroup.add(new Mesh3D(geoCone(5.2, 2.6, 4), roofMat).setPos(24, 4.75, 2152).setRot(0, Math.PI * 0.25, 0));
+  landmarksGroup.add(new Mesh3D(geoBox(2.2, 2.65, 0.28), landmarkDoorFrame).setPos(24, 1.44, 2154.68));
+  landmarksGroup.add(new Mesh3D(geoBox(1.75, 2.35, 0.14), landmarkDoorGlow).setPos(24, 1.32, 2154.78));
+  const cabinSignTex = createStorefrontSignTexture('PINECREST LOOKOUT', 'RANGER CABIN · WEATHER RADIO', '#172920', '#34d399');
+  landmarksGroup.add(new Mesh3D(geoPlane(4.6, 1.05), createMaterial({ map: cabinSignTex, emissiveMap: cabinSignTex, emissive: '#ffffff', emissiveIntensity: 0.85, doubleSided: true })).setPos(24, 3.25, 2154.82));
   buildingColliders.push({ minX: 20.6, maxX: 27.4, minZ: 2149.2, maxZ: 2154.8 });
+  buildingDoors.push({
+    id: 'door-lookout-cabin',
+    name: 'Pinecrest Fire Lookout Cabin',
+    interiorId: 'lookout-cabin',
+    doorX: 24,
+    doorZ: 2156.0,
+    returnX: 24,
+    returnZ: 2157.2,
+    returnYaw: 0
+  });
   // Crackling Alpine Campfire Ring (x = 24, z = 2162)
   landmarksGroup.add(new Mesh3D(geoCylinder(1.05, 1.15, 0.34, 10), stoneRimMat).setPos(24, 0.24, 2162));
   landmarksGroup.add(new Mesh3D(geoCone(0.45, 0.95, 7), createMaterial({ color: '#ff8822', emissive: '#ff6a00', emissiveIntensity: 3.0 })).setPos(24, 0.65, 2162));
@@ -1306,15 +1405,53 @@ export function buildWorld(root) {
   root.add(landmarksGroup);
 
   /* =========================================================================
-     5 BESPOKE FURNISHED 3D BUILDING INTERIORS (ISOLATED STUDIO AT x = 500!)
+     25+ BESPOKE FURNISHED 3D BUILDING INTERIORS & WORKING ELEVATORS (x = 500!)
+     Every single building in Hit Ave, Amber Crossing, Harbor Pier, Downtown,
+     Midtown, Pinecrest Ridge & Northstar City is 100% enterable with unique
+     furniture, working multi-floor elevators, live 3D animations & [E] props!
      ========================================================================= */
   const intGroup = new Node3D();
   const exitDoorMat = createMaterial({ color: '#32d583', emissive: '#32d583', emissiveIntensity: 1.4 });
+  const elevBrassMat = createMaterial({ color: '#d4a64a', metalness: 0.88, roughness: 0.22 });
+  const elevSteelMat = createMaterial({ map: createBrushedSteelTexture(1, 2), color: '#b4c0ce', metalness: 0.86, roughness: 0.24 });
+  const elevDarkMat = createMaterial({ color: '#141922', metalness: 0.55, roughness: 0.36 });
+  const elevCallAmberMat = createMaterial({ color: '#ffdf9e', emissive: '#ffae34', emissiveIntensity: 2.2 });
+  const elevCallCyanMat = createMaterial({ color: '#bae6fd', emissive: '#22d3ee', emissiveIntensity: 2.3 });
+  const intGoldMat = createMaterial({ color: '#f5c542', metalness: 0.92, roughness: 0.16 });
+  const intVelvetMat = createMaterial({ color: '#7f1d1d', roughness: 0.86 });
+  const intPoolMat = createMaterial({ color: '#2dd4bf', emissive: '#0d9488', emissiveIntensity: 0.55, roughness: 0.08, metalness: 0.38 });
+  const intNeonPink = createMaterial({ color: '#fbcfe8', emissive: '#ec4899', emissiveIntensity: 2.3 });
+  const intNeonCyan = createMaterial({ color: '#bae6fd', emissive: '#22d3ee', emissiveIntensity: 2.3 });
+  const intNeonViolet = createMaterial({ color: '#ddd6fe', emissive: '#a855f7', emissiveIntensity: 2.2 });
+  const intNeonMint = createMaterial({ color: '#bbf7d0', emissive: '#34d399', emissiveIntensity: 2.1 });
+  const intSkyWindowMat = createMaterial({ color: '#0f2042', emissive: '#2563eb', emissiveIntensity: 0.65, roughness: 0.1, metalness: 0.6 });
+  const intAuroraWindowMat = createMaterial({ color: '#0b2b36', emissive: '#14b8a6', emissiveIntensity: 0.78, roughness: 0.1, metalness: 0.6 });
+
+  const interiorAnims = {
+    clockGears: [],
+    clockPendulum: null,
+    lighthouseLens: null,
+    miniTrain: null,
+    djBars: [],
+    discoPrism: null,
+    museumSculpture: null,
+    bowlingBall: null,
+    bowlingPins: [],
+    bowlingTimer: 0,
+    bowlingActive: false,
+    cinemaScreenMat: null,
+    cinemaReelIdx: 0,
+    clubPulseTimer: 0
+  };
 
   function buildInteriorRoom(id, centerZ, title, cfg) {
-    const rw = 14, rh = 4.6, rd = 14;
+    const rw = cfg.width || 14;
+    const rh = cfg.height || 4.6;
+    const rd = cfg.depth || 14;
     const cx = 500;
     const room = new Node3D().setPos(cx, 0, centerZ);
+    room.visible = false; // Hidden while outdoors or in other rooms for blazing 60 FPS!
+
     const flMat = createMaterial({
       map: cfg.floorMap || null,
       color: cfg.floor,
@@ -1336,27 +1473,79 @@ export function buildWorld(root) {
 
     // Recessed overhead lighting + warm room point lights
     const lStrip = createMaterial({ color: '#fff8e8', emissive: cfg.lightColor, emissiveIntensity: 2.0 });
-    [-3.2, 3.2].forEach((lx) => {
-      room.add(new Mesh3D(geoBox(0.35, 0.08, 8.5), lStrip).setPos(lx, rh - 0.12, 0));
+    [-rw * 0.23, rw * 0.23].forEach((lx) => {
+      room.add(new Mesh3D(geoBox(0.35, 0.08, rd * 0.62), lStrip).setPos(lx, rh - 0.12, 0));
     });
-    room.add(new PointLight3D(cfg.lightColor, 14, 22).setPos(0, rh - 0.6, 0));
-    room.add(new PointLight3D(cfg.accentColor, 8, 16).setPos(0, rh - 1.0, -4.5));
+    room.add(new PointLight3D(cfg.lightColor, 14, 24).setPos(0, rh - 0.6, 0));
+    room.add(new PointLight3D(cfg.accentColor, 9, 18).setPos(0, rh - 1.0, -rd * 0.32));
 
-    // Glowing Wall Sign + Illuminated Exit Door at south wall (+rd/2)
+    // Glowing Wall Sign + Illuminated Street Exit Door (or Panoramic Skyline Window on upper elevator floors!)
     const signTex = createStorefrontSignTexture(title, cfg.subtitle, cfg.signBg, cfg.accentColor);
-    room.add(new Mesh3D(geoPlane(6.8, 1.8), createMaterial({ map: signTex, emissiveMap: signTex, emissive: '#ffffff', emissiveIntensity: 0.85, doubleSided: true })).setPos(0, 3.2, -rd * 0.5 + 0.22));
-    room.add(new Mesh3D(geoBox(2.4, 2.8, 0.18), exitDoorMat).setPos(0, 1.48, rd * 0.5 - 0.18));
+    room.add(new Mesh3D(geoPlane(6.8, 1.8), createMaterial({ map: signTex, emissiveMap: signTex, emissive: '#ffffff', emissiveIntensity: 0.85, doubleSided: true })).setPos(0, Math.min(3.35, rh - 1.15), -rd * 0.5 + 0.22));
+    if (!cfg.noStreetExit) {
+      room.add(new Mesh3D(geoBox(2.4, 2.8, 0.18), exitDoorMat).setPos(0, 1.48, rd * 0.5 - 0.18));
+    } else {
+      // Upper Floor Panoramic Skyline / Aurora Window on South Wall!
+      const winMat = cfg.windowStyle === 'aurora' ? intAuroraWindowMat : intSkyWindowMat;
+      room.add(new Mesh3D(geoBox(rw - 2.6, 2.75, 0.16), winMat).setPos(0, 2.15, rd * 0.5 - 0.2));
+      [-3.2, 0, 3.2].forEach((mx) => room.add(new Mesh3D(geoBox(0.14, 2.8, 0.22), elevDarkMat).setPos(mx, 2.15, rd * 0.5 - 0.22)));
+      // Glowing skyline light dots visible outside the panoramic penthouse window!
+      for (let wi = -5; wi <= 5; wi++) {
+        const dotMat = (wi % 2 === 0) ? elevCallAmberMat : (cfg.windowStyle === 'aurora' ? intNeonMint : elevCallCyanMat);
+        room.add(new Mesh3D(geoBox(0.32, 0.14 + Math.abs(wi % 3) * 0.18, 0.05), dotMat).setPos(wi * 0.95, 1.3 + ((wi + 5) % 4) * 0.42, rd * 0.5 - 0.29));
+      }
+    }
 
-    // Custom Room Furnishings + Per-Room Solid Furniture Colliders (ZERO interior noclip!)
+    // Custom Room Furnishings, Working 3D Elevator Alcove & Interactive [E] Props!
     const roomColliders = [];
-    if (cfg.populate) cfg.populate(room, cx, centerZ, roomColliders);
+    const roomProps = [];
+    let elevatorInfo = null;
+
+    if (cfg.elevator) {
+      const eStyle = cfg.elevator.style || 'brass';
+      const frameMat = eStyle === 'cyber' ? intNeonCyan : (eStyle === 'brass' ? elevBrassMat : elevSteelMat);
+      const doorMat = eStyle === 'cyber' ? elevDarkMat : elevSteelMat;
+      const callMat = eStyle === 'cyber' ? elevCallCyanMat : elevCallAmberMat;
+      const ez = cfg.elevator.localZ ?? 2.2;
+      const ex = -rw * 0.5 + 0.22;
+
+      // Sculpted 3D Elevator Portal Frame + Twin Metallic Sliding Doors + Center Seam!
+      room.add(new Mesh3D(geoBox(0.36, 3.15, 2.65), frameMat).setPos(ex, 1.65, ez));
+      room.add(new Mesh3D(geoBox(0.24, 2.72, 1.02), doorMat).setPos(ex + 0.08, 1.46, ez - 0.54));
+      room.add(new Mesh3D(geoBox(0.24, 2.72, 1.02), doorMat).setPos(ex + 0.08, 1.46, ez + 0.54));
+      room.add(new Mesh3D(geoBox(0.26, 2.72, 0.05), elevDarkMat).setPos(ex + 0.09, 1.46, ez));
+      // Overhead Floor Indicator Sign + Illuminated Call Button Panel!
+      const flTex = createStorefrontSignTexture(cfg.elevator.floorLabel || 'ELEVATOR', 'PRESS E · SELECT FLOOR', '#0d1118', eStyle === 'cyber' ? '#22d3ee' : '#ffae34');
+      room.add(new Mesh3D(geoPlane(2.3, 0.58), createMaterial({ map: flTex, emissiveMap: flTex, emissive: '#ffffff', emissiveIntensity: 0.92, doubleSided: true })).setPos(ex + 0.22, 3.55, ez).setRot(0, Math.PI * 0.5, 0));
+      room.add(new Mesh3D(geoBox(0.14, 0.52, 0.28), elevDarkMat).setPos(ex + 0.14, 1.38, ez + 1.56));
+      room.add(new Mesh3D(geoBox(0.16, 0.14, 0.14), callMat).setPos(ex + 0.16, 1.46, ez + 1.56));
+      room.add(new PointLight3D(eStyle === 'cyber' ? '#22d3ee' : '#ffcf80', 5, 10).setPos(ex + 1.0, 2.9, ez));
+
+      elevatorInfo = {
+        x: cx + ex + 1.15,
+        z: centerZ + ez,
+        spawnX: cx + ex + 1.85,
+        spawnZ: centerZ + ez,
+        spawnYaw: Math.PI * 0.5,
+        style: eStyle,
+        floorLabel: cfg.elevator.floorLabel || 'FLOOR 01',
+        floors: cfg.elevator.floors
+      };
+    }
+
+    if (cfg.populate) cfg.populate(room, cx, centerZ, roomColliders, roomProps);
 
     intGroup.add(room);
     interiors[id] = {
       id,
       title,
+      node: room,
+      noStreetExit: Boolean(cfg.noStreetExit),
+      floorLabel: cfg.elevator ? cfg.elevator.floorLabel : null,
+      elevator: elevatorInfo,
+      props: roomProps,
       bounds: { minX: cx - rw * 0.5 + 0.8, maxX: cx + rw * 0.5 - 0.8, minZ: centerZ - rd * 0.5 + 0.8, maxZ: centerZ + rd * 0.5 - 0.8 },
-      spawn: { x: cx, y: 0.08, z: centerZ + 4.4 },
+      spawn: cfg.spawnLocal ? { x: cx + cfg.spawnLocal.x, y: 0.08, z: centerZ + cfg.spawnLocal.z } : { x: cx, y: 0.08, z: centerZ + rd * 0.5 - 2.4 },
       exitPos: { x: cx, z: centerZ + rd * 0.5 - 0.9 },
       colliders: roomColliders
     };
@@ -1366,12 +1555,45 @@ export function buildWorld(root) {
   const intMarbleTex = createMarbleTexture('#dce2e9', '#6e7c90', 3, 3);
   const intWallTex = createConcreteTexture('#c8ccd2', 2, 1);
 
+  const GRAND_HOTEL_FLOORS = [
+    { floorNum: '01', label: 'Grand Lobby & Concierge', sub: 'Street Exit · Lounge', interiorId: 'hotel-lobby' },
+    { floorNum: '12', label: 'Presidential Sky Suite', sub: 'King Bed · Jacuzzi · Minibar', interiorId: 'hotel-suite' },
+    { floorNum: '24', label: 'Rooftop Infinity Pool & Skybar', sub: 'Heated Pool · Live DJ Deck', interiorId: 'hotel-rooftop' }
+  ];
+  const CYBER_HOTEL_FLOORS = [
+    { floorNum: '01', label: 'Prism Neon Atrium', sub: 'Street Exit · Hologram Lobby', interiorId: 'cyber-hotel-lobby' },
+    { floorNum: '18', label: 'Cyber Executive Sky-Suite', sub: 'Neon Bed · Holo Lounge', interiorId: 'cyber-hotel-suite' },
+    { floorNum: '36', label: 'Aurora Rooftop Pool & Skybar', sub: 'Infinity Pool · Synth DJ Deck', interiorId: 'cyber-hotel-rooftop' }
+  ];
+  const BANK_TOWER_FLOORS = [
+    { floorNum: 'B1', label: 'Subterranean Bullion Vault', sub: 'Blast Door · 24K Gold Bars', interiorId: 'bank-vault' },
+    { floorNum: '01', label: 'Metro Tower Marble Atrium', sub: 'Street Exit · Security Desk', interiorId: 'bank' },
+    { floorNum: '40', label: 'Skyline Trading Floor', sub: 'Live Tickers · Market Bell', interiorId: 'bank-penthouse' }
+  ];
+  const TRANSIT_HQ_FLOORS = [
+    { floorNum: '01', label: 'Signal Control Operations', sub: 'Street Exit · Telemetry', interiorId: 'hq' },
+    { floorNum: '30', label: 'Nowhere Line Dispatch Observatory', sub: '3D Holo Rail Table · Live 2066A', interiorId: 'hq-observatory' }
+  ];
+  const APT_TOWER_FLOORS = [
+    { floorNum: '01', label: 'Residential Mailroom Lobby', sub: 'Street Exit · Parcel Lockers', interiorId: 'apt-lobby' },
+    { floorNum: '08', label: 'Penthouse Gamer & Synth Loft', sub: 'RGB Desk · Mini-Fridge · Sofa', interiorId: 'apt-loft' },
+    { floorNum: '18', label: 'Rooftop Botanical Conservatory', sub: 'Glass Greenhouse · Koi Pond', interiorId: 'apt-garden' }
+  ];
+  const CLOCKTOWER_FLOORS = [
+    { floorNum: '01', label: 'Clockwork Gear Chamber', sub: 'Street Exit · Giant Brass Gears', interiorId: 'clocktower' },
+    { floorNum: '05', label: 'Great Bell Belfry Deck', sub: 'Tollable Bronze Station Bell', interiorId: 'clocktower-belfry' }
+  ];
+  const LIGHTHOUSE_FLOORS = [
+    { floorNum: '01', label: 'Lighthouse Keeper Quarters', sub: 'Pier Exit · Nautical Charts', interiorId: 'lighthouse' },
+    { floorNum: '04', label: 'Fresnel Lantern Room', sub: 'Spinning Beacon · Bay Foghorn', interiorId: 'lighthouse-top' }
+  ];
+
   // 1. Apex Coffee Roasters Interior (z = 0)
   buildInteriorRoom('coffee', 0, 'APEX COFFEE ROASTERS', {
     subtitle: 'ARTISAN ESPRESSO · DOWNTOWN',
     floor: '#b89476', floorMap: intWoodTex, wall: '#463228', wallMap: intWallTex, ceiling: '#1e1714',
     lightColor: '#ffd699', accentColor: '#ffae34', signBg: '#1c120d',
-    populate(room, cx, cz, cols) {
+    populate(room, cx, cz, cols, props) {
       const counterMat = createMaterial({ map: intWoodTex, color: '#9c6b46', roughness: 0.55, bumpScale: 0.42 });
       const chromeMat = createMaterial({ map: createBrushedSteelTexture(1, 1), color: '#d8e0e8', metalness: 0.90, roughness: 0.16 });
       room.add(new Mesh3D(geoBox(6.8, 1.05, 1.2), counterMat).setPos(0, 0.6, -2.8));
@@ -1385,6 +1607,11 @@ export function buildWorld(root) {
           cols.push({ minX: cx + tx - 0.82, maxX: cx + tx + 0.82, minZ: cz + tz - 0.82, maxZ: cz + tz + 0.82 });
         });
       });
+      props.push({
+        id: 'coffee-espresso', x: cx - 1.6, z: cz - 1.3, radius: 2.3, mood: 'is-seat',
+        label: 'Sip Double Twilight Espresso (+Energy)', actionType: 'boost',
+        sfx: 'chime', message: 'Fresh Apex double espresso! Sprint Energy & Health fully recharged.'
+      });
     }
   });
 
@@ -1393,7 +1620,7 @@ export function buildWorld(root) {
     subtitle: 'RARE EDITIONS · RECORDS',
     floor: '#9c7c62', floorMap: intWoodTex, wall: '#3c3430', wallMap: intWallTex, ceiling: '#1a1716',
     lightColor: '#ffe0a8', accentColor: '#38bdf8', signBg: '#0f172a',
-    populate(room, cx, cz, cols) {
+    populate(room, cx, cz, cols, props) {
       const shelfMat = createMaterial({ map: intWoodTex, color: '#8a5d3b', roughness: 0.72, bumpScale: 0.4 });
       const bookCols = ['#b91c1c', '#1d4ed8', '#047857', '#d97706', '#6d28d9'];
       [-5.6, 5.6].forEach((sx) => {
@@ -1406,19 +1633,29 @@ export function buildWorld(root) {
         });
       });
       room.add(new Mesh3D(geoBox(4.8, 1.0, 1.1), shelfMat).setPos(0, 0.58, -2.8));
+      // Vintage turntable listening booth on right end of counter!
+      room.add(new Mesh3D(geoBox(0.82, 0.14, 0.64), elevDarkMat).setPos(1.5, 1.15, -2.8));
+      room.add(new Mesh3D(geoCylinder(0.24, 0.24, 0.04, 14), ironMat).setPos(1.5, 1.24, -2.8));
       cols.push({ minX: cx - 2.6, maxX: cx + 2.6, minZ: cz - 3.55, maxZ: cz - 2.05 });
+      props.push({
+        id: 'books-vinyl', x: cx + 1.5, z: cz - 1.2, radius: 2.3, mood: 'is-kiosk',
+        label: 'Spin 1968 Nowhere Jazz Pressing', actionType: 'jukebox',
+        sfx: 'jazz', message: 'Warm crackle of rare vinyl fills the bookshop stacks.'
+      });
     }
   });
 
-  // 3. Metro Bank & Skyscraper Atrium Lobby (z = 80)
+  // 3. Metro Bank & Skyscraper Atrium Lobby (z = 80) — NOW WITH WORKING ELEVATOR (B1 Vault / 01 Atrium / 40F Trading!)
   buildInteriorRoom('bank', 80, 'METRO TOWER ATRIUM', {
-    subtitle: 'DOWNTOWN SKYLINE LOBBY',
+    subtitle: 'DOWNTOWN SKYLINE LOBBY · ELEVATOR',
     floor: '#d2dae2', floorMap: intMarbleTex, floorRough: 0.14, floorMetal: 0.25, wall: '#3c4658', wallMap: intWallTex, ceiling: '#1e2530',
     lightColor: '#e2eeff', accentColor: '#60a5fa', signBg: '#0b1324',
+    elevator: { style: 'brass', floorLabel: 'FLOOR 01 · ATRIUM', floors: BANK_TOWER_FLOORS },
     populate(room, cx, cz, cols) {
       const marbleMat = createMaterial({ map: intMarbleTex, color: '#e8edf2', roughness: 0.18, metalness: 0.14, bumpScale: 0.28 });
       [-4.6, 4.6].forEach((px) => {
         [-3.5, 2.2].forEach((pz) => {
+          if (px < 0 && pz > 0) return; // Clear space in front of West-wall Elevator!
           room.add(new Mesh3D(geoCylinder(0.45, 0.48, 4.5, 12), marbleMat).setPos(px, 2.3, pz));
           cols.push({ minX: cx + px - 0.66, maxX: cx + px + 0.66, minZ: cz + pz - 0.66, maxZ: cz + pz + 0.66 });
         });
@@ -1428,11 +1665,12 @@ export function buildWorld(root) {
     }
   });
 
-  // 4. Transit HQ Signal Operations Room (z = 120)
+  // 4. Transit HQ Signal Operations Room (z = 120) — NOW WITH ELEVATOR TO 30F DISPATCH OBSERVATORY!
   buildInteriorRoom('hq', 120, 'TRANSIT HQ OPERATIONS', {
-    subtitle: 'NOWHERE LINE TELEMETRY',
+    subtitle: 'NOWHERE LINE TELEMETRY · 30F ELEVATOR',
     floor: '#1f242e', floorRough: 0.25, floorMetal: 0.28, wall: '#141923', ceiling: '#0e1118',
     lightColor: '#c4d8ff', accentColor: '#a855f7', signBg: '#09111f',
+    elevator: { style: 'cyber', floorLabel: 'FLOOR 01 · OPS', floors: TRANSIT_HQ_FLOORS },
     populate(room, cx, cz, cols) {
       const deskMat = createMaterial({ color: '#1e293b', roughness: 0.4, metalness: 0.45 });
       const screenMat = createMaterial({ color: '#38bdf8', emissive: '#38bdf8', emissiveIntensity: 1.5 });
@@ -1572,10 +1810,13 @@ export function buildWorld(root) {
   const jailSignTex = createStorefrontSignTexture('NOWHERE COUNTY JAIL', 'CELLBLOCK A · SALLYPORT', '#141218', '#ef4444');
   jailRoom.add(new Mesh3D(geoPlane(7.2, 1.7), createMaterial({ map: jailSignTex, emissiveMap: jailSignTex, emissive: '#ffffff', emissiveIntensity: 0.85, doubleSided: true })).setPos(0, 3.6, jailD * 0.5 - 0.25).setRot(0, Math.PI, 0));
 
+  jailRoom.visible = false;
   intGroup.add(jailRoom);
   interiors.jail = {
     id: 'jail',
     title: 'Nowhere County Jail',
+    node: jailRoom,
+    props: [],
     bounds: { minX: jailCx - jailW * 0.5 + 0.7, maxX: jailCx + jailW * 0.5 - 0.7, minZ: jailCz - jailD * 0.5 + 0.7, maxZ: jailCz + jailD * 0.5 - 0.7 },
     spawn: { x: jailCx - 7.5, y: 0.08, z: jailCz - 4.0 }, // Inside Locked Cell A!
     visitorSpawn: { x: jailCx, y: 0.08, z: jailCz + 7.2 }, // Front lobby when visiting voluntarily
@@ -1600,7 +1841,7 @@ export function buildWorld(root) {
     subtitle: 'MIDNIGHT BROTH · NORTHSTAR CITY',
     floor: '#382a24', floorMap: intWoodTex, wall: '#261b26', wallMap: intWallTex, ceiling: '#120d16',
     lightColor: '#ffae52', accentColor: '#ec4899', signBg: '#1b0d1a',
-    populate(room, cx, cz, cols) {
+    populate(room, cx, cz, cols, props) {
       const barMat = createMaterial({ map: intWoodTex, color: '#6b3f28', roughness: 0.45, bumpScale: 0.35 });
       const stoolMat = createMaterial({ color: '#ec4899', roughness: 0.5, metalness: 0.25 });
       const lanternMat = createMaterial({ color: '#fff2cc', emissive: '#ff8a3d', emissiveIntensity: 2.2 });
@@ -1611,6 +1852,15 @@ export function buildWorld(root) {
         cols.push({ minX: cx + sx - 0.35, maxX: cx + sx + 0.35, minZ: cz - 1.45, maxZ: cz - 0.75 });
         room.add(new Mesh3D(geoSphere(0.24, 10, 8), lanternMat).setPos(sx, 3.35, -2.1));
       });
+      // Steaming ramen bowls on counter!
+      [-1.7, 1.7].forEach((bx) => {
+        room.add(new Mesh3D(geoCylinder(0.24, 0.16, 0.18, 12), createMaterial({ color: '#dc2626', roughness: 0.35 })).setPos(bx, 1.22, -2.35));
+      });
+      props.push({
+        id: 'ramen-bowl', x: cx - 1.7, z: cz - 0.1, radius: 2.3, mood: 'is-seat',
+        label: 'Slurp Midnight Tonkotsu Ramen (+Full HP/Energy)', actionType: 'boost',
+        sfx: 'chime', message: 'Steaming Starlight Tonkotsu Ramen! Full Health and Sprint Energy restored.'
+      });
     }
   });
 
@@ -1619,7 +1869,7 @@ export function buildWorld(root) {
     subtitle: '24H NEON CABINETS · STARLIGHT AVE',
     floor: '#1a2034', floorMap: intMarbleTex, wall: '#16142c', wallMap: intWallTex, ceiling: '#0b0a18',
     lightColor: '#38bdf8', accentColor: '#22d3ee', signBg: '#0b1024',
-    populate(room, cx, cz, cols) {
+    populate(room, cx, cz, cols, props) {
       const cabMat = createMaterial({ color: '#1e1b4b', roughness: 0.35, metalness: 0.55 });
       const scrCols = ['#22d3ee', '#ec4899', '#a855f7', '#32d583'];
       [-4.6, -2.2, 2.2, 4.6].forEach((ax, idx) => {
@@ -1632,15 +1882,28 @@ export function buildWorld(root) {
       room.add(new Mesh3D(geoBox(3.4, 0.88, 1.8), cabMat).setPos(0, 0.52, -0.4));
       room.add(new Mesh3D(geoBox(3.1, 0.06, 1.5), createMaterial({ color: '#bae6fd', emissive: '#38bdf8', emissiveIntensity: 1.1 })).setPos(0, 0.98, -0.4));
       cols.push({ minX: cx - 1.85, maxX: cx + 1.85, minZ: cz - 1.4, maxZ: cz + 0.6 });
+      props.push({
+        id: 'arcade-play', x: cx - 2.2, z: cz - 2.9, radius: 2.3, mood: 'is-kiosk',
+        label: 'Play Neon Rail-Runner Cabinet (+15 CR)', actionType: 'arcade',
+        sfx: 'arcade', message: 'NEW HIGH SCORE on Rail-Runner DX! Pocketed +15 Credits from the token dispenser!'
+      });
     }
   });
 
-  // 8. Northstar Sky-Gallery Interior (Skybridge Central — z = 380)
+  // 8. Northstar Sky-Gallery Interior (Skybridge Central — z = 380, with Elevator up to Aurora Rooftop!)
   buildInteriorRoom('gallery', 380, 'NORTHSTAR SKY-GALLERY', {
-    subtitle: 'OBSERVATORY LOUNGE · SKYBRIDGE CORE',
+    subtitle: 'OBSERVATORY LOUNGE · ELEVATOR TO SKYBAR',
     floor: '#242b3c', floorMap: intMarbleTex, wall: '#1b2436', wallMap: intWallTex, ceiling: '#0e1422',
     lightColor: '#a5b4fc', accentColor: '#a855f7', signBg: '#11162a',
-    populate(room, cx, cz, cols) {
+    elevator: {
+      style: 'cyber',
+      floorLabel: 'FLOOR 01 · GALLERY',
+      floors: [
+        { floorNum: '01', label: 'Northstar Sky-Gallery', sub: 'Street Exit · Hologram Pedestals', interiorId: 'gallery' },
+        { floorNum: '36', label: 'Aurora Rooftop Pool & Skybar', sub: 'Infinity Pool · Synth DJ Deck', interiorId: 'cyber-hotel-rooftop' }
+      ]
+    },
+    populate(room, cx, cz, cols, props) {
       const pedMat = createMaterial({ map: intMarbleTex, color: '#e2e8f0', roughness: 0.25 });
       const holoMat = createMaterial({ color: '#c084fc', emissive: '#a855f7', emissiveIntensity: 1.9, transparent: true, opacity: 0.72 });
       [-3.6, 0, 3.6].forEach((px) => {
@@ -1648,8 +1911,881 @@ export function buildWorld(root) {
         room.add(new Mesh3D(geoSphere(0.45, 12, 10), holoMat).setPos(px, 1.72, -2.0));
         cols.push({ minX: cx + px - 0.72, maxX: cx + px + 0.72, minZ: cz - 2.72, maxZ: cz - 1.28 });
       });
+      props.push({
+        id: 'gallery-holo', x: cx, z: cz - 0.2, radius: 2.3, mood: 'is-kiosk',
+        label: 'Activate Hologram Sphere Audio Tour', actionType: 'chime',
+        sfx: 'synth', message: 'Northstar Sky-Gallery Exhibit: Take the West-wall Elevator straight up to the 36F Aurora Rooftop Pool!'
+      });
     }
   });
+
+  // 9. GRAND HOTEL — FLOOR 1: GRAND LOBBY & CONCIERGE (z = 440)
+  buildInteriorRoom('hotel-lobby', 440, 'GRAND HOTEL LOBBY', {
+    subtitle: 'CONCIERGE · WORKING ELEVATOR TO 12F & 24F',
+    width: 16, depth: 16, height: 5.0,
+    floor: '#e6ded2', floorMap: intMarbleTex, floorRough: 0.14, floorMetal: 0.22, wall: '#3b2e26', wallMap: intWallTex, ceiling: '#1e1612',
+    lightColor: '#ffe0a8', accentColor: '#f59e0b', signBg: '#1b140d',
+    elevator: { style: 'brass', floorLabel: 'FLOOR 01 · LOBBY', floors: GRAND_HOTEL_FLOORS },
+    populate(room, cx, cz, cols, props) {
+      const mahogMat = createMaterial({ map: intWoodTex, color: '#5c3322', roughness: 0.48, bumpScale: 0.35 });
+      const sofaMat = createMaterial({ color: '#7f1d1d', roughness: 0.85 });
+      // Curved Concierge Reception Desk + Brass Bell!
+      room.add(new Mesh3D(geoBox(6.8, 1.12, 1.35), mahogMat).setPos(0, 0.62, -4.0));
+      room.add(new Mesh3D(geoCylinder(0.14, 0.18, 0.12, 12), intGoldMat).setPos(1.2, 1.24, -3.65));
+      cols.push({ minX: cx - 3.6, maxX: cx + 3.6, minZ: cz - 4.85, maxZ: cz - 3.15 });
+      // Crystal Chandelier suspended overhead
+      room.add(new Mesh3D(geoCylinder(0.05, 0.05, 1.2, 6), elevBrassMat).setPos(0, 4.35, -0.5));
+      room.add(new Mesh3D(geoCylinder(1.2, 0.7, 0.55, 14), createMaterial({ color: '#fff8dc', emissive: '#ffcf70', emissiveIntensity: 1.9 })).setPos(0, 3.65, -0.5));
+      // Velvet Lounge Sofas + Marble Coffee Table + Brass Luggage Trolley!
+      room.add(new Mesh3D(geoBox(1.4, 0.78, 3.6), sofaMat).setPos(5.4, 0.46, 0.2));
+      cols.push({ minX: cx + 4.5, maxX: cx + 6.3, minZ: cz - 1.8, maxZ: cz + 2.2 });
+      room.add(new Mesh3D(geoBox(1.1, 0.45, 2.2), createMaterial({ map: intMarbleTex, color: '#f1f5f9', roughness: 0.2 })).setPos(3.5, 0.3, 0.2));
+      cols.push({ minX: cx + 2.8, maxX: cx + 4.2, minZ: cz - 1.0, maxZ: cz + 1.4 });
+      // Brass Luggage Cart with Stacked Leather Suitcases
+      room.add(new Mesh3D(geoBox(1.4, 0.14, 0.95), intVelvetMat).setPos(-3.8, 0.26, -2.0));
+      room.add(new Mesh3D(geoBox(0.95, 0.62, 0.55), createMaterial({ color: '#78350f', roughness: 0.65 })).setPos(-3.8, 0.64, -2.0));
+      room.add(new Mesh3D(geoBox(0.1, 1.7, 0.1), elevBrassMat).setPos(-4.4, 1.08, -2.0));
+      room.add(new Mesh3D(geoBox(0.1, 1.7, 0.1), elevBrassMat).setPos(-3.2, 1.08, -2.0));
+      room.add(new Mesh3D(geoBox(1.3, 0.1, 0.1), elevBrassMat).setPos(-3.8, 1.9, -2.0));
+      cols.push({ minX: cx - 4.6, maxX: cx - 3.0, minZ: cz - 2.6, maxZ: cz - 1.4 });
+      props.push({
+        id: 'hotel-bell', x: cx + 1.2, z: cz - 2.3, radius: 2.3, mood: 'is-kiosk',
+        label: 'Ring Brass Concierge Bell', actionType: 'bell',
+        sfx: 'bell', message: 'DING! "Welcome to the Grand Hotel! Use our brass elevator on the west wall for the 12F Sky Suite & 24F Rooftop Infinity Pool!"'
+      });
+    }
+  });
+
+  // 10. GRAND HOTEL — FLOOR 12: PRESIDENTIAL SKY SUITE (z = 490)
+  buildInteriorRoom('hotel-suite', 490, '12F PRESIDENTIAL SKY SUITE', {
+    subtitle: 'KING BED · JACUZZI SPA · MINIBAR',
+    width: 16, depth: 16, height: 4.6,
+    floor: '#c4a684', floorMap: intWoodTex, wall: '#302b28', wallMap: intWallTex, ceiling: '#1a1715',
+    lightColor: '#ffe6b8', accentColor: '#f59e0b', signBg: '#1b140d',
+    noStreetExit: true,
+    spawnLocal: { x: -5.4, z: 2.2 },
+    elevator: { style: 'brass', floorLabel: 'FLOOR 12 · SUITE', floors: GRAND_HOTEL_FLOORS },
+    populate(room, cx, cz, cols, props) {
+      const bedMat = createMaterial({ color: '#f8fafc', roughness: 0.85 });
+      const duvetMat = createMaterial({ color: '#1e3a5f', roughness: 0.82 });
+      const frameMat = createMaterial({ map: intWoodTex, color: '#4c2c1c', roughness: 0.55 });
+      // Plush King Bed + Headboard + Glowing Nightstands
+      room.add(new Mesh3D(geoBox(3.4, 0.55, 3.6), frameMat).setPos(0.8, 0.35, -4.4));
+      room.add(new Mesh3D(geoBox(3.1, 0.32, 3.3), bedMat).setPos(0.8, 0.74, -4.4));
+      room.add(new Mesh3D(geoBox(3.15, 0.16, 2.2), duvetMat).setPos(0.8, 0.92, -3.85));
+      room.add(new Mesh3D(geoBox(3.6, 1.65, 0.24), frameMat).setPos(0.8, 1.15, -6.25));
+      [-1.35, 2.95].forEach((nx) => {
+        room.add(new Mesh3D(geoBox(0.75, 0.65, 0.75), frameMat).setPos(nx, 0.4, -5.6));
+        room.add(new Mesh3D(geoCylinder(0.18, 0.24, 0.38, 10), lampGlassMat).setPos(nx, 0.94, -5.6));
+      });
+      cols.push({ minX: cx - 1.9, maxX: cx + 3.5, minZ: cz - 6.5, maxZ: cz - 2.4 });
+      // Luxury Corner Jacuzzi Spa Tub!
+      room.add(new Mesh3D(geoBox(3.0, 0.75, 3.0), createMaterial({ map: intMarbleTex, color: '#e2e8f0', roughness: 0.2 })).setPos(5.4, 0.44, -4.5));
+      room.add(new Mesh3D(geoBox(2.4, 0.14, 2.4), intPoolMat).setPos(5.4, 0.80, -4.5));
+      cols.push({ minX: cx + 3.8, maxX: cx + 7.0, minZ: cz - 6.2, maxZ: cz - 2.8 });
+      // Stocked Minibar & Widescreen Skyline TV Lounge
+      room.add(new Mesh3D(geoBox(1.1, 1.15, 2.6), frameMat).setPos(6.6, 0.65, 1.8));
+      room.add(new Mesh3D(geoBox(0.2, 1.25, 2.4), createMaterial({ color: '#0f172a', emissive: '#38bdf8', emissiveIntensity: 0.7 })).setPos(7.3, 2.2, 1.8));
+      room.add(new Mesh3D(geoBox(1.2, 0.75, 3.2), intVelvetMat).setPos(2.8, 0.45, 2.0));
+      cols.push({ minX: cx + 5.8, maxX: cx + 7.4, minZ: cz + 0.3, maxZ: cz + 3.3 });
+      cols.push({ minX: cx + 2.0, maxX: cx + 3.6, minZ: cz + 0.2, maxZ: cz + 3.8 });
+      props.push(
+        {
+          id: 'suite-bed', x: cx + 0.8, z: cz - 1.4, radius: 2.5, mood: 'is-seat',
+          label: 'Rest on King Bed (+100% HP & Sprint Energy)', actionType: 'boost',
+          sfx: 'chime', message: 'Power nap on Egyptian cotton sheets! Health and Sprint Energy restored to 100%.'
+        },
+        {
+          id: 'suite-jacuzzi', x: cx + 4.4, z: cz - 2.2, radius: 2.4, mood: 'is-kiosk',
+          label: 'Soak in Warm Jacuzzi Spa', actionType: 'boost',
+          sfx: 'splash', message: 'Warm spa jets melt away the commute. Health & Energy topped up!'
+        }
+      );
+    }
+  });
+
+  // 11. GRAND HOTEL — FLOOR 24: ROOFTOP INFINITY POOL & SKYBAR (z = 540)
+  buildInteriorRoom('hotel-rooftop', 540, '24F ROOFTOP POOL & SKYBAR', {
+    subtitle: 'INFINITY POOL · LIVE DJ BOOTH · CITY VIEWS',
+    width: 18, depth: 16, height: 5.2,
+    floor: '#2b3342', floorMap: intMarbleTex, floorRough: 0.28, wall: '#182030', wallMap: intWallTex, ceiling: '#0b101d',
+    lightColor: '#7dd3fc', accentColor: '#f59e0b', signBg: '#0b1324',
+    noStreetExit: true,
+    spawnLocal: { x: -6.4, z: 2.2 },
+    elevator: { style: 'brass', floorLabel: 'FLOOR 24 · ROOFTOP', floors: GRAND_HOTEL_FLOORS },
+    populate(room, cx, cz, cols, props) {
+      // Glowing Heated Rooftop Infinity Pool!
+      room.add(new Mesh3D(geoBox(6.4, 0.45, 7.6), createMaterial({ map: intMarbleTex, color: '#cbd5e1', roughness: 0.25 })).setPos(3.2, 0.28, -1.6));
+      room.add(new Mesh3D(geoBox(5.6, 0.14, 6.8), intPoolMat).setPos(3.2, 0.50, -1.6));
+      room.add(new PointLight3D('#2dd4bf', 10, 18).setPos(3.2, 1.6, -1.6));
+      cols.push({ minX: cx - 0.1, maxX: cx + 6.5, minZ: cz - 5.5, maxZ: cz + 2.3 });
+      // Rooftop Live DJ Booth + Animated Equalizer Bars!
+      room.add(new Mesh3D(geoBox(3.4, 1.15, 1.2), elevDarkMat).setPos(-3.8, 0.65, -4.6));
+      room.add(new Mesh3D(geoBox(3.2, 0.14, 1.0), intNeonCyan).setPos(-3.8, 1.25, -4.6));
+      for (let bi = 0; bi < 6; bi++) {
+        const bMat = bi % 2 === 0 ? intNeonPink : intNeonCyan;
+        const bar = new Mesh3D(geoBox(0.32, 1.4, 0.14), bMat).setPos(-5.0 + bi * 0.48, 2.0, -5.8);
+        room.add(bar);
+        interiorAnims.djBars.push({ mesh: bar, phase: bi * 0.9 });
+      }
+      cols.push({ minX: cx - 5.7, maxX: cx - 1.9, minZ: cz - 5.4, maxZ: cz - 3.8 });
+      // Neon Cocktail Skybar Counter on East Side
+      room.add(new Mesh3D(geoBox(1.2, 1.1, 4.4), createMaterial({ map: intWoodTex, color: '#5c3c24', roughness: 0.45 })).setPos(-3.4, 0.62, 0.2));
+      cols.push({ minX: cx - 4.2, maxX: cx - 2.6, minZ: cz - 2.1, maxZ: cz + 2.5 });
+      props.push(
+        {
+          id: 'roof-dj', x: cx - 3.8, z: cz - 2.9, radius: 2.5, mood: 'is-kiosk',
+          label: 'Drop Rooftop Synth Set on DJ Decks', actionType: 'dj',
+          sfx: 'dj', message: 'Rooftop DJ decks firing! Sub-bass echoing across the 24th-floor skyline!'
+        },
+        {
+          id: 'roof-pool', x: cx - 0.8, z: cz - 1.6, radius: 2.4, mood: 'is-seat',
+          label: 'Take a Dip in the 24F Infinity Pool (+Energy)', actionType: 'boost',
+          sfx: 'splash', message: 'Refreshing swim above the Nowhere City skyline! Health & Sprint Energy at 100%.'
+        }
+      );
+    }
+  });
+
+  // 12. PRISM CYBER HOTEL — FLOOR 1: NEON PRISM ATRIUM (z = 590)
+  buildInteriorRoom('cyber-hotel-lobby', 590, 'PRISM CYBER HOTEL LOBBY', {
+    subtitle: 'NORTHSTAR SKY SUITES · 18F & 36F ELEVATOR',
+    width: 16, depth: 16, height: 5.0,
+    floor: '#141a2b', floorMap: intMarbleTex, floorRough: 0.12, floorMetal: 0.35, wall: '#131026', wallMap: intWallTex, ceiling: '#090714',
+    lightColor: '#22d3ee', accentColor: '#ec4899', signBg: '#140b24',
+    elevator: { style: 'cyber', floorLabel: 'FLOOR 01 · PRISM', floors: CYBER_HOTEL_FLOORS },
+    populate(room, cx, cz, cols, props) {
+      room.add(new Mesh3D(geoBox(6.6, 1.08, 1.3), elevDarkMat).setPos(0, 0.6, -4.0));
+      room.add(new Mesh3D(geoBox(6.6, 0.12, 1.36), intNeonPink).setPos(0, 1.18, -4.0));
+      cols.push({ minX: cx - 3.5, maxX: cx + 3.5, minZ: cz - 4.8, maxZ: cz - 3.2 });
+      // Floating Glowing Cyber Prism Monument in Center!
+      room.add(new Mesh3D(geoCylinder(1.2, 1.4, 0.55, 8), elevDarkMat).setPos(2.8, 0.34, 0.4));
+      room.add(new Mesh3D(geoCone(0.85, 2.2, 6), intNeonCyan).setPos(2.8, 1.8, 0.4));
+      cols.push({ minX: cx + 1.3, maxX: cx + 4.3, minZ: cz - 1.1, maxZ: cz + 1.9 });
+      props.push({
+        id: 'cyber-concierge', x: cx, z: cz - 2.3, radius: 2.4, mood: 'is-kiosk',
+        label: 'Tap Holographic Prism Check-In', actionType: 'bell',
+        sfx: 'synth', message: 'PRISM CHECK-IN COMPLETE! Take the cyber-glass elevator on the west wall to the 18F Sky-Suite or 36F Aurora Pool!'
+      });
+    }
+  });
+
+  // 13. PRISM CYBER HOTEL — FLOOR 18: CYBER EXECUTIVE SKY-SUITE (z = 640)
+  buildInteriorRoom('cyber-hotel-suite', 640, '18F CYBER SKY-SUITE', {
+    subtitle: 'NEON CANOPY BED · AURORA PANORAMA',
+    width: 16, depth: 16, height: 4.6,
+    floor: '#161d30', floorMap: intMarbleTex, floorRough: 0.18, wall: '#151228', wallMap: intWallTex, ceiling: '#0a0817',
+    lightColor: '#a855f7', accentColor: '#22d3ee', signBg: '#120b24',
+    noStreetExit: true,
+    windowStyle: 'aurora',
+    spawnLocal: { x: -5.4, z: 2.2 },
+    elevator: { style: 'cyber', floorLabel: 'FLOOR 18 · SUITE', floors: CYBER_HOTEL_FLOORS },
+    populate(room, cx, cz, cols, props) {
+      room.add(new Mesh3D(geoBox(3.4, 0.45, 3.6), elevDarkMat).setPos(1.0, 0.3, -4.2));
+      room.add(new Mesh3D(geoBox(3.5, 0.12, 3.7), intNeonCyan).setPos(1.0, 0.12, -4.2));
+      room.add(new Mesh3D(geoBox(3.1, 0.34, 3.2), createMaterial({ color: '#e2e8f0', roughness: 0.78 })).setPos(1.0, 0.7, -4.2));
+      room.add(new Mesh3D(geoBox(3.15, 0.14, 2.0), createMaterial({ color: '#4c1d95', roughness: 0.75 })).setPos(1.0, 0.9, -3.7));
+      cols.push({ minX: cx - 0.9, maxX: cx + 2.9, minZ: cz - 6.2, maxZ: cz - 2.2 });
+      // Neon Holo Lounge Desk
+      room.add(new Mesh3D(geoBox(1.2, 0.9, 3.2), elevDarkMat).setPos(6.0, 0.52, 0.8));
+      room.add(new Mesh3D(geoBox(0.18, 1.1, 2.2), intNeonPink).setPos(6.6, 1.55, 0.8));
+      cols.push({ minX: cx + 5.2, maxX: cx + 6.9, minZ: cz - 1.0, maxZ: cz + 2.6 });
+      props.push({
+        id: 'cyber-bed', x: cx + 1.0, z: cz - 1.4, radius: 2.5, mood: 'is-seat',
+        label: 'Recharge in Cyber Canopy Bed (+100% HP/Energy)', actionType: 'boost',
+        sfx: 'synth', message: 'Zero-gravity memory foam recharge complete! HP & Sprint Energy at 100%.'
+      });
+    }
+  });
+
+  // 14. PRISM CYBER HOTEL — FLOOR 36: AURORA ROOFTOP POOL & SKYBAR (z = 690)
+  buildInteriorRoom('cyber-hotel-rooftop', 690, '36F AURORA SKYBAR & POOL', {
+    subtitle: 'NORTHSTAR ROOFTOP · AURORA BOREALIS VIEW',
+    width: 18, depth: 16, height: 5.2,
+    floor: '#111b2b', floorMap: intMarbleTex, floorRough: 0.15, wall: '#0c1626', wallMap: intWallTex, ceiling: '#060c14',
+    lightColor: '#34d399', accentColor: '#22d3ee', signBg: '#071c22',
+    noStreetExit: true,
+    windowStyle: 'aurora',
+    spawnLocal: { x: -6.4, z: 2.2 },
+    elevator: { style: 'cyber', floorLabel: 'FLOOR 36 · AURORA', floors: CYBER_HOTEL_FLOORS },
+    populate(room, cx, cz, cols, props) {
+      room.add(new Mesh3D(geoBox(6.6, 0.45, 7.6), elevDarkMat).setPos(3.2, 0.28, -1.5));
+      room.add(new Mesh3D(geoBox(5.8, 0.14, 6.8), intNeonMint).setPos(3.2, 0.50, -1.5));
+      room.add(new PointLight3D('#34d399', 11, 20).setPos(3.2, 1.8, -1.5));
+      cols.push({ minX: cx - 0.2, maxX: cx + 6.6, minZ: cz - 5.4, maxZ: cz + 2.4 });
+      room.add(new Mesh3D(geoBox(3.4, 1.12, 1.2), elevDarkMat).setPos(-3.8, 0.64, -4.6));
+      room.add(new Mesh3D(geoBox(3.4, 0.14, 1.24), intNeonViolet).setPos(-3.8, 1.24, -4.6));
+      cols.push({ minX: cx - 5.7, maxX: cx - 1.9, minZ: cz - 5.4, maxZ: cz - 3.8 });
+      props.push(
+        {
+          id: 'aurora-dj', x: cx - 3.8, z: cz - 2.9, radius: 2.5, mood: 'is-kiosk',
+          label: 'Trigger Aurora Synth Lightshow', actionType: 'dj',
+          sfx: 'dj', message: 'Emerald & cyan aurora lasers sweep across the 36th-floor rooftop!'
+        },
+        {
+          id: 'aurora-pool', x: cx - 0.8, z: cz - 1.5, radius: 2.5, mood: 'is-seat',
+          label: 'Swim in Heated Aurora Pool (+Full HP/Energy)', actionType: 'boost',
+          sfx: 'splash', message: 'Steaming rooftop soak beneath the northern lights! Full HP & Sprint Energy.'
+        }
+      );
+    }
+  });
+
+  // 15. METRO BANK — FLOOR B1: SUBTERRANEAN GOLD BULLION VAULT (z = 740)
+  buildInteriorRoom('bank-vault', 740, 'B1 GOLD BULLION VAULT', {
+    subtitle: 'REINFORCED STEEL · 24K GOLD RESERVE',
+    width: 16, depth: 16, height: 4.6,
+    floor: '#2b323d', floorMap: intMarbleTex, floorRough: 0.3, wall: '#1f252e', wallMap: intWallTex, ceiling: '#14181f',
+    lightColor: '#ffd984', accentColor: '#f59e0b', signBg: '#12151c',
+    noStreetExit: true,
+    spawnLocal: { x: -5.4, z: 2.2 },
+    elevator: { style: 'brass', floorLabel: 'FLOOR B1 · VAULT', floors: BANK_TOWER_FLOORS },
+    populate(room, cx, cz, cols, props) {
+      // Colossal Open Circular Steel Bank Vault Blast Door!
+      room.add(new Mesh3D(geoCylinder(1.85, 1.85, 0.45, 20), elevSteelMat).setPos(-4.2, 2.0, -4.8).setRot(Math.PI * 0.5, 0.45, 0));
+      room.add(new Mesh3D(geoCylinder(0.45, 0.45, 0.6, 12), elevBrassMat).setPos(-4.2, 2.0, -4.65).setRot(Math.PI * 0.5, 0.45, 0));
+      cols.push({ minX: cx - 6.0, maxX: cx - 2.4, minZ: cz - 5.8, maxZ: cz - 3.8 });
+      // Gleaming Pallets Stacked High with 24K Gold Bullion Bars!
+      [[1.2, -3.5], [4.4, -3.5], [2.8, 0.4]].forEach(([gx, gz]) => {
+        room.add(new Mesh3D(geoBox(2.2, 0.28, 1.6), woodMat).setPos(gx, 0.22, gz));
+        for (let layer = 0; layer < 3; layer++) {
+          for (let bx = -0.65; bx <= 0.65; bx += 0.65) {
+            room.add(new Mesh3D(geoBox(0.52, 0.26, 1.15), intGoldMat).setPos(gx + bx, 0.48 + layer * 0.28, gz));
+          }
+        }
+        cols.push({ minX: cx + gx - 1.25, maxX: cx + gx + 1.25, minZ: cz + gz - 0.95, maxZ: cz + gz + 0.95 });
+      });
+      // Red Laser Security Grid Beams!
+      const laserMat = createMaterial({ color: '#ef4444', emissive: '#ef4444', emissiveIntensity: 3.0 });
+      [1.2, 2.2, 3.2].forEach((ly) => {
+        room.add(new Mesh3D(geoBox(0.04, 0.04, 6.2), laserMat).setPos(6.8, ly, -1.6));
+      });
+      props.push({
+        id: 'vault-gold', x: cx + 2.8, z: cz + 2.2, radius: 2.5, mood: 'is-quest',
+        label: 'Inspect 24K Gold Bullion Reserve', actionType: 'chime',
+        sfx: 'metal', message: 'Solid 400-oz Nowhere Federal bullion bars! Laser grid armed — look, do not pocket!'
+      });
+    }
+  });
+
+  // 16. METRO BANK — FLOOR 40: SKYLINE TRADING FLOOR & BOARDROOM (z = 790)
+  buildInteriorRoom('bank-penthouse', 790, '40F SKYLINE TRADING FLOOR', {
+    subtitle: 'MARKET TICKERS · OPENING BELL · SKYLINE VIEW',
+    width: 16, depth: 16, height: 4.8,
+    floor: '#d8e0e8', floorMap: intMarbleTex, floorRough: 0.16, wall: '#1b2434', wallMap: intWallTex, ceiling: '#111622',
+    lightColor: '#e0f2fe', accentColor: '#32d583', signBg: '#0a1420',
+    noStreetExit: true,
+    spawnLocal: { x: -5.4, z: 2.2 },
+    elevator: { style: 'brass', floorLabel: 'FLOOR 40 · TRADING', floors: BANK_TOWER_FLOORS },
+    populate(room, cx, cz, cols, props) {
+      // Sleek Glass Executive Table + Glowing Green/Amber Stock Ticker Strip!
+      room.add(new Mesh3D(geoBox(6.4, 0.14, 2.6), createMaterial({ color: '#93c5fd', transparent: true, opacity: 0.65, roughness: 0.1 })).setPos(1.2, 0.92, -1.2));
+      room.add(new Mesh3D(geoBox(4.8, 0.82, 0.9), elevSteelMat).setPos(1.2, 0.48, -1.2));
+      cols.push({ minX: cx - 2.1, maxX: cx + 4.5, minZ: cz - 2.65, maxZ: cz + 0.25 });
+      room.add(new Mesh3D(geoBox(14.5, 0.42, 0.14), intNeonMint).setPos(0, 3.85, -7.65));
+      // Bronze Opening Market Bell Podium
+      room.add(new Mesh3D(geoBox(0.95, 1.15, 0.95), elevDarkMat).setPos(5.4, 0.65, -4.5));
+      room.add(new Mesh3D(geoCone(0.28, 0.42, 12), intGoldMat).setPos(5.4, 1.48, -4.5));
+      cols.push({ minX: cx + 4.75, maxX: cx + 6.05, minZ: cz - 5.15, maxZ: cz - 3.85 });
+      props.push({
+        id: 'market-bell', x: cx + 5.4, z: cz - 2.8, radius: 2.5, mood: 'is-kiosk',
+        label: 'Ring the Opening Market Bell!', actionType: 'bell',
+        sfx: 'bell', message: 'CLANG-CLANG! Nowhere Exchange is OPEN — transit stock jumps +12.4%!'
+      });
+    }
+  });
+
+  // 17. TRANSIT HQ — FLOOR 30: DISPATCH OBSERVATORY WITH LIVE 3D HOLO RAIL TABLE! (z = 840)
+  buildInteriorRoom('hq-observatory', 840, '30F RAIL DISPATCH OBSERVATORY', {
+    subtitle: 'HOLOGRAPHIC 12-STATION CORRIDOR TABLE',
+    width: 16, depth: 16, height: 4.8,
+    floor: '#161c28', floorRough: 0.22, floorMetal: 0.32, wall: '#101624', ceiling: '#090d16',
+    lightColor: '#a5b4fc', accentColor: '#22d3ee', signBg: '#09111f',
+    noStreetExit: true,
+    spawnLocal: { x: -5.4, z: 2.2 },
+    elevator: { style: 'cyber', floorLabel: 'FLOOR 30 · OBS', floors: TRANSIT_HQ_FLOORS },
+    populate(room, cx, cz, cols, props) {
+      // Giant Center Holographic Rail Corridor Table with Animated Miniature 2066A!
+      room.add(new Mesh3D(geoBox(7.8, 0.95, 2.8), elevDarkMat).setPos(1.0, 0.55, -1.6));
+      room.add(new Mesh3D(geoBox(7.2, 0.08, 0.32), intNeonCyan).setPos(1.0, 1.08, -1.6));
+      for (let si = 0; si < 12; si++) {
+        room.add(new Mesh3D(geoCylinder(0.08, 0.08, 0.22, 8), elevCallAmberMat).setPos(-2.3 + si * 0.6, 1.18, -1.6));
+      }
+      const miniTrain = new Mesh3D(geoBox(0.62, 0.22, 0.24), intNeonPink).setPos(1.0, 1.24, -1.6);
+      room.add(miniTrain);
+      interiorAnims.miniTrain = miniTrain;
+      cols.push({ minX: cx - 3.0, maxX: cx + 5.0, minZ: cz - 3.15, maxZ: cz - 0.05 });
+      props.push({
+        id: 'hq-pa-test', x: cx + 1.0, z: cz + 0.9, radius: 2.6, mood: 'is-kiosk',
+        label: 'Test System-Wide 12-Station PA Chime', actionType: 'chime',
+        sfx: 'elevator', message: 'System-wide PA Chime broadcast across all 12 stations from Hit Avenue to Aurora Terminus!'
+      });
+    }
+  });
+
+  // 18. RESIDENTIAL TOWER — FLOOR 1: MODERN APARTMENT LOBBY (z = 890)
+  buildInteriorRoom('apt-lobby', 890, 'RESIDENTIAL TOWER LOBBY', {
+    subtitle: 'MAILROOM · ELEVATOR TO 8F LOFT & 18F GARDEN',
+    floor: '#d6cfc4', floorMap: intWoodTex, wall: '#38403c', wallMap: intWallTex, ceiling: '#1b201e',
+    lightColor: '#fff1d0', accentColor: '#34d399', signBg: '#0f201a',
+    elevator: { style: 'steel', floorLabel: 'FLOOR 01 · LOBBY', floors: APT_TOWER_FLOORS },
+    populate(room, cx, cz, cols, props) {
+      // Brass Mailbox Bank + Parcel Lockers + Indoor Potted Tree!
+      room.add(new Mesh3D(geoBox(5.6, 2.2, 0.65), elevBrassMat).setPos(1.2, 1.2, -5.8));
+      cols.push({ minX: cx - 1.8, maxX: cx + 4.2, minZ: cz - 6.3, maxZ: cz - 5.3 });
+      room.add(new Mesh3D(geoCylinder(0.6, 0.45, 0.85, 10), stoneRimMat).setPos(4.8, 0.5, 0.4));
+      room.add(new Mesh3D(geoSphere(1.15, 10, 8), createMaterial({ map: foliageTex, color: '#2f6e3a', roughness: 0.85 })).setPos(4.8, 2.0, 0.4));
+      cols.push({ minX: cx + 4.0, maxX: cx + 5.6, minZ: cz - 0.4, maxZ: cz + 1.2 });
+      props.push({
+        id: 'apt-mail', x: cx + 1.2, z: cz - 4.4, radius: 2.3, mood: 'is-kiosk',
+        label: 'Check Resident Parcel Locker', actionType: 'chime',
+        sfx: 'chime', message: 'Parcel Locker #8B: Take the West-wall Elevator up to the 8F Gamer Loft or 18F Rooftop Botanical Conservatory!'
+      });
+    }
+  });
+
+  // 19. RESIDENTIAL TOWER — FLOOR 8: PENTHOUSE GAMER & SYNTH LOFT (z = 940)
+  buildInteriorRoom('apt-loft', 940, '8F PENTHOUSE GAMER LOFT', {
+    subtitle: 'DUAL-MONITOR RIG · SYNTH · MINI-FRIDGE',
+    floor: '#9e7f62', floorMap: intWoodTex, wall: '#282634', wallMap: intWallTex, ceiling: '#15141c',
+    lightColor: '#c4b5fd', accentColor: '#34d399', signBg: '#111827',
+    noStreetExit: true,
+    spawnLocal: { x: -4.4, z: 2.2 },
+    elevator: { style: 'steel', floorLabel: 'FLOOR 08 · LOFT', floors: APT_TOWER_FLOORS },
+    populate(room, cx, cz, cols, props) {
+      // Dual-Monitor RGB Gaming Desk!
+      room.add(new Mesh3D(geoBox(3.4, 0.82, 1.15), elevDarkMat).setPos(1.5, 0.48, -5.2));
+      room.add(new Mesh3D(geoBox(1.15, 0.72, 0.08), intNeonCyan).setPos(0.75, 1.32, -5.45));
+      room.add(new Mesh3D(geoBox(1.15, 0.72, 0.08), intNeonPink).setPos(2.25, 1.32, -5.45));
+      room.add(new Mesh3D(geoBox(0.9, 0.06, 0.32), intNeonViolet).setPos(1.5, 0.94, -4.95));
+      cols.push({ minX: cx - 0.35, maxX: cx + 3.35, minZ: cz - 5.95, maxZ: cz - 4.45 });
+      // Cozy Living Room Sofa + Mini-Fridge!
+      room.add(new Mesh3D(geoBox(3.2, 0.8, 1.35), createMaterial({ color: '#334155', roughness: 0.88 })).setPos(1.8, 0.48, 0.5));
+      cols.push({ minX: cx + 0.0, maxX: cx + 3.6, minZ: cz - 0.3, maxZ: cz + 1.3 });
+      room.add(new Mesh3D(geoBox(0.95, 1.35, 0.9), createMaterial({ color: '#e11d48', roughness: 0.35, metalness: 0.45 })).setPos(5.4, 0.75, -4.8));
+      cols.push({ minX: cx + 4.8, maxX: cx + 6.0, minZ: cz - 5.4, maxZ: cz - 4.2 });
+      props.push(
+        {
+          id: 'loft-synth', x: cx + 1.5, z: cz - 3.6, radius: 2.3, mood: 'is-kiosk',
+          label: 'Jam on RGB Synth & Gaming Rig', actionType: 'synth',
+          sfx: 'synth', message: 'Analog arpeggio ripples through the loft studio monitors!'
+        },
+        {
+          id: 'loft-fridge', x: cx + 5.0, z: cz - 3.4, radius: 2.2, mood: 'is-seat',
+          label: 'Grab Ice-Cold Drink from Mini-Fridge (+Energy)', actionType: 'boost',
+          sfx: 'chime', message: 'Ice-cold sparkling yuzu soda! Sprint Energy & Health maxed out.'
+        }
+      );
+    }
+  });
+
+  // 20. RESIDENTIAL TOWER — FLOOR 18: ROOFTOP BOTANICAL CONSERVATORY (z = 990)
+  buildInteriorRoom('apt-garden', 990, '18F ROOFTOP CONSERVATORY', {
+    subtitle: 'GLASS GREENHOUSE · KOI POND · CITRUS GROVE',
+    width: 16, depth: 16, height: 5.0,
+    floor: '#6b7064', floorMap: intMarbleTex, wall: '#20382e', wallMap: intWallTex, ceiling: '#122826',
+    lightColor: '#d9f99d', accentColor: '#34d399', signBg: '#0d2219',
+    noStreetExit: true,
+    windowStyle: 'aurora',
+    spawnLocal: { x: -5.4, z: 2.2 },
+    elevator: { style: 'steel', floorLabel: 'FLOOR 18 · GARDEN', floors: APT_TOWER_FLOORS },
+    populate(room, cx, cz, cols, props) {
+      // Glowing Indoor Koi Pond!
+      room.add(new Mesh3D(geoCylinder(2.6, 2.8, 0.45, 16), stoneRimMat).setPos(2.0, 0.28, -1.2));
+      room.add(new Mesh3D(geoCylinder(2.2, 2.2, 0.14, 16), intPoolMat).setPos(2.0, 0.48, -1.2));
+      // Little orange koi fish dots in the pond
+      [[1.3, -1.6], [2.6, -0.8], [2.1, -1.9]].forEach(([kx, kz]) => {
+        room.add(new Mesh3D(geoSphere(0.14, 8, 6), createMaterial({ color: '#fb923c', emissive: '#f97316', emissiveIntensity: 0.5 })).setPos(kx, 0.56, kz));
+      });
+      cols.push({ minX: cx - 0.8, maxX: cx + 4.8, minZ: cz - 4.0, maxZ: cz + 1.6 });
+      // Raised Cedar Planter Beds with Lush Citrus Foliage!
+      [[5.6, -4.4], [-1.8, -5.2]].forEach(([px, pz]) => {
+        room.add(new Mesh3D(geoBox(2.4, 0.72, 1.5), warmTimberMat).setPos(px, 0.42, pz));
+        room.add(new Mesh3D(geoSphere(1.05, 10, 8), createMaterial({ map: foliageTex, color: '#3b823f', roughness: 0.85 })).setPos(px, 1.55, pz));
+        room.add(new Mesh3D(geoSphere(0.14, 8, 6), yuzuMat).setPos(px + 0.4, 1.65, pz + 0.5));
+        cols.push({ minX: cx + px - 1.35, maxX: cx + px + 1.35, minZ: cz + pz - 0.9, maxZ: cz + pz + 0.9 });
+      });
+      props.push({
+        id: 'garden-koi', x: cx - 1.3, z: cz - 1.2, radius: 2.5, mood: 'is-seat',
+        label: 'Feed the Conservatory Koi Fish (+Full HP)', actionType: 'boost',
+        sfx: 'splash', message: 'The koi shimmer to the surface beneath the glass roof! Peaceful serenity restores full HP & Energy.'
+      });
+    }
+  });
+
+  // 21. 24H MIDNIGHT CHROME DINER (z = 1040)
+  buildInteriorRoom('diner', 1040, 'MIDNIGHT 24H CHROME DINER', {
+    subtitle: 'SHAKES · PANCAKES · VINTAGE JUKEBOX',
+    width: 16, depth: 14,
+    floor: '#d8dee6', floorMap: intMarbleTex, floorRough: 0.25, wall: '#3c1824', wallMap: intWallTex, ceiling: '#1c1218',
+    lightColor: '#ffd4c4', accentColor: '#fb7185', signBg: '#260b12',
+    populate(room, cx, cz, cols, props) {
+      const redBoothMat = createMaterial({ color: '#b91c1c', roughness: 0.62 });
+      const chromeMat = elevSteelMat;
+      // Chrome Milkshake Counter + Spinning Barstools
+      room.add(new Mesh3D(geoBox(8.2, 1.05, 1.25), chromeMat).setPos(-1.2, 0.6, -3.4));
+      room.add(new Mesh3D(geoBox(8.2, 0.14, 1.32), intNeonPink).setPos(-1.2, 1.15, -3.4));
+      cols.push({ minX: cx - 5.5, maxX: cx + 3.1, minZ: cz - 4.2, maxZ: cz - 2.6 });
+      [-4.2, -2.4, -0.6, 1.2].forEach((sx) => {
+        room.add(new Mesh3D(geoCylinder(0.28, 0.26, 0.72, 10), redBoothMat).setPos(sx, 0.42, -1.9));
+        cols.push({ minX: cx + sx - 0.36, maxX: cx + sx + 0.36, minZ: cz - 2.26, maxZ: cz - 1.54 });
+      });
+      // Red Vinyl Diner Booths along East Wall
+      [-1.8, 2.2].forEach((bz) => {
+        room.add(new Mesh3D(geoBox(2.2, 0.88, 1.4), createMaterial({ color: '#f8fafc', roughness: 0.35 })).setPos(5.4, 0.5, bz));
+        room.add(new Mesh3D(geoBox(2.2, 1.1, 0.6), redBoothMat).setPos(5.4, 0.62, bz - 1.0));
+        room.add(new Mesh3D(geoBox(2.2, 1.1, 0.6), redBoothMat).setPos(5.4, 0.62, bz + 1.0));
+        cols.push({ minX: cx + 4.1, maxX: cx + 6.7, minZ: cz + bz - 1.4, maxZ: cz + bz + 1.4 });
+      });
+      // Glowing Vintage Wurlitzer Jukebox on West Wall!
+      room.add(new Mesh3D(geoBox(1.1, 2.1, 1.2), elevBrassMat).setPos(-6.4, 1.12, 0.5));
+      room.add(new Mesh3D(geoBox(0.18, 1.5, 0.85), intNeonCyan).setPos(-5.8, 1.2, 0.5));
+      cols.push({ minX: cx - 7.1, maxX: cx - 5.6, minZ: cz - 0.25, maxZ: cz + 1.25 });
+      props.push(
+        {
+          id: 'diner-jukebox', x: cx - 4.8, z: cz + 0.5, radius: 2.4, mood: 'is-kiosk',
+          label: 'Play Vintage Neon Jukebox', actionType: 'jukebox',
+          sfx: 'jazz', message: 'Classic late-night electric piano riff fills the chrome diner!'
+        },
+        {
+          id: 'diner-food', x: cx - 0.6, z: cz - 0.8, radius: 2.3, mood: 'is-seat',
+          label: 'Order Midnight Pancakes & Shake (+100% HP/Energy)', actionType: 'boost',
+          sfx: 'chime', message: 'Short stack & vanilla malt served hot! Health & Sprint Energy at 100%.'
+        }
+      );
+    }
+  });
+
+  // 22. SKYLINE GRAND CINEMA THEATER (z = 1090)
+  buildInteriorRoom('cinema', 1090, 'SKYLINE GRAND CINEMA', {
+    subtitle: 'WIDESCREEN PROJECTION · BUTTERED POPCORN',
+    width: 16, depth: 16, height: 5.2,
+    floor: '#2b1420', floorRough: 0.88, wall: '#1d1024', ceiling: '#0d0812',
+    lightColor: '#c084fc', accentColor: '#f59e0b', signBg: '#180c24',
+    populate(room, cx, cz, cols, props) {
+      // Giant Glowing Widescreen Cinema Screen on North Wall!
+      const scrMat = createMaterial({ color: '#bae6fd', emissive: '#38bdf8', emissiveIntensity: 1.45, roughness: 0.2 });
+      interiorAnims.cinemaScreenMat = scrMat;
+      room.add(new Mesh3D(geoBox(11.6, 3.6, 0.22), elevDarkMat).setPos(0, 2.6, -7.55));
+      room.add(new Mesh3D(geoBox(10.8, 3.1, 0.12), scrMat).setPos(0, 2.6, -7.4));
+      // 3 Rows of Plush Red Velvet Theater Seats!
+      [-2.8, -0.4, 2.0].forEach((rz, ri) => {
+        room.add(new Mesh3D(geoBox(9.2, 0.92, 0.95), intVelvetMat).setPos(0, 0.52 + ri * 0.16, rz));
+        cols.push({ minX: cx - 4.75, maxX: cx + 4.75, minZ: cz + rz - 0.62, maxZ: cz + rz + 0.62 });
+      });
+      // Popcorn Concession Counter at Rear-Right
+      room.add(new Mesh3D(geoBox(2.8, 1.05, 1.1), elevDarkMat).setPos(5.2, 0.6, 5.4));
+      room.add(new Mesh3D(geoBox(0.95, 0.85, 0.75), yuzuMat).setPos(5.2, 1.52, 5.4));
+      cols.push({ minX: cx + 3.6, maxX: cx + 6.8, minZ: cz + 4.7, maxZ: cz + 6.1 });
+      props.push(
+        {
+          id: 'cinema-popcorn', x: cx + 5.2, z: cz + 3.9, radius: 2.4, mood: 'is-seat',
+          label: 'Grab Hot Buttered Popcorn (+Full HP/Energy)', actionType: 'boost',
+          sfx: 'chime', message: 'Freshly popped cinema bucket! Health & Sprint Energy restored.'
+        },
+        {
+          id: 'cinema-reel', x: cx - 5.8, z: cz - 3.6, radius: 2.8, mood: 'is-kiosk',
+          label: 'Switch 70mm Cinema Film Reel', actionType: 'cinema',
+          sfx: 'synth', message: 'Projector reel switched! New widescreen feature rolling on the main screen.'
+        }
+      );
+    }
+  });
+
+  // 23. NOWHERE SOUND & SYNTH RECORDING STUDIO (z = 1140)
+  buildInteriorRoom('studio', 1140, 'NOWHERE SOUND STUDIO', {
+    subtitle: '32-CH MIXING CONSOLE · VOCAL BOOTH · SYNTHS',
+    width: 16, depth: 14,
+    floor: '#6b4c38', floorMap: intWoodTex, wall: '#241e2c', wallMap: intWallTex, ceiling: '#120f18',
+    lightColor: '#f0abfc', accentColor: '#ec4899', signBg: '#1f1021',
+    populate(room, cx, cz, cols, props) {
+      // Massive 32-Channel Studio Mixing Console!
+      room.add(new Mesh3D(geoBox(5.6, 0.95, 1.65), elevDarkMat).setPos(-0.8, 0.55, -2.6));
+      room.add(new Mesh3D(geoBox(5.2, 0.14, 1.25), intNeonCyan).setPos(-0.8, 1.06, -2.6).setRot(0.18, 0, 0));
+      cols.push({ minX: cx - 3.8, maxX: cx + 2.2, minZ: cz - 3.6, maxZ: cz - 1.6 });
+      // Glowing ON AIR Sign!
+      const onAirTex = createStorefrontSignTexture('ON AIR', 'LIVE RECORDING SESSION', '#3b0909', '#ef4444');
+      room.add(new Mesh3D(geoPlane(2.8, 0.85), createMaterial({ map: onAirTex, emissiveMap: onAirTex, emissive: '#ff4444', emissiveIntensity: 1.2, doubleSided: true })).setPos(5.4, 3.2, -6.7));
+      // 3D Acoustic Drum Kit + Modular Synth Tower!
+      room.add(new Mesh3D(geoCylinder(0.55, 0.55, 0.65, 14), createMaterial({ color: '#b91c1c', roughness: 0.35 })).setPos(5.0, 0.62, -1.8).setRot(Math.PI * 0.5, 0, 0));
+      room.add(new Mesh3D(geoCylinder(0.32, 0.32, 0.25, 12), elevSteelMat).setPos(4.2, 0.92, -1.3));
+      room.add(new Mesh3D(geoCylinder(0.38, 0.38, 0.04, 12), intGoldMat).setPos(5.9, 1.42, -1.4));
+      cols.push({ minX: cx + 3.7, maxX: cx + 6.4, minZ: cz - 2.8, maxZ: cz - 0.6 });
+      // Analog Synth Rack on West Wall
+      room.add(new Mesh3D(geoBox(1.1, 1.45, 3.2), elevDarkMat).setPos(-6.2, 0.8, 0.2));
+      room.add(new Mesh3D(geoBox(0.16, 0.95, 2.8), intNeonPink).setPos(-5.6, 1.05, 0.2));
+      cols.push({ minX: cx - 6.9, maxX: cx - 5.4, minZ: cz - 1.5, maxZ: cz + 1.9 });
+      props.push(
+        {
+          id: 'studio-synth', x: cx - 0.8, z: cz - 0.6, radius: 2.5, mood: 'is-kiosk',
+          label: 'Record Analog Synth Chord Progression', actionType: 'synth',
+          sfx: 'synth', message: 'ON AIR! Rich analog synth chord recorded clean to tape!'
+        },
+        {
+          id: 'studio-drums', x: cx + 3.4, z: cz - 0.2, radius: 2.4, mood: 'is-seat',
+          label: 'Play Live Acoustic Drum Fill', actionType: 'dj',
+          sfx: 'dj', message: 'Tight studio drum fill echoing through the live room!'
+        }
+      );
+    }
+  });
+
+  // 24. MIDTOWN LUXURY SPA, GYM & INDOOR LAP POOL (z = 1190)
+  buildInteriorRoom('gym', 1190, 'MIDTOWN ATHLETIC & SPA CLUB', {
+    subtitle: 'HEATED INDOOR LAP POOL · WEIGHTS · CEDAR SAUNA',
+    width: 18, depth: 16, height: 4.8,
+    floor: '#cad5df', floorMap: intMarbleTex, floorRough: 0.24, wall: '#243840', wallMap: intWallTex, ceiling: '#132026',
+    lightColor: '#ccfbf1', accentColor: '#2dd4bf', signBg: '#0b2229',
+    populate(room, cx, cz, cols, props) {
+      // Shimmering Heated Turquoise Lap Pool!
+      room.add(new Mesh3D(geoBox(6.2, 0.35, 9.6), createMaterial({ map: intMarbleTex, color: '#e2e8f0', roughness: 0.2 })).setPos(4.2, 0.22, -1.0));
+      room.add(new Mesh3D(geoBox(5.4, 0.14, 8.8), intPoolMat).setPos(4.2, 0.40, -1.0));
+      room.add(new Mesh3D(geoBox(0.08, 0.08, 8.6), yuzuMat).setPos(4.2, 0.48, -1.0)); // Pool lane divider!
+      cols.push({ minX: cx + 1.0, maxX: cx + 7.4, minZ: cz - 5.9, maxZ: cz + 3.9 });
+      // Twin 3D Treadmills + Barbell Weight Bench on West Side!
+      [-6.2, -4.0].forEach((tx) => {
+        room.add(new Mesh3D(geoBox(1.1, 0.28, 2.3), elevDarkMat).setPos(tx, 0.22, -4.2));
+        room.add(new Mesh3D(geoBox(1.0, 1.25, 0.24), elevSteelMat).setPos(tx, 0.92, -5.2));
+        room.add(new Mesh3D(geoBox(0.75, 0.32, 0.08), intNeonCyan).setPos(tx, 1.38, -5.05));
+        cols.push({ minX: cx + tx - 0.72, maxX: cx + tx + 0.72, minZ: cz - 5.5, maxZ: cz - 2.9 });
+      });
+      // Cedar Steam Sauna Alcove (West-South)
+      room.add(new Mesh3D(geoBox(3.0, 2.8, 2.8), warmTimberMat).setPos(-6.2, 1.48, 2.2));
+      cols.push({ minX: cx - 7.9, maxX: cx - 4.5, minZ: cz + 0.6, maxZ: cz + 3.8 });
+      props.push(
+        {
+          id: 'gym-sauna', x: cx - 3.6, z: cz + 2.2, radius: 2.5, mood: 'is-seat',
+          label: 'Relax in Cedar Steam Sauna (+100% HP & Energy)', actionType: 'boost',
+          sfx: 'chime', message: 'Aromatic cedar steam melts all fatigue! Health & Sprint Energy at 100%.'
+        },
+        {
+          id: 'gym-pool', x: cx + 0.2, z: cz - 1.0, radius: 2.4, mood: 'is-kiosk',
+          label: 'Swim Laps in Heated Indoor Pool', actionType: 'boost',
+          sfx: 'splash', message: 'Four crisp freestyle laps! Feel energized and ready to sprint.'
+        }
+      );
+    }
+  });
+
+  // 25. MODERN ART & HOLOGRAM MUSEUM (z = 1240)
+  buildInteriorRoom('museum', 1240, 'CONTEMPORARY ART MUSEUM', {
+    subtitle: 'SCULPTURE COURT · FRAMED WORKS · AUDIO GUIDE',
+    width: 16, depth: 16, height: 5.0,
+    floor: '#e4e8ee', floorMap: intMarbleTex, floorRough: 0.14, wall: '#d0d6df', wallMap: intWallTex, ceiling: '#252c38',
+    lightColor: '#ffffff', accentColor: '#38bdf8', signBg: '#0f172a',
+    populate(room, cx, cz, cols, props) {
+      // Revolving Centerpiece Kinetic Sculpture on Marble Plinth!
+      room.add(new Mesh3D(geoBox(2.2, 1.05, 2.2), createMaterial({ map: intMarbleTex, color: '#f8fafc', roughness: 0.16 })).setPos(0, 0.6, -1.0));
+      const sculp = new Node3D().setPos(0, 2.15, -1.0);
+      sculp.add(new Mesh3D(geoBox(1.15, 1.15, 1.15), intGoldMat).setRot(0.6, 0.7, 0.4));
+      sculp.add(new Mesh3D(geoCylinder(1.25, 1.25, 0.1, 18), intNeonCyan).setRot(0.9, 0, 0.5));
+      room.add(sculp);
+      interiorAnims.museumSculpture = sculp;
+      cols.push({ minX: cx - 1.35, maxX: cx + 1.35, minZ: cz - 2.35, maxZ: cz + 0.35 });
+      // Large Framed Modern Art Canvases along West & East Gallery Walls!
+      const artSpecs = [
+        { x: -7.7, z: -2.4, ry: Math.PI * 0.5, col: '#e11d48', sub: '#facc15' },
+        { x: -7.7, z: 2.2, ry: Math.PI * 0.5, col: '#2563eb', sub: '#38bdf8' },
+        { x: 7.7, z: -2.4, ry: -Math.PI * 0.5, col: '#059669', sub: '#a7f3d0' },
+        { x: 7.7, z: 2.2, ry: -Math.PI * 0.5, col: '#7c3aed', sub: '#f472b6' }
+      ];
+      artSpecs.forEach((a) => {
+        room.add(new Mesh3D(geoBox(0.14, 2.35, 3.1), elevDarkMat).setPos(a.x, 2.4, a.z));
+        room.add(new Mesh3D(geoBox(0.18, 1.95, 2.65), createMaterial({ color: a.col, emissive: a.sub, emissiveIntensity: 0.25 })).setPos(a.x + (a.x < 0 ? 0.04 : -0.04), 2.4, a.z));
+      });
+      props.push({
+        id: 'museum-guide', x: cx, z: cz + 1.4, radius: 2.5, mood: 'is-kiosk',
+        label: 'Listen to Curator Sculpture Audio Guide', actionType: 'chime',
+        sfx: 'chime', message: 'Curator Note: "Orbital Transit #9" celebrates the twin-city Mountain Tunnel linking Hit Avenue and Northstar City.'
+      });
+    }
+  });
+
+  // 26. RETRO BOWLING & BILLIARDS HALL (z = 1290) — WITH REAL ANIMATED BOWLING STRIKE!
+  buildInteriorRoom('bowling', 1290, 'NOWHERE STRIKE BOWLING', {
+    subtitle: 'NEON LANES · INTERACTIVE STRIKE · POOL TABLE',
+    width: 16, depth: 18, height: 4.8,
+    floor: '#282234', floorMap: intWoodTex, wall: '#1f182e', wallMap: intWallTex, ceiling: '#120d1c',
+    lightColor: '#f5d0fe', accentColor: '#f59e0b', signBg: '#1d1026',
+    populate(room, cx, cz, cols, props) {
+      const laneMat = createMaterial({ map: intWoodTex, color: '#d8ab72', roughness: 0.18, metalness: 0.12 });
+      const pinMat = createMaterial({ color: '#f8fafc', roughness: 0.25 });
+      const pinStripe = createMaterial({ color: '#dc2626', roughness: 0.35 });
+      // Twin Polished Hardwood Bowling Lanes with Glowing Neon Gutter Rails!
+      [-4.2, -1.4].forEach((lx, laneIdx) => {
+        room.add(new Mesh3D(geoBox(1.85, 0.12, 11.2), laneMat).setPos(lx, 0.12, -2.0));
+        room.add(new Mesh3D(geoBox(0.12, 0.18, 11.2), laneIdx === 0 ? intNeonCyan : intNeonPink).setPos(lx - 1.0, 0.18, -2.0));
+        room.add(new Mesh3D(geoBox(0.12, 0.18, 11.2), laneIdx === 0 ? intNeonCyan : intNeonPink).setPos(lx + 1.0, 0.18, -2.0));
+        // 10-Pin Bowling Triangle at Far End of Each Lane!
+        const rows = [[0], [-0.26, 0.26], [-0.52, 0, 0.52], [-0.78, -0.26, 0.26, 0.78]];
+        rows.forEach((row, ri) => {
+          row.forEach((ox) => {
+            const pNode = new Node3D().setPos(lx + ox, 0.42, -6.2 - ri * 0.34);
+            pNode.add(new Mesh3D(geoCylinder(0.06, 0.11, 0.52, 8), pinMat));
+            pNode.add(new Mesh3D(geoCylinder(0.068, 0.068, 0.08, 8), pinStripe).setPos(0, 0.1, 0));
+            room.add(pNode);
+            if (laneIdx === 0) {
+              interiorAnims.bowlingPins.push({ node: pNode, baseX: lx + ox, baseY: 0.42, baseZ: -6.2 - ri * 0.34, vx: (ox || 0.2) * 3.8, vz: -2.4 - ri * 0.6 });
+            }
+          });
+        });
+      });
+      // Solid Lane Guardrail so players bowl from the foul line without walking on the waxed lanes
+      cols.push({ minX: cx - 5.6, maxX: cx - 0.1, minZ: cz - 7.8, maxZ: cz + 2.8 });
+      // Animated 3D Neon Bowling Ball waiting on Lane 1!
+      const bBall = new Mesh3D(geoSphere(0.24, 12, 10), createMaterial({ color: '#ec4899', emissive: '#be185d', emissiveIntensity: 0.5, roughness: 0.15 })).setPos(-4.2, 0.42, 2.8);
+      room.add(bBall);
+      interiorAnims.bowlingBall = bBall;
+      // Emerald Felt Billiards / Pool Table on East Side!
+      room.add(new Mesh3D(geoBox(2.4, 0.92, 4.2), warmTimberMat).setPos(4.5, 0.52, -0.6));
+      room.add(new Mesh3D(geoBox(2.0, 0.08, 3.8), createMaterial({ color: '#059669', roughness: 0.85 })).setPos(4.5, 1.0, -0.6));
+      cols.push({ minX: cx + 3.1, maxX: cx + 5.9, minZ: cz - 2.9, maxZ: cz + 1.7 });
+      props.push(
+        {
+          id: 'bowling-roll', x: cx - 4.2, z: cz + 4.4, radius: 2.6, mood: 'is-quest',
+          label: 'Roll Bowling Ball Down Lane 1 (STRIKE!)', actionType: 'bowling',
+          sfx: 'bowling', message: 'STRIKE!! All 10 pins sent flying down Lane 1!'
+        },
+        {
+          id: 'bowling-pool', x: cx + 2.4, z: cz - 0.6, radius: 2.4, mood: 'is-seat',
+          label: 'Break the Rack on the Pool Table', actionType: 'chime',
+          sfx: 'metal', message: 'CRACK! Clean 8-ball break — three stripes drop straight into the corner pockets!'
+        }
+      );
+    }
+  });
+
+  // 27. VELVET UNDERGROUND & CYBER-JAZZ NIGHTCLUB (z = 1340)
+  buildInteriorRoom('club', 1340, 'STARLIGHT CYBER-JAZZ CLUB', {
+    subtitle: 'NEON DANCEFLOOR · HOLO PRISM · LIVE DJ',
+    width: 16, depth: 16, height: 5.0,
+    floor: '#120e1e', wall: '#180d26', ceiling: '#090612',
+    lightColor: '#ec4899', accentColor: '#22d3ee', signBg: '#1f0b24',
+    populate(room, cx, cz, cols, props) {
+      // Illuminated Checkerboard Neon Dancefloor Tiles!
+      const danceCols = [intNeonPink, intNeonCyan, intNeonViolet, intNeonMint];
+      for (let gx = -2; gx <= 2; gx++) {
+        for (let gz = -2; gz <= 2; gz++) {
+          const dm = danceCols[(gx + gz + 8) % 4];
+          room.add(new Mesh3D(geoBox(1.18, 0.06, 1.18), dm).setPos(gx * 1.3, 0.11, gz * 1.3 - 0.5));
+        }
+      }
+      // Spinning Holographic Disco Prism Suspended Overhead!
+      const prism = new Mesh3D(geoSphere(0.82, 10, 8), intNeonCyan).setPos(0, 3.8, -0.5);
+      room.add(prism);
+      interiorAnims.discoPrism = prism;
+      // Glowing Cyber Bar + DJ Stage on North Wall!
+      room.add(new Mesh3D(geoBox(6.8, 1.15, 1.4), elevDarkMat).setPos(0, 0.65, -5.4));
+      room.add(new Mesh3D(geoBox(6.8, 0.14, 1.45), intNeonPink).setPos(0, 1.25, -5.4));
+      cols.push({ minX: cx - 3.6, maxX: cx + 3.6, minZ: cz - 6.3, maxZ: cz - 4.5 });
+      props.push({
+        id: 'club-drop', x: cx, z: cz - 3.6, radius: 2.8, mood: 'is-kiosk',
+        label: 'Drop Cyber-Jazz Lightshow & Bass!', actionType: 'dj',
+        sfx: 'dj', message: 'Club lasers & sub-bass shaking the dancefloor!'
+      });
+    }
+  });
+
+  // 28. HIT AVENUE MAPLE PRESS CIDER MILL (z = 1390)
+  buildInteriorRoom('cider-mill', 1390, 'MAPLE PRESS CIDER MILL', {
+    subtitle: 'HEIRLOOM APPLE PRESS · OAK BARRELS · HIT AVE',
+    floor: '#7a5233', floorMap: intWoodTex, wall: '#4d301e', wallMap: intWoodTex, ceiling: '#2b1b11',
+    lightColor: '#ffcf80', accentColor: '#ffae34', signBg: '#2b160c',
+    populate(room, cx, cz, cols, props) {
+      // Stacked Oak Cider Barrels along West & East Walls!
+      [-5.2, 5.2].forEach((bx) => {
+        [-3.2, -1.2, 0.8].forEach((bz) => {
+          room.add(new Mesh3D(geoCylinder(0.62, 0.62, 1.25, 12), warmTimberMat).setPos(bx, 0.7, bz));
+          room.add(new Mesh3D(geoCylinder(0.65, 0.65, 0.1, 12), ironMat).setPos(bx, 0.95, bz));
+        });
+        cols.push({ minX: cx + bx - 0.85, maxX: cx + bx + 0.85, minZ: cz - 4.0, maxZ: cz + 1.6 });
+      });
+      // Center Wooden Cider Tasting Bar & Apple Press!
+      room.add(new Mesh3D(geoBox(5.2, 1.05, 1.3), warmTimberMat).setPos(0, 0.6, -2.6));
+      room.add(new Mesh3D(geoCylinder(0.28, 0.24, 0.45, 10), yuzuMat).setPos(-1.1, 1.36, -2.5));
+      room.add(new Mesh3D(geoCylinder(0.28, 0.24, 0.45, 10), yuzuMat).setPos(1.1, 1.36, -2.5));
+      cols.push({ minX: cx - 2.8, maxX: cx + 2.8, minZ: cz - 3.4, maxZ: cz - 1.8 });
+      props.push({
+        id: 'cider-taste', x: cx, z: cz - 0.9, radius: 2.5, mood: 'is-seat',
+        label: 'Drink Warm Spiced Maple Cider (+100% HP/Energy)', actionType: 'boost',
+        sfx: 'chime', message: 'Freshly pressed Hit Avenue spiced maple cider! Full Health & Sprint Energy restored.'
+      });
+    }
+  });
+
+  // 29. AMBER CROSSING CLOCKTOWER — FLOOR 1: GEAR CHAMBER (z = 1440, with Antique Belfry Lift!)
+  buildInteriorRoom('clocktower', 1440, 'CLOCKTOWER GEAR CHAMBER', {
+    subtitle: 'AMBER CROSSING · WORKING BELFRY LIFT',
+    width: 14, depth: 14, height: 5.2,
+    floor: '#4c4944', floorMap: intMarbleTex, wall: '#543528', wallMap: intWallTex, ceiling: '#261a14',
+    lightColor: '#ffd480', accentColor: '#f59e0b', signBg: '#1c140e',
+    elevator: { style: 'brass', floorLabel: 'FLOOR 01 · GEARS', floors: CLOCKTOWER_FLOORS },
+    populate(room, cx, cz, cols, props) {
+      // Giant Interlocking Spinning 3D Brass Clockwork Gears + Swinging Pendulum!
+      const gearSpecs = [
+        { x: 1.0, y: 2.6, z: -4.2, r: 1.55, speed: 0.75 },
+        { x: 3.4, y: 2.1, z: -4.0, r: 1.05, speed: -1.12 },
+        { x: -1.4, y: 3.1, z: -4.1, r: 0.95, speed: -1.25 }
+      ];
+      gearSpecs.forEach((g) => {
+        const gNode = new Node3D().setPos(g.x, g.y, g.z);
+        gNode.add(new Mesh3D(geoCylinder(g.r, g.r, 0.24, 14), elevBrassMat).setRot(Math.PI * 0.5, 0, 0));
+        gNode.add(new Mesh3D(geoBox(g.r * 2.1, 0.24, 0.28), intGoldMat));
+        gNode.add(new Mesh3D(geoBox(0.24, g.r * 2.1, 0.28), intGoldMat));
+        room.add(gNode);
+        interiorAnims.clockGears.push({ node: gNode, speed: g.speed });
+      });
+      const pend = new Node3D().setPos(1.0, 4.4, -3.4);
+      pend.add(new Mesh3D(geoCylinder(0.05, 0.05, 3.0, 8), elevBrassMat).setPos(0, -1.5, 0));
+      pend.add(new Mesh3D(geoCylinder(0.55, 0.55, 0.16, 14), intGoldMat).setPos(0, -3.0, 0).setRot(Math.PI * 0.5, 0, 0));
+      room.add(pend);
+      interiorAnims.clockPendulum = pend;
+      cols.push({ minX: cx - 2.6, maxX: cx + 4.8, minZ: cz - 5.2, maxZ: cz - 3.0 });
+      props.push({
+        id: 'clock-wind', x: cx + 1.0, z: cz - 1.9, radius: 2.6, mood: 'is-kiosk',
+        label: 'Inspect 1904 Clockwork Escapement', actionType: 'chime',
+        sfx: 'metal', message: 'Every brass gear ticks in sync with Amber Crossing! Take the brass Belfry Lift up to the Great Bell!'
+      });
+    }
+  });
+
+  // 30. AMBER CROSSING CLOCKTOWER — FLOOR 5: GREAT BELL BELFRY (z = 1490)
+  buildInteriorRoom('clocktower-belfry', 1490, '5F CLOCKTOWER BELFRY', {
+    subtitle: 'GREAT STATION BELL · VALLEY PANORAMA',
+    width: 14, depth: 14, height: 5.2,
+    floor: '#52493f', floorMap: intWoodTex, wall: '#543528', wallMap: intWallTex, ceiling: '#261a14',
+    lightColor: '#ffe099', accentColor: '#f59e0b', signBg: '#1c140e',
+    noStreetExit: true,
+    spawnLocal: { x: -4.4, z: 2.2 },
+    elevator: { style: 'brass', floorLabel: 'FLOOR 05 · BELFRY', floors: CLOCKTOWER_FLOORS },
+    populate(room, cx, cz, cols, props) {
+      // Colossal Suspended Bronze Great Station Bell!
+      room.add(new Mesh3D(geoBox(4.8, 0.36, 0.36), warmTimberMat).setPos(1.0, 4.3, -1.2));
+      room.add(new Mesh3D(geoCone(1.55, 2.25, 16), elevBrassMat).setPos(1.0, 2.8, -1.2));
+      room.add(new Mesh3D(geoSphere(0.32, 10, 8), intGoldMat).setPos(1.0, 1.55, -1.2));
+      cols.push({ minX: cx - 0.6, maxX: cx + 2.6, minZ: cz - 2.8, maxZ: cz + 0.4 });
+      props.push({
+        id: 'belfry-bell', x: cx + 1.0, z: cz + 1.4, radius: 2.8, mood: 'is-quest',
+        label: 'Toll the Great Amber Crossing Bell!', actionType: 'bell',
+        sfx: 'foghorn', message: 'BOOOONG!! The Great Bronze Bell echoes all the way across the autumn valley!'
+      });
+    }
+  });
+
+  // 31. HARBOR LIGHTHOUSE — FLOOR 1: KEEPER'S QUARTERS (z = 1540, with Spiral Lantern Lift!)
+  buildInteriorRoom('lighthouse', 1540, 'LIGHTHOUSE KEEPER QUARTERS', {
+    subtitle: 'NAUTICAL CHARTS · SPIRAL LIFT TO LANTERN ROOM',
+    floor: '#70533c', floorMap: intWoodTex, wall: '#dce4ec', wallMap: intWallTex, ceiling: '#1e2c3a',
+    lightColor: '#ffe8b8', accentColor: '#38bdf8', signBg: '#0b1929',
+    elevator: { style: 'steel', floorLabel: 'FLOOR 01 · QUARTERS', floors: LIGHTHOUSE_FLOORS },
+    populate(room, cx, cz, cols, props) {
+      // Nautical Map Table + Brass Compass + Glowing Sea-Chart Lamp!
+      room.add(new Mesh3D(geoBox(3.8, 0.92, 2.2), warmTimberMat).setPos(1.4, 0.52, -1.6));
+      room.add(new Mesh3D(geoBox(3.2, 0.06, 1.7), createMaterial({ color: '#e0f2fe', roughness: 0.7 })).setPos(1.4, 1.02, -1.6));
+      room.add(new Mesh3D(geoCylinder(0.22, 0.22, 0.14, 12), intGoldMat).setPos(2.4, 1.12, -1.3));
+      cols.push({ minX: cx - 0.7, maxX: cx + 3.5, minZ: cz - 2.9, maxZ: cz - 0.3 });
+      props.push({
+        id: 'lighthouse-chart', x: cx + 1.4, z: cz + 0.5, radius: 2.5, mood: 'is-kiosk',
+        label: 'Inspect Harbor Bay Nautical Charts', actionType: 'chime',
+        sfx: 'chime', message: 'Harbor Bay Depth Charts logged! Ride the Spiral Lift on the west wall up to the 4F Fresnel Lantern Room!'
+      });
+    }
+  });
+
+  // 32. HARBOR LIGHTHOUSE — FLOOR 4: FRESNEL LANTERN ROOM (z = 1590)
+  buildInteriorRoom('lighthouse-top', 1590, '4F FRESNEL LANTERN ROOM', {
+    subtitle: 'ROTATING BEACON LENS · HARBOR FOGHORN',
+    width: 14, depth: 14, height: 5.0,
+    floor: '#2b3642', floorRough: 0.35, wall: '#172536', ceiling: '#0c1522',
+    lightColor: '#fff0b3', accentColor: '#ffae34', signBg: '#0b1929',
+    noStreetExit: true,
+    spawnLocal: { x: -4.4, z: 2.2 },
+    elevator: { style: 'steel', floorLabel: 'FLOOR 04 · LANTERN', floors: LIGHTHOUSE_FLOORS },
+    populate(room, cx, cz, cols, props) {
+      // Rotating Giant Golden Fresnel Beacon Lens!
+      room.add(new Mesh3D(geoCylinder(1.2, 1.4, 1.2, 14), ironMat).setPos(1.0, 0.68, -1.4));
+      const lensNode = new Node3D().setPos(1.0, 2.25, -1.4);
+      lensNode.add(new Mesh3D(geoCylinder(0.95, 0.95, 1.6, 12), createMaterial({ color: '#fff8dc', emissive: '#ffcf66', emissiveIntensity: 2.4 })));
+      lensNode.add(new Mesh3D(geoBox(0.32, 0.45, 7.2), createMaterial({ color: '#fef08a', emissive: '#fde047', emissiveIntensity: 1.8, transparent: true, opacity: 0.34 })));
+      room.add(lensNode);
+      interiorAnims.lighthouseLens = lensNode;
+      cols.push({ minX: cx - 0.6, maxX: cx + 2.6, minZ: cz - 3.0, maxZ: cz + 0.2 });
+      // Brass Foghorn Pull Lever Pedestal
+      room.add(new Mesh3D(geoBox(0.9, 1.15, 0.9), ironMat).setPos(4.6, 0.65, 1.6));
+      room.add(new Mesh3D(geoCylinder(0.08, 0.08, 0.65, 8), elevBrassMat).setPos(4.6, 1.45, 1.6));
+      cols.push({ minX: cx + 4.0, maxX: cx + 5.2, minZ: cz + 1.0, maxZ: cz + 2.2 });
+      props.push({
+        id: 'lighthouse-foghorn', x: cx + 3.2, z: cz + 1.6, radius: 2.5, mood: 'is-quest',
+        label: 'Sound the Harbor Bay Foghorn!', actionType: 'foghorn',
+        sfx: 'foghorn', message: 'BWOOOOOOOH! Deep maritime foghorn blasts across Harbor Pier and the bay sailboats!'
+      });
+    }
+  });
+
+  // 33. PINECREST RIDGE FIRE LOOKOUT CABIN (z = 1640)
+  buildInteriorRoom('lookout-cabin', 1640, 'PINECREST LOOKOUT CABIN', {
+    subtitle: 'WOOD STOVE · TOPO MAP · ALPINE SHORTWAVE',
+    floor: '#6b482c', floorMap: intWoodTex, wall: '#5c3c24', wallMap: intWoodTex, ceiling: '#362214',
+    lightColor: '#ffbe78', accentColor: '#34d399', signBg: '#172920',
+    populate(room, cx, cz, cols, props) {
+      // Glowing Cast-Iron Wood Stove!
+      room.add(new Mesh3D(geoBox(1.3, 1.35, 1.2), ironMat).setPos(-4.4, 0.74, -4.4));
+      room.add(new Mesh3D(geoBox(0.75, 0.45, 0.14), createMaterial({ color: '#ff8822', emissive: '#ff5500', emissiveIntensity: 3.0 })).setPos(-4.4, 0.65, -3.76));
+      room.add(new Mesh3D(geoCylinder(0.18, 0.18, 3.2, 8), ironMat).setPos(-4.4, 2.95, -4.4));
+      cols.push({ minX: cx - 5.2, maxX: cx - 3.6, minZ: cz - 5.2, maxZ: cz - 3.6 });
+      // Center Alpine Topographic Relief Map Table!
+      room.add(new Mesh3D(geoBox(3.6, 0.92, 2.4), warmTimberMat).setPos(0.4, 0.52, -1.6));
+      room.add(new Mesh3D(geoCone(0.65, 0.55, 7), createMaterial({ color: '#64748b', roughness: 0.8 })).setPos(0.4, 1.24, -1.6));
+      room.add(new Mesh3D(geoCone(0.45, 0.4, 7), createMaterial({ color: '#e2e8f0', roughness: 0.5 })).setPos(1.1, 1.18, -1.2));
+      cols.push({ minX: cx - 1.55, maxX: cx + 2.35, minZ: cz - 2.95, maxZ: cz - 0.25 });
+      // Vintage Alpine Shortwave Radio Desk!
+      room.add(new Mesh3D(geoBox(2.2, 0.95, 1.0), warmTimberMat).setPos(4.8, 0.55, -4.2));
+      room.add(new Mesh3D(geoBox(1.1, 0.52, 0.55), ironMat).setPos(4.8, 1.28, -4.2));
+      room.add(new Mesh3D(geoBox(0.55, 0.2, 0.08), intNeonMint).setPos(4.8, 1.32, -3.9));
+      cols.push({ minX: cx + 3.5, maxX: cx + 6.1, minZ: cz - 4.9, maxZ: cz - 3.5 });
+      props.push(
+        {
+          id: 'cabin-stove', x: cx - 4.4, z: cz - 2.4, radius: 2.5, mood: 'is-seat',
+          label: 'Warm Up by the Wood Stove (+100% HP/Energy)', actionType: 'boost',
+          sfx: 'chime', message: 'Crackling pine logs warm your boots! Full Health & Sprint Energy restored.'
+        },
+        {
+          id: 'cabin-radio', x: cx + 4.8, z: cz - 2.5, radius: 2.5, mood: 'is-kiosk',
+          label: 'Tune Alpine Weather Shortwave Radio', actionType: 'chime',
+          sfx: 'arcade', message: 'SHORTWAVE CH-7: "Alpine storm holding above Mountain Terrain — Northstar Tunnel clear at 110 MPH!"'
+        }
+      );
+    }
+  });
+
+  function setActiveInteriorRoom(activeId) {
+    Object.entries(interiors).forEach(([id, room]) => {
+      if (room.node) room.node.visible = (id === activeId);
+    });
+  }
+
+  function triggerBowlingStrike() {
+    interiorAnims.bowlingActive = true;
+    interiorAnims.bowlingTimer = 0.01;
+  }
+
+  function cycleCinemaReel() {
+    if (!interiorAnims.cinemaScreenMat) return;
+    const reels = [
+      { col: '#bae6fd', em: '#38bdf8' },
+      { col: '#fbcfe8', em: '#ec4899' },
+      { col: '#fde68a', em: '#f59e0b' },
+      { col: '#bbf7d0', em: '#34d399' }
+    ];
+    interiorAnims.cinemaReelIdx = (interiorAnims.cinemaReelIdx + 1) % reels.length;
+    const r = reels[interiorAnims.cinemaReelIdx];
+    interiorAnims.cinemaScreenMat.color = parseRGB(r.col);
+    interiorAnims.cinemaScreenMat.emissive = parseRGB(r.em);
+  }
+
+  function triggerClubPulse() {
+    interiorAnims.clubPulseTimer = 4.5;
+  }
 
   root.add(intGroup);
 
@@ -1750,11 +2886,13 @@ export function buildWorld(root) {
   const cyberMintMat = createMaterial({ color: '#bbf7d0', emissive: '#34d399', emissiveIntensity: 2.4 });
   const cyberGlassMat = createMaterial({ map: glassPair.map, emissiveMap: glassPair.emissiveMap, color: '#88c0f0', emissive: '#a8d8ff', emissiveIntensity: 1.25, roughness: 0.12, metalness: 0.82, bumpScale: 0.25 });
 
-  // Main Northstar City ground slab (walkable area x: 7..134, z: 3060..3960)
+  // Main Northstar City ground slab (walkable East x: 7..134 AND Westside Promenade x: -46..-7, z: 3060..3960!)
   northCity.add(new Mesh3D(geoBox(132, 0.36, 900), neonSidewalkMat).setPos(73, -0.04, 3510));
-  // Starlight Avenue (x = 22) & Aurora Boulevard (x = 76)
+  northCity.add(new Mesh3D(geoBox(42, 0.36, 900), neonSidewalkMat).setPos(-27, -0.04, 3510));
+  // Starlight Avenue (x = 22), Aurora Boulevard (x = 76) & Northstar West Promenade (x = -10.5)
   northCity.add(new Mesh3D(geoBox(14, 0.08, 860), neonRoadVMat).setPos(22, 0.14, 3510));
   northCity.add(new Mesh3D(geoBox(14, 0.08, 860), neonRoadVMat).setPos(76, 0.14, 3510));
+  northCity.add(new Mesh3D(geoBox(7.5, 0.08, 860), neonRoadVMat).setPos(-10.5, 0.14, 3510));
 
   // Cross Streets at Northstar Gateway (3120), Neon Arcade (3480), Skybridge Central (3840)
   [3120, 3480, 3840].forEach((cz) => {
@@ -1789,67 +2927,60 @@ export function buildWorld(root) {
     northCity.add(new Mesh3D(geoBox(54, 0.18, 4.7), accentM).setPos(10, 11.05, sz));
   });
 
-  // Northstar City Neon Skyscrapers + 3 Enterable Buildings!
-  const northStores = [
-    { z: 3452, name: 'Starlight Ramen Bar', sub: 'MIDNIGHT NOODLES · OPEN', bg: '#1c0d1b', fg: '#ec4899', interiorId: 'ramen' },
-    { z: 3504, name: 'Northstar Tech Arcade', sub: '24H NEON ARCADE · ENTER', bg: '#091426', fg: '#22d3ee', interiorId: 'arcade' },
-    { z: 3812, name: 'Northstar Sky-Gallery', sub: 'OBSERVATORY LOUNGE · OPEN', bg: '#14112b', fg: '#a855f7', interiorId: 'gallery' },
-    { z: 3148, name: 'Gateway Transit Exchange', sub: 'NORTHSTAR METRO HUB', bg: '#0b1929', fg: '#38bdf8' },
-    { z: 3630, name: 'Prism Cyber Hotel', sub: 'SKY SUITES · STARLIGHT AVE', bg: '#1b112e', fg: '#f472b6' },
-    { z: 3868, name: 'Quantum Spire Tower', sub: 'NORTHSTAR FINANCIAL', bg: '#0f1629', fg: '#34d399' }
-  ];
+  // Northstar City Neon Skyscrapers — ALL 19 SKYSCRAPERS 100% ENTERABLE WITH BESPOKE INTERIORS & ELEVATORS!
   const northBldgs = [
-    { x: 49, z: 3148, w: 26, d: 24, h: 48, neon: cyberCyanMat, store: northStores[3] },
-    { x: 49, z: 3255, w: 28, d: 34, h: 66, neon: cyberVioletMat },
-    { x: 49, z: 3365, w: 28, d: 34, h: 58, neon: cyberPinkMat },
-    { x: 49, z: 3452, w: 26, d: 22, h: 42, neon: cyberPinkMat, store: northStores[0] },
-    { x: 49, z: 3504, w: 26, d: 22, h: 52, neon: cyberCyanMat, store: northStores[1] },
-    { x: 49, z: 3630, w: 28, d: 34, h: 78, neon: cyberPinkMat, store: northStores[4] },
-    { x: 49, z: 3735, w: 28, d: 34, h: 72, neon: cyberVioletMat },
-    { x: 49, z: 3812, w: 26, d: 24, h: 86, neon: cyberVioletMat, store: northStores[2] },
-    { x: 49, z: 3868, w: 26, d: 24, h: 92, neon: cyberMintMat, store: northStores[5] },
+    // Main Starlight Ave Row (x = 49)
+    { x: 49, z: 3148, w: 26, d: 24, h: 48, neon: cyberCyanMat, store: { name: 'Gateway Transit Exchange', sub: 'NORTHSTAR OPS · 30F ELEVATOR', bg: '#0b1929', fg: '#38bdf8', interiorId: 'hq' } },
+    { x: 49, z: 3255, w: 28, d: 34, h: 66, neon: cyberVioletMat, store: { name: 'Starlight Cinema Dome', sub: '70MM WIDESCREEN · POPCORN', bg: '#180c24', fg: '#c084fc', interiorId: 'cinema' } },
+    { x: 49, z: 3365, w: 28, d: 34, h: 58, neon: cyberPinkMat, store: { name: 'Neon Strike Bowling', sub: 'GLOWING LANES · BILLIARDS', bg: '#1d1026', fg: '#ec4899', interiorId: 'bowling' } },
+    { x: 49, z: 3452, w: 26, d: 22, h: 42, neon: cyberPinkMat, store: { name: 'Starlight Ramen Bar', sub: 'MIDNIGHT NOODLES · OPEN', bg: '#1c0d1b', fg: '#ec4899', interiorId: 'ramen' } },
+    { x: 49, z: 3504, w: 26, d: 22, h: 52, neon: cyberCyanMat, store: { name: 'Northstar Tech Arcade', sub: '24H NEON ARCADE · ENTER', bg: '#091426', fg: '#22d3ee', interiorId: 'arcade' } },
+    { x: 49, z: 3630, w: 28, d: 34, h: 78, neon: cyberPinkMat, store: { name: 'Prism Cyber Hotel', sub: 'SKY SUITES · 36F AURORA POOL', bg: '#1b112e', fg: '#f472b6', interiorId: 'cyber-hotel-lobby' } },
+    { x: 49, z: 3735, w: 28, d: 34, h: 72, neon: cyberVioletMat, store: { name: 'Pulse Cyber-Jazz Club', sub: 'NEON DANCEFLOOR · LIVE DJ', bg: '#1f0b24', fg: '#ec4899', interiorId: 'club' } },
+    { x: 49, z: 3812, w: 26, d: 24, h: 86, neon: cyberVioletMat, store: { name: 'Northstar Sky-Gallery', sub: 'OBSERVATORY · ELEVATOR TO 36F', bg: '#14112b', fg: '#a855f7', interiorId: 'gallery' } },
+    { x: 49, z: 3868, w: 26, d: 24, h: 92, neon: cyberMintMat, store: { name: 'Quantum Spire Tower', sub: 'VAULT · 40F TRADING ELEVATOR', bg: '#0f1629', fg: '#34d399', interiorId: 'bank' } },
     // East Row along Aurora Boulevard (x = 104)
-    { x: 104, z: 3180, w: 30, d: 42, h: 64, neon: cyberCyanMat },
-    { x: 104, z: 3320, w: 30, d: 42, h: 84, neon: cyberPinkMat },
-    { x: 104, z: 3480, w: 32, d: 44, h: 98, neon: cyberCyanMat },
-    { x: 104, z: 3640, w: 30, d: 42, h: 88, neon: cyberVioletMat },
-    { x: 104, z: 3820, w: 32, d: 46, h: 104, neon: cyberMintMat },
-    // West Skyline framing the left side of the tracks (x = -26)
-    { x: -26, z: 3180, w: 26, d: 40, h: 56, neon: cyberCyanMat },
-    { x: -26, z: 3360, w: 26, d: 42, h: 74, neon: cyberPinkMat },
-    { x: -26, z: 3520, w: 26, d: 42, h: 82, neon: cyberVioletMat },
-    { x: -26, z: 3700, w: 26, d: 42, h: 76, neon: cyberCyanMat },
-    { x: -26, z: 3840, w: 26, d: 44, h: 90, neon: cyberMintMat }
+    { x: 104, z: 3180, w: 30, d: 42, h: 64, neon: cyberCyanMat, store: { name: 'Aurora Residences', sub: 'GAMER LOFTS · 18F GARDEN', bg: '#0f201a', fg: '#34d399', interiorId: 'apt-lobby' } },
+    { x: 104, z: 3320, w: 30, d: 42, h: 84, neon: cyberPinkMat, store: { name: 'Midnight Synth Diner', sub: '24H SHAKES · NEON JUKEBOX', bg: '#260b12', fg: '#fb7185', interiorId: 'diner' } },
+    { x: 104, z: 3480, w: 32, d: 44, h: 98, neon: cyberCyanMat, store: { name: 'Solaris Cyber Hotel', sub: 'ELEVATOR · 36F AURORA POOL', bg: '#140b24', fg: '#22d3ee', interiorId: 'cyber-hotel-lobby' } },
+    { x: 104, z: 3640, w: 30, d: 42, h: 88, neon: cyberVioletMat, store: { name: 'Helios Sound Studio', sub: 'SYNTHS · MIXING · ON AIR', bg: '#1f1021', fg: '#a855f7', interiorId: 'studio' } },
+    { x: 104, z: 3820, w: 32, d: 46, h: 104, neon: cyberMintMat, store: { name: 'Aether Spa & Pool Club', sub: 'HEATED LAP POOL · SAUNA', bg: '#0b2229', fg: '#2dd4bf', interiorId: 'gym' } },
+    // West Skyline framing the left side of the tracks (x = -26) — East-facing doors onto West Promenade!
+    { x: -26, z: 3180, w: 26, d: 40, h: 56, neon: cyberCyanMat, doorSide: 1, store: { name: 'West Portal Coffee Lab', sub: 'NITRO ESPRESSO · ROASTERY', bg: '#1c120d', fg: '#ffae34', interiorId: 'coffee' } },
+    { x: -26, z: 3360, w: 26, d: 42, h: 74, neon: cyberPinkMat, doorSide: 1, store: { name: 'Cyberia Modern Museum', sub: 'KINETIC SCULPTURES · OPEN', bg: '#0f172a', fg: '#38bdf8', interiorId: 'museum' } },
+    { x: -26, z: 3520, w: 26, d: 42, h: 82, neon: cyberVioletMat, doorSide: 1, store: { name: 'Starlight Vinyl & Press', sub: 'RARE RECORDS · BOOKS', bg: '#14112b', fg: '#a855f7', interiorId: 'books' } },
+    { x: -26, z: 3700, w: 26, d: 42, h: 76, neon: cyberCyanMat, doorSide: 1, store: { name: 'Nova Sky-Suites Hotel', sub: 'PRISM ELEVATOR · 36F POOL', bg: '#140b24', fg: '#22d3ee', interiorId: 'cyber-hotel-lobby' } },
+    { x: -26, z: 3840, w: 26, d: 44, h: 90, neon: cyberMintMat, doorSide: 1, store: { name: 'Eclipse Rooftop Lounge', sub: 'CYBER NIGHTCLUB · DJ DECK', bg: '#1f0b24', fg: '#34d399', interiorId: 'club' } }
   ];
-  northBldgs.forEach((b) => {
+  northBldgs.forEach((b, idx) => {
     northCity.add(new Mesh3D(geoBox(b.w, b.h, b.d), cyberGlassMat).setPos(b.x, b.h * 0.5, b.z));
     // Glowing vertical neon corner accents & rooftop crown strip!
+    const faceSign = b.doorSide > 0 ? 1 : -1;
     northCity.add(new Mesh3D(geoBox(b.w + 0.4, 0.55, b.d + 0.4), b.neon).setPos(b.x, b.h + 0.28, b.z));
-    northCity.add(new Mesh3D(geoBox(0.35, b.h * 0.85, 0.35), b.neon).setPos(b.x - b.w * 0.5 - 0.05, b.h * 0.5, b.z - b.d * 0.5 - 0.05));
-    northCity.add(new Mesh3D(geoBox(0.35, b.h * 0.85, 0.35), b.neon).setPos(b.x - b.w * 0.5 - 0.05, b.h * 0.5, b.z + b.d * 0.5 + 0.05));
+    northCity.add(new Mesh3D(geoBox(0.35, b.h * 0.85, 0.35), b.neon).setPos(b.x + faceSign * (b.w * 0.5 + 0.05), b.h * 0.5, b.z - b.d * 0.5 - 0.05));
+    northCity.add(new Mesh3D(geoBox(0.35, b.h * 0.85, 0.35), b.neon).setPos(b.x + faceSign * (b.w * 0.5 + 0.05), b.h * 0.5, b.z + b.d * 0.5 + 0.05));
     buildingColliders.push({ minX: b.x - b.w * 0.5 - 0.6, maxX: b.x + b.w * 0.5 + 0.6, minZ: b.z - b.d * 0.5 - 0.6, maxZ: b.z + b.d * 0.5 + 0.6 });
 
     if (b.store) {
       const signTex = createStorefrontSignTexture(b.store.name, b.store.sub, b.store.bg, b.store.fg);
       northCity.add(
         new Mesh3D(geoPlane(12.2, 2.7), createMaterial({ map: signTex, emissiveMap: signTex, emissive: '#ffffff', emissiveIntensity: 1.05, doubleSided: true }))
-          .setPos(b.x - b.w * 0.5 - 0.14, 4.9, b.z)
-          .setRot(0, -Math.PI * 0.5, 0)
+          .setPos(b.x + faceSign * (b.w * 0.5 + 0.14), 4.9, b.z)
+          .setRot(0, faceSign < 0 ? -Math.PI * 0.5 : Math.PI * 0.5, 0)
       );
-      if (b.store.interiorId) {
-        const doorX = b.x - b.w * 0.5 - 0.12;
-        northCity.add(new Mesh3D(geoBox(0.24, 3.0, 2.5), createMaterial({ color: b.store.fg, emissive: b.store.fg, emissiveIntensity: 0.9, roughness: 0.2 })).setPos(doorX, 1.55, b.z));
-        northCity.add(new Mesh3D(geoBox(1.5, 0.16, 3.8), ironMat).setPos(doorX - 0.65, 3.25, b.z));
-        buildingDoors.push({
-          id: b.store.interiorId,
-          name: b.store.name,
-          interiorId: b.store.interiorId,
-          doorX: doorX - 1.15,
-          doorZ: b.z,
-          returnX: doorX - 2.35,
-          returnZ: b.z
-        });
-      }
+      const doorX = b.x + faceSign * (b.w * 0.5 + 0.12);
+      northCity.add(new Mesh3D(geoBox(0.24, 3.0, 2.5), createMaterial({ color: b.store.fg, emissive: b.store.fg, emissiveIntensity: 0.9, roughness: 0.2 })).setPos(doorX, 1.55, b.z));
+      northCity.add(new Mesh3D(geoBox(1.5, 0.16, 3.8), ironMat).setPos(doorX + faceSign * 0.65, 3.25, b.z));
+      buildingDoors.push({
+        id: `north-${idx}-${b.store.interiorId}`,
+        name: b.store.name,
+        interiorId: b.store.interiorId,
+        doorX: doorX + faceSign * 1.15,
+        doorZ: b.z,
+        returnX: doorX + faceSign * 2.35,
+        returnZ: b.z,
+        returnYaw: faceSign < 0 ? -Math.PI * 0.5 : Math.PI * 0.5
+      });
     }
   });
 
@@ -2278,6 +3409,49 @@ export function buildWorld(root) {
       }
     }
 
+    // Animate live 3D Interior Centerpieces (Clocktower Gears, Lighthouse Lens, Holo Train, DJ Bars, Bowling Strike!)
+    for (const g of interiorAnims.clockGears) g.node.rotation.z = nowSec * g.speed;
+    if (interiorAnims.clockPendulum) interiorAnims.clockPendulum.rotation.z = Math.sin(nowSec * 1.9) * 0.34;
+    if (interiorAnims.lighthouseLens) interiorAnims.lighthouseLens.rotation.y = nowSec * 1.15;
+    if (interiorAnims.miniTrain) interiorAnims.miniTrain.position.x = 1.0 + Math.sin(nowSec * 0.65) * 3.1;
+    if (interiorAnims.discoPrism) {
+      const spinSpd = interiorAnims.clubPulseTimer > 0 ? 3.8 : 1.1;
+      interiorAnims.discoPrism.rotation.y += dt * spinSpd;
+      interiorAnims.discoPrism.rotation.x = Math.sin(nowSec * 1.4) * 0.28;
+    }
+    if (interiorAnims.clubPulseTimer > 0) interiorAnims.clubPulseTimer = Math.max(0, interiorAnims.clubPulseTimer - dt);
+    const djBoost = interiorAnims.clubPulseTimer > 0 ? 1.5 : 1.0;
+    for (const b of interiorAnims.djBars) {
+      b.mesh.scale.y = (0.35 + 0.65 * Math.abs(Math.sin(nowSec * 5.2 + b.phase))) * djBoost;
+    }
+    if (interiorAnims.museumSculpture) {
+      interiorAnims.museumSculpture.rotation.y = nowSec * 0.55;
+      interiorAnims.museumSculpture.position.y = 2.15 + Math.sin(nowSec * 1.8) * 0.14;
+    }
+    if (interiorAnims.bowlingActive && interiorAnims.bowlingBall) {
+      interiorAnims.bowlingTimer += dt;
+      const bt = interiorAnims.bowlingTimer;
+      if (bt < 1.1) {
+        const u = bt / 1.1;
+        interiorAnims.bowlingBall.position.z = lerp(2.8, -6.6, u);
+        interiorAnims.bowlingBall.rotation.x -= dt * 16;
+      } else if (bt < 3.0) {
+        const u = Math.min(1, (bt - 1.1) / 0.7);
+        interiorAnims.bowlingBall.position.z = -7.2;
+        for (const p of interiorAnims.bowlingPins) {
+          p.node.setPos(p.baseX + p.vx * u * 0.45, p.baseY + Math.sin(u * Math.PI) * 0.9, p.baseZ + p.vz * u * 0.35);
+          p.node.setRot(u * 2.2, 0, u * (p.vx >= 0 ? -1.8 : 1.8));
+        }
+      } else {
+        interiorAnims.bowlingActive = false;
+        interiorAnims.bowlingTimer = 0;
+        interiorAnims.bowlingBall.setPos(-4.2, 0.42, 2.8);
+        for (const p of interiorAnims.bowlingPins) {
+          p.node.setPos(p.baseX, p.baseY, p.baseZ).setRot(0, 0, 0);
+        }
+      }
+    }
+
     // Gently bob visible quest collectibles
     Object.values(questProps).forEach((p, idx) => {
       if (p.visible && p.children[0]) {
@@ -2297,6 +3471,10 @@ export function buildWorld(root) {
     questProps,
     basketballCourt,
     capybaras,
+    setActiveInteriorRoom,
+    triggerBowlingStrike,
+    cycleCinemaReel,
+    triggerClubPulse,
     updateEnvironment
   };
 }

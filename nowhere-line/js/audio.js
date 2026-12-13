@@ -761,4 +761,169 @@ export class TransitAudio {
       });
     }
   }
+
+  playElevatorRide() {
+    const ctx = this.ensure();
+    if (!ctx || this.sfxVolume <= 0.001) return;
+    const t = ctx.currentTime;
+    // Smooth electric traction elevator hum rising gently during floor travel
+    const hum = ctx.createOscillator();
+    const hg = ctx.createGain();
+    hum.type = 'sine';
+    hum.frequency.setValueAtTime(76, t);
+    hum.frequency.linearRampToValueAtTime(118, t + 0.35);
+    hum.frequency.linearRampToValueAtTime(88, t + 0.72);
+    hg.gain.setValueAtTime(0.001, t);
+    hg.gain.linearRampToValueAtTime(0.045, t + 0.12);
+    hg.gain.exponentialRampToValueAtTime(0.0001, t + 0.76);
+    hum.connect(hg);
+    hg.connect(this.sfxBus);
+    hum.start(t);
+    hum.stop(t + 0.78);
+    // Crisp luxury two-tone arrival DING-DONG chime!
+    [
+      { f: 1046.5, off: 0.56, dur: 0.42 },
+      { f: 783.99, off: 0.72, dur: 0.52 }
+    ].forEach((n) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(n.f, t + n.off);
+      g.gain.setValueAtTime(0.001, t + n.off);
+      g.gain.linearRampToValueAtTime(0.075, t + n.off + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + n.off + n.dur);
+      osc.connect(g);
+      g.connect(this.sfxBus);
+      osc.start(t + n.off);
+      osc.stop(t + n.off + n.dur + 0.02);
+    });
+  }
+
+  playServiceBell() {
+    const ctx = this.ensure();
+    if (!ctx || this.sfxVolume <= 0.001) return;
+    const t = ctx.currentTime;
+    [1568, 3136, 4220].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.07 / (i + 1), t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.72 / (i * 0.5 + 1));
+      osc.connect(g);
+      g.connect(this.sfxBus);
+      osc.start(t);
+      osc.stop(t + 0.75);
+    });
+  }
+
+  playFoghorn() {
+    const ctx = this.ensure();
+    if (!ctx || this.sfxVolume <= 0.001) return;
+    const t = ctx.currentTime;
+    [110, 164.8, 220].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const filt = ctx.createBiquadFilter();
+      const g = ctx.createGain();
+      osc.type = i === 0 ? 'sawtooth' : 'triangle';
+      osc.frequency.setValueAtTime(freq, t);
+      osc.frequency.linearRampToValueAtTime(freq * 0.96, t + 1.35);
+      filt.type = 'lowpass';
+      filt.frequency.value = 380;
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(0.055 / (i + 1), t + 0.14);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 1.45);
+      osc.connect(filt);
+      filt.connect(g);
+      g.connect(this.sfxBus);
+      osc.start(t);
+      osc.stop(t + 1.5);
+    });
+  }
+
+  playBowlingStrike() {
+    const ctx = this.ensure();
+    if (!ctx || this.sfxVolume <= 0.001) return;
+    const t = ctx.currentTime;
+    // Wooden lane roll rumble -> crisp hardwood pin crash!
+    const roll = ctx.createOscillator();
+    const rg = ctx.createGain();
+    roll.type = 'triangle';
+    roll.frequency.setValueAtTime(84, t);
+    roll.frequency.linearRampToValueAtTime(112, t + 0.95);
+    rg.gain.setValueAtTime(0.04, t);
+    rg.gain.exponentialRampToValueAtTime(0.001, t + 1.0);
+    roll.connect(rg);
+    rg.connect(this.sfxBus);
+    roll.start(t);
+    roll.stop(t + 1.02);
+
+    [0.98, 1.03, 1.09, 1.16].forEach((off, idx) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(520 + idx * 140, t + off);
+      osc.frequency.exponentialRampToValueAtTime(140, t + off + 0.12);
+      g.gain.setValueAtTime(0.055, t + off);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + off + 0.14);
+      osc.connect(g);
+      g.connect(this.sfxBus);
+      osc.start(t + off);
+      osc.stop(t + off + 0.15);
+    });
+  }
+
+  playSynthChord(kind = 'synth') {
+    const ctx = this.ensure();
+    if (!ctx || this.sfxVolume <= 0.001) return;
+    const t = ctx.currentTime;
+    const patterns = {
+      jazz: [261.63, 329.63, 392.0, 493.88, 587.33],
+      synth: [293.66, 369.99, 440.0, 554.37],
+      arcade: [523.25, 659.25, 783.99, 1046.5],
+      dj: [110.0, 220.0, 329.63, 440.0]
+    };
+    const notes = patterns[kind] || patterns.synth;
+    notes.forEach((f, idx) => {
+      const off = kind === 'arcade' ? idx * 0.07 : idx * 0.045;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = kind === 'arcade' ? 'square' : (kind === 'dj' ? 'sawtooth' : 'triangle');
+      osc.frequency.setValueAtTime(f, t + off);
+      const filt = ctx.createBiquadFilter();
+      filt.type = 'lowpass';
+      filt.frequency.value = kind === 'dj' ? 920 : 1800;
+      g.gain.setValueAtTime(0.001, t + off);
+      g.gain.linearRampToValueAtTime(kind === 'arcade' ? 0.04 : 0.055, t + off + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + off + (kind === 'arcade' ? 0.14 : 0.55));
+      osc.connect(filt);
+      filt.connect(g);
+      g.connect(this.sfxBus);
+      osc.start(t + off);
+      osc.stop(t + off + 0.6);
+    });
+  }
+
+  playWaterSplash() {
+    const ctx = this.ensure();
+    if (!ctx || this.sfxVolume <= 0.001) return;
+    const t = ctx.currentTime;
+    const bufLen = Math.floor(ctx.sampleRate * 0.35);
+    const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < bufLen; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufLen, 1.4);
+    const noise = ctx.createBufferSource();
+    noise.buffer = buf;
+    const filt = ctx.createBiquadFilter();
+    filt.type = 'bandpass';
+    filt.frequency.setValueAtTime(1400, t);
+    filt.frequency.exponentialRampToValueAtTime(420, t + 0.32);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.09, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.34);
+    noise.connect(filt);
+    filt.connect(g);
+    g.connect(this.sfxBus);
+    noise.start(t);
+  }
 }

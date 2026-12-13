@@ -8,7 +8,7 @@
   <meta name="description"
     content="Explore an 8-station 3D light-rail open world with a full walkable Downtown City, interactive people, story quests, a live schematic train map, and drivable NJ Transit 2066A.">
   <link rel="icon" type="image/svg+xml" href="/nowhere-line/assets/favicon.svg">
-  <link rel="stylesheet" href="/nowhere-line/style.css?v=20261212-v24">
+  <link rel="stylesheet" href="/nowhere-line/style.css?v=20261212-v25">
 </head>
 
 <body>
@@ -253,6 +253,31 @@
           <span><kbd>SHIFT</kbd> Turbo</span>
           <span><kbd>E</kbd> Steal</span>
           <span><kbd>ESC</kbd> Leave</span>
+        </div>
+      </div>
+
+      <!-- Architectural Elevator Floor Selector Panel (Hotels, Skyscrapers, Clocktower & Lighthouse) -->
+      <div class="elevator-modal" id="elevatorModal" hidden>
+        <div class="elev-bezel">
+          <div class="elev-head">
+            <div class="elev-led-display">
+              <span class="elev-led-arrow" id="elevLedArrow">▲</span>
+              <strong class="elev-led-floor" id="elevLedFloor">01</strong>
+            </div>
+            <div class="elev-title-wrap">
+              <span class="elev-kicker" id="elevKicker">EXPRESS ELEVATOR CAB</span>
+              <h3 class="elev-title" id="elevBuildingTitle">Meridian Grand Hotel</h3>
+            </div>
+            <button type="button" class="dlg-close" id="elevCloseBtn" aria-label="Close elevator panel">
+              <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
+                <path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+              </svg>
+            </button>
+          </div>
+          <div class="elev-floors-list" id="elevFloorsList"></div>
+          <div class="elev-foot">
+            <span>SELECT DESTINATION FLOOR · PRESS ESC TO STEP BACK</span>
+          </div>
         </div>
       </div>
 
@@ -628,7 +653,7 @@
     </div>
   </div>
 
-  <script type="module" src="/nowhere-line/js/main.js?v=20261212-v24"></script>
+  <script type="module" src="/nowhere-line/js/main.js?v=20261212-v25"></script>
 </body>
 
 </html>

@@ -1,6 +1,6 @@
-import { Mesh3D, Node3D, createMaterial, geoBox, geoCone, geoCylinder, geoPlane, geoSphere, parseRGB } from './gl.js?v=24';
-import { createContactShadowTexture, createDenimTexture, createFabricWeaveTexture, createHumanFaceTexture } from './textures.js?v=24';
-import { PLATFORM_Y, STATION_SPECS } from './world.js?v=24';
+import { Mesh3D, Node3D, createMaterial, geoBox, geoCone, geoCylinder, geoPlane, geoSphere, parseRGB } from './gl.js?v=25';
+import { createContactShadowTexture, createDenimTexture, createFabricWeaveTexture, createHumanFaceTexture } from './textures.js?v=25';
+import { PLATFORM_Y, STATION_SPECS } from './world.js?v=25';
 
 export const PLAYER_PROFILES = {
   noah: {
@@ -872,6 +872,86 @@ export const NAMED_NPCS = [
       ready: 'Telemetry is green across all 360 meters of granite! Here is 360 Credits.',
       done: 'Enjoy Northstar City—and take 2066A north past Aurora Terminus to loop right back to Hit Avenue!',
       hint: 'Collect the Optical Fiber Sensor Core just outside the North Tunnel Portal (z=2972).'
+    }
+  },
+  {
+    id: 'julian',
+    name: 'Concierge Julian',
+    initials: 'CJ',
+    accent: '#f59e0b',
+    role: 'Head Concierge · Grand Hotel Lobby',
+    interiorId: 'hotel-lobby',
+    x: 500, y: 0.08, z: 434.8, yaw: 0,
+    profile: { coat: '#1e1b24', shirt: '#f8fafc', pants: '#11131a', scarf: '#d4a64a', skin: '#cfa082', hair: '#2a221d', hairStyle: 'short', shoes: '#14161a', bag: 'none', height: 1.81, isQuestNpc: false },
+    questId: null,
+    topicLabel: 'Ask about the hotel floors',
+    topicText: 'Step over to our brushed-brass express elevator on the west wall! Floor 12 houses our Presidential Sky Suite with a King Bed and Jacuzzi Spa, and Floor 24 opens onto our heated Rooftop Infinity Pool & Live DJ Skybar.',
+    lines: {
+      default: 'Good evening and welcome to the Grand Hotel! Ring the brass desk bell anytime, or take the West-wall Elevator straight up to the 12F Sky Suite and 24F Rooftop Pool.'
+    }
+  },
+  {
+    id: 'dj-nova',
+    name: 'DJ Nova',
+    initials: 'DN',
+    accent: '#22d3ee',
+    role: 'Resident DJ · 24F Rooftop Skybar',
+    interiorId: 'hotel-rooftop',
+    x: 496.2, y: 0.08, z: 534.3, yaw: 0.25,
+    profile: { coat: '#1b1433', shirt: '#22d3ee', pants: '#111827', scarf: '#ec4899', skin: '#a87250', hair: '#15131e', hairStyle: 'fade', shoes: '#f8fafc', bag: 'none', height: 1.77, isQuestNpc: false },
+    questId: null,
+    topicLabel: 'Ask about the rooftop view',
+    topicText: 'From 24 stories up you can see NJ Transit 2066A rolling down Nowhere Boulevard like a ribbon of light. Step up to the decks and hit E if you want to drop a synth track!',
+    lines: {
+      default: 'Welcome to the 24th-floor Rooftop Skybar! Grab a dip in the infinity pool or step behind my turntables to trigger a skyline synth drop.'
+    }
+  },
+  {
+    id: 'ruby',
+    name: 'Ruby Vance',
+    initials: 'RV',
+    accent: '#fb7185',
+    role: 'Midnight Server · 24H Chrome Diner',
+    interiorId: 'diner',
+    x: 498.8, y: 0.08, z: 1035.4, yaw: 0,
+    profile: { coat: '#9f1239', shirt: '#fff1f2', pants: '#18181b', scarf: '#fda4af', skin: '#e2bda0', hair: '#4a2515', hairStyle: 'bob', shoes: '#18181b', bag: 'none', height: 1.67, isQuestNpc: false },
+    questId: null,
+    topicLabel: 'Ask about the jukebox',
+    topicText: 'That Wurlitzer on the west wall has been spinning midnight jazz and soul since the rail line opened. Walk over and hit E to drop a nickel in!',
+    lines: {
+      default: 'Slide into a red booth, hun! Hot pancakes and vanilla malts at the counter will put your Health and Sprint Energy right back to 100%.'
+    }
+  },
+  {
+    id: 'captain-bram',
+    name: 'Keeper Bram',
+    initials: 'KB',
+    accent: '#38bdf8',
+    role: 'Lighthouse Keeper · Harbor Bay',
+    interiorId: 'lighthouse',
+    x: 501.4, y: 0.08, z: 1536.8, yaw: 0.15,
+    profile: { coat: '#1e3a5f', shirt: '#f1f5f9', pants: '#1e293b', scarf: '#f59e0b', skin: '#d8ae8e', hair: '#94a3b8', hairStyle: 'short', shoes: '#2b1e16', bag: 'none', height: 1.80, isQuestNpc: false },
+    questId: null,
+    topicLabel: 'Ask about the Lantern Room',
+    topicText: 'Take the steel Spiral Lift on the west wall straight up to Floor 04! The rotating golden Fresnel lens sweeps all of Harbor Bay—and you are welcome to pull the brass foghorn lever.',
+    lines: {
+      default: 'Welcome across the footbridge! Not many travelers make it out to the Harbor Lighthouse—ride the Spiral Lift up to the Lantern Room and sound the foghorn!'
+    }
+  },
+  {
+    id: 'clara',
+    name: 'Clara Maple',
+    initials: 'CM',
+    accent: '#ffae34',
+    role: 'Orchard Brewer · Maple Press Cider Mill',
+    interiorId: 'cider-mill',
+    x: 500, y: 0.08, z: 1386.2, yaw: 0,
+    profile: { coat: '#7c2d12', shirt: '#fef3c7', pants: '#292524', scarf: '#f59e0b', skin: '#dfb89b', hair: '#5c2d16', hairStyle: 'long', shoes: '#3b2416', bag: 'none', height: 1.69, isQuestNpc: false },
+    questId: null,
+    topicLabel: 'Ask about the Hit Ave orchard',
+    topicText: 'Every crimson maple and heirloom apple tree around Hit Avenue gets pressed right here in our oak barrels. Grab a warm mug at the counter before boarding 2066A!',
+    lines: {
+      default: 'Step in out of the autumn breeze! Try a steaming mug of spiced Hit Avenue maple cider at the bar—it will restore your full Health and Energy.'
     }
   }
 ];
