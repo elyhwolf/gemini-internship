@@ -1,8 +1,8 @@
-import { TransitAudio } from './audio.js?v=33';
-import { OUTFIT_PRESETS, PLAYER_PROFILES, createCommuterCrowd, createHumanRig } from './characters.js?v=33';
-import { Node3D, Renderer3D, clamp, lerp } from './gl.js?v=33';
-import { QUEST_DEFS, QuestManager } from './quests.js?v=33';
-import { LightRail2066A } from './train.js?v=33';
+import { TransitAudio } from './audio.js?v=34';
+import { OUTFIT_PRESETS, PLAYER_PROFILES, createCommuterCrowd, createHumanRig } from './characters.js?v=34';
+import { Node3D, Renderer3D, clamp, lerp } from './gl.js?v=34';
+import { QUEST_DEFS, QuestManager } from './quests.js?v=34';
+import { LightRail2066A } from './train.js?v=34';
 import {
   LOOP_SHIFT_Z,
   LOOP_WRAP_NORTH_Z,
@@ -21,7 +21,7 @@ import {
   getNearestStation,
   getStationById,
   isInAnyTunnel
-} from './world.js?v=33';
+} from './world.js?v=34';
 
 const CAM_MODES = ['third', 'first'];
 
@@ -1795,6 +1795,7 @@ function startCarRide(car) {
   state.carRide = { active: true, car };
   car.playerRiding = true;
   car.stopped = false;
+  car.justHaltedAtEnd = false;
   state.player.aboardTrain = false;
   state.player.seated = false;
   state.cam.yaw = car.dir > 0 ? 0 : Math.PI;
@@ -1808,12 +1809,15 @@ function startCarRide(car) {
   announcePA(`Hopped into ${car.driver.name}'s ${car.carLabel}! Press T to chat or E to step out.`);
 }
 
-function exitCarRide() {
+function exitCarRide(atAvenueEnd = false) {
   if (!state.carRide.active || !state.carRide.car) return;
   const car = state.carRide.car;
   car.playerRiding = false;
-  car.stopped = true;
-  car.stopTimer = 5.0;
+  if (!atAvenueEnd) {
+    car.stopped = true;
+    car.stopTimer = 5.0;
+  }
+  car.justHaltedAtEnd = false;
   car.node.visible = true;
   state.carRide = { active: false, car: null };
   world.carCabinRig.visible = false;
@@ -1829,7 +1833,9 @@ function exitCarRide() {
   state.cam.eye = { x: dropX, y: 1.48, z: car.z };
   setCameraMode('third', true);
   audio.playDoorSwing(false);
-  announcePA(`Stepped out of ${car.driver.name}'s ${car.carLabel} onto the sidewalk.`);
+  announcePA(atAvenueEnd
+    ? `End of the avenue! Stepped out while ${car.driver.name} turns the ${car.carLabel} around.`
+    : `Stepped out of ${car.driver.name}'s ${car.carLabel} onto the sidewalk.`);
 }
 
 function chatWithCarDriver(car, isInsideCar = false) {
@@ -3584,9 +3590,14 @@ function animate(now) {
   }
 
   // Sync Rideable City Car Passenger Position & 3D Car Cockpit Interior Rig!
-  // Hide exterior player rig while riding inside a car; sync carCabinRig AFTER updateEnvironment() so camera & cabin share exact car.z!
+  // Hide exterior player rig while riding inside a car; also recharge Sprint Energy while relaxing in the passenger seat!
   if (state.carRide.active && state.carRide.car) {
     const car = state.carRide.car;
+    if (state.energy < 100) {
+      state.energy = Math.min(100, state.energy + 36 * dt);
+      if (state.exhausted && state.energy >= 22) state.exhausted = false;
+      updateEnergyUI();
+    }
     const isInteriorView = state.cameraMode === 'first';
     state.player.pos.x = car.x - car.dir * 0.44;
     state.player.pos.y = 0.25;
@@ -4079,6 +4090,10 @@ function animate(now) {
   }
 
   world.updateEnvironment(dt, focusZ, train.z, renderer.env);
+  // If the car you're riding in reached the end of the avenue and halted, let you step out cleanly while the driver turns around!
+  if (state.carRide.active && state.carRide.car && state.carRide.car.justHaltedAtEnd) {
+    exitCarRide(true);
+  }
   if (state.activeInterior) {
     // Strictly seal interior sky & fog so outdoor sky/void can NEVER bleed into any building!
     renderer.env.fogDensity = 0.0004;
@@ -4217,467 +4232,256 @@ function animate(now) {
       };
     }
 
-    // Dynamic Biome Accent + Contextual Button Colors!
-    document.documentElement.style.setProperty('--zone-accent', nearestSt.accent);
+  // Dynamic Biome Accent + Contextual Button Colors!
+  document.documentElement.style.setProperty('--zone-accent', nearestSt.accent);
 
-    // Update Top-Left Plaque & Speedometer (includes all Mountain Tunnels & Northstar City!)
-    const inAlpineTunnel = !state.activeInterior && focusZ >= TUNNEL_Z_START && focusZ <= TUNNEL_Z_END;
-    const inLoopTunnel = !state.activeInterior && ((focusZ >= NORTH_LOOP_TUNNEL_START && focusZ <= NORTH_LOOP_TUNNEL_END) || (focusZ >= SOUTH_LOOP_TUNNEL_START && focusZ <= SOUTH_LOOP_TUNNEL_END));
-    const inMountainTunnel = inAlpineTunnel || inLoopTunnel;
-    const inDowntownCity = !state.activeInterior && state.player.pos.x > 11 && state.player.pos.z >= 1320 && state.player.pos.z <= 1890;
-    const inNorthstarCity = !state.activeInterior && state.player.pos.x > 11 && state.player.pos.z >= 3060 && state.player.pos.z <= 3960;
-    const inCapybaraSanctuary = !state.activeInterior && state.player.pos.x > 11 && state.player.pos.z >= 692 && state.player.pos.z <= 748;
-    document.getElementById('stationName').textContent = state.activeInterior
-      ? state.activeInterior.name
-      : (inCapybaraSanctuary ? 'Capybara Sanctuary' : (inLoopTunnel ? 'Hit Ave Loop Tunnel' : (inAlpineTunnel ? 'Northstar Tunnel' : (inNorthstarCity ? 'Northstar City' : (inDowntownCity ? 'Nowhere City' : nearestSt.name)))));
-    document.getElementById('lineTag').textContent = state.activeInterior
-      ? 'INDOOR BUILDING INTERIOR'
-      : (inCapybaraSanctuary ? 'PETTING ZOO & YUZU HOT SPRING · DREAM ALLEY' : (inLoopTunnel ? 'NORTHERN LOOP BORE · TO HIT AVENUE' : (inAlpineTunnel ? '360M ALPINE BORE · TO NORTHSTAR CITY' : (inNorthstarCity ? 'STARLIGHT AVE · NORTHSTAR CITY' : (inDowntownCity ? 'NOWHERE BLVD · DOWNTOWN' : nearestSt.subtitle.toUpperCase())))));
-    document.getElementById('weatherTag').textContent = state.activeInterior ? 'INDOORS' : (inMountainTunnel ? 'TUNNEL' : nearestSt.weatherLabel);
-    document.getElementById('plaqueStripe').style.backgroundColor = inMountainTunnel ? '#ffcf7a' : nearestSt.accent;
+  // Update Top-Left Plaque & Speedometer (includes all Mountain Tunnels & Northstar City!)
+  const inAlpineTunnel = !state.activeInterior && focusZ >= TUNNEL_Z_START && focusZ <= TUNNEL_Z_END;
+  const inLoopTunnel = !state.activeInterior && ((focusZ >= NORTH_LOOP_TUNNEL_START && focusZ <= NORTH_LOOP_TUNNEL_END) || (focusZ >= SOUTH_LOOP_TUNNEL_START && focusZ <= SOUTH_LOOP_TUNNEL_END));
+  const inMountainTunnel = inAlpineTunnel || inLoopTunnel;
+  const inDowntownCity = !state.activeInterior && state.player.pos.x > 11 && state.player.pos.z >= 1320 && state.player.pos.z <= 1890;
+  const inNorthstarCity = !state.activeInterior && state.player.pos.x > 11 && state.player.pos.z >= 3060 && state.player.pos.z <= 3960;
+  const inCapybaraSanctuary = !state.activeInterior && state.player.pos.x > 11 && state.player.pos.z >= 692 && state.player.pos.z <= 748;
+  document.getElementById('stationName').textContent = state.activeInterior
+    ? state.activeInterior.name
+    : (inCapybaraSanctuary ? 'Capybara Sanctuary' : (inLoopTunnel ? 'Hit Ave Loop Tunnel' : (inAlpineTunnel ? 'Northstar Tunnel' : (inNorthstarCity ? 'Northstar City' : (inDowntownCity ? 'Nowhere City' : nearestSt.name)))));
+  document.getElementById('lineTag').textContent = state.activeInterior
+    ? 'INDOOR BUILDING INTERIOR'
+    : (inCapybaraSanctuary ? 'PETTING ZOO & YUZU HOT SPRING · DREAM ALLEY' : (inLoopTunnel ? 'NORTHERN LOOP BORE · TO HIT AVENUE' : (inAlpineTunnel ? '360M ALPINE BORE · TO NORTHSTAR CITY' : (inNorthstarCity ? 'STARLIGHT AVE · NORTHSTAR CITY' : (inDowntownCity ? 'NOWHERE BLVD · DOWNTOWN' : nearestSt.subtitle.toUpperCase())))));
+  document.getElementById('weatherTag').textContent = state.activeInterior ? 'INDOORS' : (inMountainTunnel ? 'TUNNEL' : nearestSt.weatherLabel);
+  document.getElementById('plaqueStripe').style.backgroundColor = inMountainTunnel ? '#ffcf7a' : nearestSt.accent;
 
-    // Hide bottom-right Train Telemetry & Controls completely while inside Nowhere County Jail!
-    const telemetryEl = document.getElementById('trainTelemetry');
-    if (telemetryEl) telemetryEl.hidden = isInCountyJail();
+  // Hide bottom-right Train Telemetry & Controls completely while inside Nowhere County Jail!
+  const telemetryEl = document.getElementById('trainTelemetry');
+  if (telemetryEl) telemetryEl.hidden = isInCountyJail();
 
-    const mph = Math.abs(train.getSpeedMph());
-    document.getElementById('speedoVal').textContent = String(Math.round(mph));
-    document.getElementById('speedoBarFill').style.width = `${Math.min(100, (mph / 110) * 100)}%`;
+  const mph = Math.abs(train.getSpeedMph());
+  document.getElementById('speedoVal').textContent = String(Math.round(mph));
+  document.getElementById('speedoBarFill').style.width = `${Math.min(100, (mph / 110) * 100)}%`;
 
-    const doorBadge = document.getElementById('doorBadge');
-    doorBadge.textContent = train.doorsOpen ? 'DOORS OPEN' : 'DOORS SHUT';
-    doorBadge.classList.toggle('is-open', train.doorsOpen);
+  const doorBadge = document.getElementById('doorBadge');
+  doorBadge.textContent = train.doorsOpen ? 'DOORS OPEN' : 'DOORS SHUT';
+  doorBadge.classList.toggle('is-open', train.doorsOpen);
 
-    // Contextual Cab Buttons: Drive / Sit / Doors / Depart ONLY appear while inside Train 2066A!
-    // When outside the train, the ONLY button shown is Call Train 2066A (G)!
-    const inTrainNow = Boolean(!state.activeInterior && (state.player.aboardTrain || train.manualDrive));
-    const driveBtn = document.getElementById('driveToggleBtn');
-    const doorsBtn = document.getElementById('doorsToggleBtn');
-    const sitBtn = document.getElementById('sitToggleBtn');
-    const departBtn = document.getElementById('departNextBtn');
+  // Contextual Cab Buttons: Drive / Sit / Doors / Depart ONLY appear while inside Train 2066A!
+  // When outside the train, the ONLY button shown is Call Train 2066A (G)!
+  const inTrainNow = Boolean(!state.activeInterior && (state.player.aboardTrain || train.manualDrive));
+  const driveBtn = document.getElementById('driveToggleBtn');
+  const doorsBtn = document.getElementById('doorsToggleBtn');
+  const sitBtn = document.getElementById('sitToggleBtn');
+  const departBtn = document.getElementById('departNextBtn');
 
-    driveBtn.hidden = !inTrainNow;
-    doorsBtn.hidden = !inTrainNow;
+  driveBtn.hidden = !inTrainNow;
+  doorsBtn.hidden = !inTrainNow;
 
-    const movingFast = Math.abs(train.velocity) > 1.2;
-    if (inTrainNow) {
-      doorsBtn.classList.toggle('is-doors-open', train.doorsOpen);
-      doorsBtn.classList.toggle('is-doors-locked', !train.doorsOpen && movingFast);
-      doorsBtn.classList.toggle('is-doors-closed', !train.doorsOpen && !movingFast);
-      doorsBtn.textContent = train.doorsOpen ? 'Close Doors (O)' : (movingFast ? 'Doors Locked' : 'Open Doors (O)');
-    }
-
-    const canSitNow = inTrainNow && !train.manualDrive;
-    sitBtn.hidden = !canSitNow;
-    if (canSitNow) {
-      sitBtn.classList.toggle('is-seated', state.player.seated);
-      sitBtn.textContent = state.player.seated ? 'Stand Up (C)' : 'Sit Down (C)';
-    }
-
-    if (inTrainNow) {
-      departBtn.textContent = train.autoTargetStation ? 'En Route (G)' : 'Depart Next (G)';
-      departBtn.classList.remove('is-call');
-      departBtn.classList.toggle('is-transit', Boolean(train.autoTargetStation));
-    } else {
-      const trainAtPlatform = Math.abs(train.z - nearestSt.z) < 22 && Math.abs(train.velocity) < 0.8;
-      const callingHere = Boolean(train.autoTargetStation && train.autoTargetStation.id === nearestSt.id);
-      departBtn.textContent = callingHere
-        ? 'Calling 2066A...'
-        : (trainAtPlatform ? 'Call 2066A · Here (G)' : 'Call Train 2066A (G)');
-      departBtn.classList.add('is-call');
-      departBtn.classList.toggle('is-transit', callingHere);
-    }
-
-    const ledEta = document.getElementById('ledEta');
-    const ledDot = document.getElementById('ledDot');
-    if (train.autoTargetStation) {
-      document.getElementById('ledTrainName').textContent = `2066A → ${train.autoTargetStation.name.toUpperCase()}`;
-      ledEta.textContent = `${Math.round(mph)} MPH`;
-      ledDot.classList.remove('is-boarding');
-    } else if (train.manualDrive) {
-      document.getElementById('ledTrainName').textContent = '2066A · MANUAL CAB';
-      ledEta.textContent = `${Math.round(mph)} MPH`;
-      ledDot.classList.remove('is-boarding');
-    } else {
-      document.getElementById('ledTrainName').textContent = `2066A · ${nearestSt.short}`;
-      ledEta.textContent = train.doorsOpen ? 'BOARDING' : 'READY';
-      ledDot.classList.toggle('is-boarding', train.doorsOpen);
-    }
-
-    // Dynamic Music Crossfade: Gray Room (Jail Escape) / Jersey Club (Basketball) / Back At U (Northstar City) / Main World Loop!
-    const inJailEscape = Boolean(state.activeInterior && state.activeInterior.interiorId === 'jail' && state.jail.imprisoned);
-    const inNorthstarRegion = focusZ >= TUNNEL_Z_END - 12 && focusZ <= NORTH_LOOP_TUNNEL_END;
-    const targetTrack = inJailEscape
-      ? 'jail'
-      : (state.hoops.active ? 'hoops' : (inNorthstarRegion ? 'northstar' : 'main'));
-    audio.setMusicTrack(targetTrack);
-    const trackTag = document.getElementById('mixerTrackTag');
-    if (trackTag) {
-      trackTag.textContent = targetTrack === 'jail'
-        ? 'GRAY ROOM · JAIL'
-        : (targetTrack === 'hoops'
-          ? 'JERSEY CLUB · COURT'
-          : (targetTrack === 'northstar' ? 'BACK AT U · NORTHSTAR' : 'MAIN LOOP'));
-      trackTag.classList.toggle('is-jail', targetTrack === 'jail');
-      trackTag.classList.toggle('is-hoops', targetTrack === 'hoops');
-      trackTag.classList.toggle('is-northstar', targetTrack === 'northstar');
-    }
-
-    audio.updateContinuous(
-      dt,
-      train.getSpeedMph(),
-      Math.abs(focusZ - train.z),
-      nearestSt.id,
-      Boolean(state.activeInterior) || state.player.aboardTrain || train.manualDrive
-    );
-
-    // Smooth dynamic FOV kick while sprinting OR cruising at high rail speeds!
-    const trainSpeedFov = train.manualDrive ? clamp((mph / 110) * 11, 0, 11) : 0;
-    const carCockpitFov = (state.carRide.active && state.cameraMode === 'first') ? 73.0 : null;
-    const targetFov = carCockpitFov !== null
-      ? carCockpitFov
-      : (train.manualDrive ? (62 + trainSpeedFov) : (sprinting ? 68.5 : (state.player.seated ? 58.0 : 62.0)));
-    state.sprintFov = lerp(state.sprintFov, targetFov, Math.min(1, dt * 8));
-
-    if (state.started && !state.dead && now - lastAutoSaveAt > 20000) {
-      saveGameProgress(false);
-    }
-
-    detectInteractables();
-    drawRadar();
-    renderer.render(root, state.cam.eye, camTarget, state.sprintFov);
+  const movingFast = Math.abs(train.velocity) > 1.2;
+  if (inTrainNow) {
+    doorsBtn.classList.toggle('is-doors-open', train.doorsOpen);
+    doorsBtn.classList.toggle('is-doors-locked', !train.doorsOpen && movingFast);
+    doorsBtn.classList.toggle('is-doors-closed', !train.doorsOpen && !movingFast);
+    doorsBtn.textContent = train.doorsOpen ? 'Close Doors (O)' : (movingFast ? 'Doors Locked' : 'Open Doors (O)');
   }
 
-  /* ============================================================================
-     INPUT & UI EVENT WIRING
-     ============================================================================ */
-  function dispatchOrCallTrain() {
-    if (isInCountyJail()) {
-      announcePA('You cannot call Train 2066A while inside Nowhere County Jail.');
-      return;
-    }
-    const inTrainNow = Boolean(!state.activeInterior && (state.player.aboardTrain || train.manualDrive));
-    if (inTrainNow) {
-      const next = train.departNextStation(audio);
-      updateDriveButtonUI();
-      announcePA(`Nowhere Transportation 2066A departing for ${next.name}.`);
-      return;
-    }
-    // Outside the train: ALWAYS call Train 2066A to your nearest station!
-    const nearest = getNearestStation(state.activeInterior ? state.activeInterior.returnZ : state.player.pos.z);
-    if (Math.abs(train.z - nearest.z) < 22 && Math.abs(train.velocity) < 0.8) {
-      if (!train.doorsOpen) train.setDoors(true, audio);
-      announcePA(`Nowhere Transportation 2066A is already waiting at ${nearest.name} platform — doors open for boarding!`);
-    } else {
-      train.dispatchToStation(nearest.id, audio);
-      updateDriveButtonUI();
-      announcePA(`Called Nowhere Transportation 2066A express to ${nearest.name}.`);
-    }
+  const canSitNow = inTrainNow && !train.manualDrive;
+  sitBtn.hidden = !canSitNow;
+  if (canSitNow) {
+    sitBtn.classList.toggle('is-seated', state.player.seated);
+    sitBtn.textContent = state.player.seated ? 'Stand Up (C)' : 'Sit Down (C)';
   }
 
-  window.addEventListener('resize', () => renderer.resize(window.innerWidth, window.innerHeight));
-  window.addEventListener('blur', clearHeldKeys);
+  if (inTrainNow) {
+    departBtn.textContent = train.autoTargetStation ? 'En Route (G)' : 'Depart Next (G)';
+    departBtn.classList.remove('is-call');
+    departBtn.classList.toggle('is-transit', Boolean(train.autoTargetStation));
+  } else {
+    const trainAtPlatform = Math.abs(train.z - nearestSt.z) < 22 && Math.abs(train.velocity) < 0.8;
+    const callingHere = Boolean(train.autoTargetStation && train.autoTargetStation.id === nearestSt.id);
+    departBtn.textContent = callingHere
+      ? 'Calling 2066A...'
+      : (trainAtPlatform ? 'Call 2066A · Here (G)' : 'Call Train 2066A (G)');
+    departBtn.classList.add('is-call');
+    departBtn.classList.toggle('is-transit', callingHere);
+  }
 
-  window.addEventListener('keydown', (e) => {
-    if ((e.ctrlKey || e.metaKey) && e.code === 'KeyS') {
-      e.preventDefault();
-      if (state.started && !state.dead) saveGameProgress(true);
-      return;
-    }
-    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
-    state.keys[e.code] = true;
-    if (!state.started) return;
-    if (state.dead) {
-      if (e.code === 'KeyR' || e.code === 'Enter') respawnPlayer(false);
-      return;
-    }
+  const ledEta = document.getElementById('ledEta');
+  const ledDot = document.getElementById('ledDot');
+  if (train.autoTargetStation) {
+    document.getElementById('ledTrainName').textContent = `2066A → ${train.autoTargetStation.name.toUpperCase()}`;
+    ledEta.textContent = `${Math.round(mph)} MPH`;
+    ledDot.classList.remove('is-boarding');
+  } else if (train.manualDrive) {
+    document.getElementById('ledTrainName').textContent = '2066A · MANUAL CAB';
+    ledEta.textContent = `${Math.round(mph)} MPH`;
+    ledDot.classList.remove('is-boarding');
+  } else {
+    document.getElementById('ledTrainName').textContent = `2066A · ${nearestSt.short}`;
+    ledEta.textContent = train.doorsOpen ? 'BOARDING' : 'READY';
+    ledDot.classList.toggle('is-boarding', train.doorsOpen);
+  }
 
-    if (e.code === 'Escape' && state.activityOpen) { closeAllActivities(); return; }
-    if (e.code === 'Escape' && state.elevatorOpen) { closeElevatorPanel(); return; }
-    if (e.code === 'Escape' && state.hoops.active) { endPickupBasketball(); return; }
-    if (e.code === 'Escape' && state.dialogueOpen) { closeDialogue(); return; }
-    if (state.activityOpen === 'arcade') {
-      if (e.code === 'Space' && !e.repeat) hitArcadeReflex();
-      return;
-    }
-    if (state.activityOpen === 'beatpad') {
-      const m = /^Digit([1-8])$/.exec(e.code);
-      if (m) triggerBeatPad(parseInt(m[1], 10) - 1);
-      return;
-    }
-    if (state.activityOpen) return;
-    if (state.dialogueOpen) {
-      if (e.code === 'KeyE' || e.code === 'Enter' || e.code === 'Space') {
-        if (finishDialogueTyping()) return;
-        if (state.dialoguePrimaryAction) state.dialoguePrimaryAction();
-        else closeDialogue();
-      }
-      return;
-    }
+  // Dynamic Music Crossfade: Gray Room (Jail Escape) / Jersey Club (Basketball) / Back At U (Northstar City) / Main World Loop!
+  const inJailEscape = Boolean(state.activeInterior && state.activeInterior.interiorId === 'jail' && state.jail.imprisoned);
+  const inNorthstarRegion = focusZ >= TUNNEL_Z_END - 12 && focusZ <= NORTH_LOOP_TUNNEL_END;
+  const targetTrack = inJailEscape
+    ? 'jail'
+    : (state.hoops.active ? 'hoops' : (inNorthstarRegion ? 'northstar' : 'main'));
+  audio.setMusicTrack(targetTrack);
+  const trackTag = document.getElementById('mixerTrackTag');
+  if (trackTag) {
+    trackTag.textContent = targetTrack === 'jail'
+      ? 'GRAY ROOM · JAIL'
+      : (targetTrack === 'hoops'
+        ? 'JERSEY CLUB · COURT'
+        : (targetTrack === 'northstar' ? 'BACK AT U · NORTHSTAR' : 'MAIN LOOP'));
+    trackTag.classList.toggle('is-jail', targetTrack === 'jail');
+    trackTag.classList.toggle('is-hoops', targetTrack === 'hoops');
+    trackTag.classList.toggle('is-northstar', targetTrack === 'northstar');
+  }
 
-    // Riding inside a City Car: E to exit onto sidewalk, T to chat with the driver!
-    if (state.carRide.active) {
-      if (e.code === 'KeyE') { exitCarRide(); return; }
-      if (e.code === 'KeyT') { chatWithCarDriver(state.carRide.car, true); return; }
-      return;
-    }
+  audio.updateContinuous(
+    dt,
+    train.getSpeedMph(),
+    Math.abs(focusZ - train.z),
+    nearestSt.id,
+    Boolean(state.activeInterior) || state.player.aboardTrain || train.manualDrive
+  );
 
-    // Live 2K26 Pickup Basketball Controls (ONLY Space shoots/blocks, C Crossover, E Steal!)
-    if (state.hoops.active) {
-      if (e.code === 'Space' && !e.repeat) {
-        if (state.hoops.possession === 'player' && !state.hoops.charging) {
-          startBasketballShot();
-        } else if (state.hoops.possession === 'npc') {
-          tryBlockJump();
-        }
-        return;
-      }
-      if (e.code === 'KeyC' && state.hoops.possession === 'player') {
-        triggerCrossoverMove();
-        return;
-      }
-      if (e.code === 'KeyE' && state.hoops.possession === 'npc') {
-        tryStealBasketball();
-        return;
-      }
-    }
+  // Smooth dynamic FOV kick while sprinting OR cruising at high rail speeds!
+  const trainSpeedFov = train.manualDrive ? clamp((mph / 110) * 11, 0, 11) : 0;
+  const carCockpitFov = (state.carRide.active && state.cameraMode === 'first') ? 73.0 : null;
+  const targetFov = carCockpitFov !== null
+    ? carCockpitFov
+    : (train.manualDrive ? (62 + trainSpeedFov) : (sprinting ? 68.5 : (state.player.seated ? 58.0 : 62.0)));
+  state.sprintFov = lerp(state.sprintFov, targetFov, Math.min(1, dt * 8));
 
-    // Live Inspector Brawl Controls (J/E Punch, Space/K Block!)
-    if (state.encounter.mode === 'fight') {
-      if (e.code === 'KeyJ' || e.code === 'KeyE') { throwPlayerPunch(); return; }
-      if (e.code === 'Space' || e.code === 'KeyK') {
-        state.encounter.blockTimer = 0.6;
-        document.getElementById('encStatus').textContent = 'GUARDING!';
-        return;
-      }
-    }
+  if (state.started && !state.dead && now - lastAutoSaveAt > 20000) {
+    saveGameProgress(false);
+  }
 
-    if (e.code === 'KeyE') {
-      if (state.activeAction) state.activeAction.action();
-    } else if (e.code === 'KeyC') {
-      toggleSeatInTrain();
-    } else if (e.code === 'KeyU') {
-      const dlg = document.getElementById('wardrobeDialog');
-      if (dlg.open) dlg.close();
-      else openWardrobe();
-    } else if (e.code === 'KeyF') {
-      toggleManualDrive();
-    } else if (e.code === 'KeyG') {
-      dispatchOrCallTrain();
-    } else if (e.code === 'KeyO') {
-      if (isInCountyJail()) {
-        announcePA('Train door controls are unavailable inside Nowhere County Jail.');
-        return;
-      }
-      if (state.activeInterior || (!state.player.aboardTrain && !train.manualDrive)) {
-        announcePA('Step aboard Nowhere Transportation 2066A to operate the sliding doors.');
-        return;
-      }
-      const ok = train.setDoors(!train.doorsOpen, audio);
-      if (!ok) announcePA('Bring Train 2066A to a stop before opening doors.');
-    } else if (e.code === 'KeyL') {
-      if (isInCountyJail() || state.activeInterior || (!state.player.aboardTrain && !train.manualDrive)) return;
-      train.toggleHeadlights();
-      announcePA(`Train 2066A headlights ${train.headlightsOn ? 'ON' : 'OFF'}.`);
-    } else if (e.code === 'Space' && train.manualDrive) {
-      audio.playHorn();
-    } else if (e.code === 'KeyM') {
-      const dlg = document.getElementById('mapDialog');
-      if (dlg.open) dlg.close();
-      else openSystemMap();
-    } else if (e.code === 'KeyQ') {
-      const dlg = document.getElementById('questDialog');
-      if (dlg.open) dlg.close();
-      else openQuestJournal();
-    } else if (e.code === 'KeyH') {
-      togglePhotoMode();
-    } else if (e.code === 'Digit1') {
-      selectCharacter('noah');
-    } else if (e.code === 'Digit2') {
-      selectCharacter('maya');
-    } else if (e.code === 'Digit3') {
-      selectCharacter('kai');
-    }
-  });
+  detectInteractables();
+  drawRadar();
+  renderer.render(root, state.cam.eye, camTarget, state.sprintFov);
+}
 
-  window.addEventListener('keyup', (e) => {
-    state.keys[e.code] = false;
-    if (e.code === 'Space' && state.hoops.active && state.hoops.charging) {
-      releaseBasketballShot();
-    }
-  });
-
-  let pointerDownAt = 0;
-  let pointerMoved = 0;
-  mountEl.addEventListener('pointerdown', (e) => {
-    if (!state.started) return;
-    state.drag.active = true;
-    state.drag.x = e.clientX;
-    state.drag.y = e.clientY;
-    pointerDownAt = performance.now();
-    pointerMoved = 0;
-  });
-
-  window.addEventListener('pointermove', (e) => {
-    if (!state.drag.active) return;
-    const dx = e.clientX - state.drag.x;
-    const dy = e.clientY - state.drag.y;
-    pointerMoved += Math.abs(dx) + Math.abs(dy);
-    state.drag.x = e.clientX;
-    state.drag.y = e.clientY;
-    state.cam.yaw -= dx * 0.0055;
-    const pitchMin = state.cameraMode === 'third' ? -0.18 : -0.75;
-    const pitchMax = state.cameraMode === 'third' ? 1.05 : 0.75;
-    state.cam.pitch = clamp(state.cam.pitch + dy * 0.0045, pitchMin, pitchMax);
-  });
-
-  window.addEventListener('pointerup', () => {
-    state.drag.active = false;
-    const quickClick = pointerMoved < 8 && (performance.now() - pointerDownAt) < 280;
-    if (quickClick) {
-      if (state.hoops.active) return; // Spacebar-only shooting & E to steal; mouse never interferes!
-      if (state.encounter.mode === 'fight' || state.encounter.mode === 'chase' || (state.activeInterior && state.activeInterior.interiorId === 'jail')) {
-        throwPlayerPunch();
-      }
-    }
-  });
-
-  document.getElementById('inspRunBtn').addEventListener('click', startInspectorChase);
-  document.getElementById('inspFightBtn').addEventListener('click', startInspectorFight);
-  document.getElementById('inspBackBtn').addEventListener('click', () => {
-    closeEncounterUI();
-    announcePA('Stepped back from 2066A. Tap the silver Ticket Validator kiosk (E) to stamp your pass.');
-  });
-  document.getElementById('leaveCourtBtn').addEventListener('click', () => endPickupBasketball());
-
-  mountEl.addEventListener('wheel', (e) => {
-    if (!state.started || state.cameraMode !== 'third') return;
-    state.cam.dist = clamp(state.cam.dist + e.deltaY * 0.005, 2.4, 14.0);
-  }, { passive: true });
-
-  sysMapCanvas.addEventListener('click', (e) => {
-    const rect = sysMapCanvas.getBoundingClientRect();
-    const mx = (e.clientX - rect.left) * (sysMapCanvas.width / rect.width);
-    const my = (e.clientY - rect.top) * (sysMapCanvas.height / rect.height);
-
-    // In World Map mode, let players click ANY landmark or building as well as stations!
-    if (state.mapMode === 'world') {
-      let bestLm = null, bestLmD = 15;
-      for (const lm of WORLD_MAP_LANDMARKS) {
-        const pt = worldToMapPoint(lm.x, lm.z);
-        const d = Math.hypot(mx - pt.x, my - pt.y);
-        if (d < bestLmD) { bestLmD = d; bestLm = lm; }
-      }
-      if (bestLm) {
-        updatePoiDossier({ id: bestLm.id, name: bestLm.name, x: bestLm.x, z: bestLm.z, zone: bestLm.zone, badge: 'LANDMARK', desc: bestLm.desc });
-        return;
-      }
-
-      let bestBld = null, bestBldD = 11;
-      for (const b of world.buildingDoors) {
-        const pt = worldToMapPoint(b.doorX, b.doorZ);
-        const d = Math.hypot(mx - pt.x, my - pt.y);
-        if (d < bestBldD) { bestBldD = d; bestBld = b; }
-      }
-      if (bestBld) {
-        const cat = getBuildingCategory(bestBld.interiorId);
-        const nearSt = getNearestStation(bestBld.doorZ);
-        updatePoiDossier({
-          id: bestBld.id,
-          name: bestBld.name,
-          x: bestBld.doorX,
-          z: bestBld.doorZ,
-          zone: nearSt.name.toUpperCase(),
-          badge: cat.tag,
-          desc: `Enterable building near ${nearSt.name}. Step through the street doors to explore its interior, interact with props & NPCs, or ride the 5-floor elevator.`
-        });
-        return;
-      }
-    }
-
-    let best = null, bestD = 34;
-    for (const n of MAP_NODES) {
-      const d = Math.hypot(mx - n.x, my - n.y);
-      if (d < bestD) { bestD = d; best = n; }
-    }
-    if (best) updateStationDossier(best.id);
-  });
-
-  document.getElementById('dossierRideBtn').addEventListener('click', () => {
-    if (isInCountyJail()) {
-      announcePA('Cannot board Train 2066A from inside Nowhere County Jail — escape first!');
-      return;
-    }
-    const st = getStationById(state.selectedMapStationId);
-    document.getElementById('mapDialog').close();
-    if (!boardTrainCabin()) return;
-    train.dispatchToStation(st.id, audio);
+/* ============================================================================
+   INPUT & UI EVENT WIRING
+   ============================================================================ */
+function dispatchOrCallTrain() {
+  if (isInCountyJail()) {
+    announcePA('You cannot call Train 2066A while inside Nowhere County Jail.');
+    return;
+  }
+  const inTrainNow = Boolean(!state.activeInterior && (state.player.aboardTrain || train.manualDrive));
+  if (inTrainNow) {
+    const next = train.departNextStation(audio);
     updateDriveButtonUI();
-    announcePA(`Nowhere Transportation 2066A departing express for ${st.name}.`);
-  });
+    announcePA(`Nowhere Transportation 2066A departing for ${next.name}.`);
+    return;
+  }
+  // Outside the train: ALWAYS call Train 2066A to your nearest station!
+  const nearest = getNearestStation(state.activeInterior ? state.activeInterior.returnZ : state.player.pos.z);
+  if (Math.abs(train.z - nearest.z) < 22 && Math.abs(train.velocity) < 0.8) {
+    if (!train.doorsOpen) train.setDoors(true, audio);
+    announcePA(`Nowhere Transportation 2066A is already waiting at ${nearest.name} platform — doors open for boarding!`);
+  } else {
+    train.dispatchToStation(nearest.id, audio);
+    updateDriveButtonUI();
+    announcePA(`Called Nowhere Transportation 2066A express to ${nearest.name}.`);
+  }
+}
 
-  const initialSave = readSavedGame();
-  if (initialSave) {
-    const doneCount = initialSave.quests && initialSave.quests.state
-      ? Object.values(initialSave.quests.state).filter((q) => q.status === 'completed').length
-      : 0;
-    const cr = initialSave.quests ? (initialSave.quests.credits || 0) : 0;
-    const totalQ = Object.keys(QUEST_DEFS).length;
-    document.getElementById('enterTicketKicker').textContent = `SAVED AT ${(initialSave.locationName || 'HIT AVENUE').toUpperCase()} · ${cr} CR · ${doneCount}/${totalQ} QUESTS`;
-    document.getElementById('enterTicketLabel').textContent = 'Continue Saved Journey';
-    document.getElementById('newGameBtn').hidden = false;
+window.addEventListener('resize', () => renderer.resize(window.innerWidth, window.innerHeight));
+window.addEventListener('blur', clearHeldKeys);
+
+window.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.code === 'KeyS') {
+    e.preventDefault();
+    if (state.started && !state.dead) saveGameProgress(true);
+    return;
+  }
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+  state.keys[e.code] = true;
+  if (!state.started) return;
+  if (state.dead) {
+    if (e.code === 'KeyR' || e.code === 'Enter') respawnPlayer(false);
+    return;
   }
 
-  document.getElementById('enterStationBtn').addEventListener('click', () => {
-    const saved = readSavedGame();
-    if (saved) applySavedGame(saved);
-    state.started = true;
-    document.getElementById('titleOverlay').hidden = true;
-    if (state.activeInterior && state.activeInterior.interiorId === 'jail' && state.jail.imprisoned) {
-      audio.setMusicTrack('jail');
-    } else if ((state.activeInterior ? state.activeInterior.returnZ : state.player.pos.z) >= TUNNEL_Z_END - 12) {
-      audio.setMusicTrack('northstar');
-    } else {
-      audio.setMusicTrack('main');
+  if (e.code === 'Escape' && state.activityOpen) { closeAllActivities(); return; }
+  if (e.code === 'Escape' && state.elevatorOpen) { closeElevatorPanel(); return; }
+  if (e.code === 'Escape' && state.hoops.active) { endPickupBasketball(); return; }
+  if (e.code === 'Escape' && state.dialogueOpen) { closeDialogue(); return; }
+  if (state.activityOpen === 'arcade') {
+    if (e.code === 'Space' && !e.repeat) hitArcadeReflex();
+    return;
+  }
+  if (state.activityOpen === 'beatpad') {
+    const m = /^Digit([1-8])$/.exec(e.code);
+    if (m) triggerBeatPad(parseInt(m[1], 10) - 1);
+    return;
+  }
+  if (state.activityOpen) return;
+  if (state.dialogueOpen) {
+    if (e.code === 'KeyE' || e.code === 'Enter' || e.code === 'Space') {
+      if (finishDialogueTyping()) return;
+      if (state.dialoguePrimaryAction) state.dialoguePrimaryAction();
+      else closeDialogue();
     }
-    audio.start();
-    audio.playDoorChime(true);
-    updateQuestTrackerUI();
-    updateHealthUI();
-    updateEnergyUI();
-    announcePA(saved
-      ? `Welcome back to ${saved.locationName || 'the Nowhere Line'}! Progress restored.`
-      : 'Welcome to Hit Avenue. Talk to Elena (E), customize outfits (U), or press M for the 8-stop Map.');
-  });
+    return;
+  }
 
-  document.getElementById('newGameBtn').addEventListener('click', () => {
-    clearSavedGame();
-    state.started = true;
-    document.getElementById('titleOverlay').hidden = true;
-    audio.start();
-    audio.playDoorChime(true);
-    updateQuestTrackerUI();
-    updateHealthUI();
-    updateEnergyUI();
-    updateSaveStatusUI(null);
-    announcePA('Started a fresh journey at Hit Avenue. Talk to Elena (E) or press M for the Map.');
-  });
+  // Riding inside a City Car: E to exit onto sidewalk, T to chat with the driver, V to toggle Inside/Chase camera!
+  if (state.carRide.active) {
+    if (e.code === 'KeyE') { exitCarRide(); return; }
+    if (e.code === 'KeyT') { chatWithCarDriver(state.carRide.car, true); return; }
+    if (e.code === 'KeyV') {
+      const idx = CAM_MODES.indexOf(state.cameraMode);
+      setCameraMode(CAM_MODES[(idx + 1) % CAM_MODES.length]);
+      return;
+    }
+    return;
+  }
 
-  document.getElementById('respawnStationBtn').addEventListener('click', () => respawnPlayer(false));
-  document.getElementById('restartFullBtn').addEventListener('click', () => respawnPlayer(true));
+  // Live 2K26 Pickup Basketball Controls (ONLY Space shoots/blocks, C Crossover, E Steal!)
+  if (state.hoops.active) {
+    if (e.code === 'Space' && !e.repeat) {
+      if (state.hoops.possession === 'player' && !state.hoops.charging) {
+        startBasketballShot();
+      } else if (state.hoops.possession === 'npc') {
+        tryBlockJump();
+      }
+      return;
+    }
+    if (e.code === 'KeyC' && state.hoops.possession === 'player') {
+      triggerCrossoverMove();
+      return;
+    }
+    if (e.code === 'KeyE' && state.hoops.possession === 'npc') {
+      tryStealBasketball();
+      return;
+    }
+  }
 
-  document.getElementById('dlgTopicBtn').addEventListener('click', () => { if (state.dialogueTopicAction) state.dialogueTopicAction(); });
-  document.getElementById('dlgPrimaryBtn').addEventListener('click', () => { if (state.dialoguePrimaryAction) state.dialoguePrimaryAction(); });
-  document.getElementById('dlgText').addEventListener('click', finishDialogueTyping);
-  document.getElementById('dlgDismissBtn').addEventListener('click', closeDialogue);
-  document.getElementById('dlgCloseBtn').addEventListener('click', closeDialogue);
+  // Riding inside a City Car: E to exit onto sidewalk, T to chat with the driver!
+  if (state.carRide.active) {
+    if (e.code === 'KeyE') { exitCarRide(); return; }
+    if (e.code === 'KeyT') { chatWithCarDriver(state.carRide.car, true); return; }
+    return;
+  }
 
-  document.querySelectorAll('.char-btn').forEach((b) => b.addEventListener('click', () => selectCharacter(b.dataset.char)));
-  document.getElementById('interactBtn').addEventListener('click', () => { if (state.activeAction) state.activeAction.action(); });
-
-  document.getElementById('driveToggleBtn').addEventListener('click', toggleManualDrive);
-  document.getElementById('sitToggleBtn').addEventListener('click', toggleSeatInTrain);
-  document.getElementById('doorsToggleBtn').addEventListener('click', () => {
+  if (e.code === 'KeyE') {
+    if (state.activeAction) state.activeAction.action();
+  } else if (e.code === 'KeyC') {
+    toggleSeatInTrain();
+  } else if (e.code === 'KeyU') {
+    const dlg = document.getElementById('wardrobeDialog');
+    if (dlg.open) dlg.close();
+    else openWardrobe();
+  } else if (e.code === 'KeyF') {
+    toggleManualDrive();
+  } else if (e.code === 'KeyG') {
+    dispatchOrCallTrain();
+  } else if (e.code === 'KeyO') {
     if (isInCountyJail()) {
       announcePA('Train door controls are unavailable inside Nowhere County Jail.');
       return;
@@ -4687,186 +4491,393 @@ function animate(now) {
       return;
     }
     const ok = train.setDoors(!train.doorsOpen, audio);
-    if (!ok) announcePA('Stop Train 2066A before opening the sliding doors.');
-  });
-  document.getElementById('departNextBtn').addEventListener('click', dispatchOrCallTrain);
-
-  document.getElementById('openMapBtn').addEventListener('click', () => openSystemMap());
-  document.getElementById('closeMapBtn').addEventListener('click', () => document.getElementById('mapDialog').close());
-  document.getElementById('mapDialog').addEventListener('click', (e) => {
-    if (e.target === document.getElementById('mapDialog')) document.getElementById('mapDialog').close();
-  });
-
-  document.getElementById('openQuestsBtn').addEventListener('click', openQuestJournal);
-  document.getElementById('questTrackerBtn').addEventListener('click', openQuestJournal);
-  document.getElementById('closeQuestBtn').addEventListener('click', () => document.getElementById('questDialog').close());
-  document.getElementById('questDialog').addEventListener('click', (e) => {
-    if (e.target === document.getElementById('questDialog')) document.getElementById('questDialog').close();
-  });
-
-  document.getElementById('openWardrobeBtn').addEventListener('click', openWardrobe);
-  document.getElementById('closeWardrobeBtn').addEventListener('click', () => document.getElementById('wardrobeDialog').close());
-  document.getElementById('wardrobeDialog').addEventListener('click', (e) => {
-    if (e.target === document.getElementById('wardrobeDialog')) document.getElementById('wardrobeDialog').close();
-  });
-
-  function togglePhotoMode() {
-    state.hudHidden = !state.hudHidden;
-    document.getElementById('hudLayer').classList.toggle('is-hidden', state.hudHidden);
-    document.getElementById('restoreHudBtn').hidden = !state.hudHidden;
+    if (!ok) announcePA('Bring Train 2066A to a stop before opening doors.');
+  } else if (e.code === 'KeyL') {
+    if (isInCountyJail() || state.activeInterior || (!state.player.aboardTrain && !train.manualDrive)) return;
+    train.toggleHeadlights();
+    announcePA(`Train 2066A headlights ${train.headlightsOn ? 'ON' : 'OFF'}.`);
+  } else if (e.code === 'Space' && train.manualDrive) {
+    audio.playHorn();
+  } else if (e.code === 'KeyM') {
+    const dlg = document.getElementById('mapDialog');
+    if (dlg.open) dlg.close();
+    else openSystemMap();
+  } else if (e.code === 'KeyQ') {
+    const dlg = document.getElementById('questDialog');
+    if (dlg.open) dlg.close();
+    else openQuestJournal();
+  } else if (e.code === 'KeyH') {
+    togglePhotoMode();
+  } else if (e.code === 'Digit1') {
+    selectCharacter('noah');
+  } else if (e.code === 'Digit2') {
+    selectCharacter('maya');
+  } else if (e.code === 'Digit3') {
+    selectCharacter('kai');
   }
+});
 
-  document.getElementById('photoModeBtn').addEventListener('click', togglePhotoMode);
-  document.getElementById('restoreHudBtn').addEventListener('click', togglePhotoMode);
+let pointerDownAt = 0;
+let pointerMoved = 0;
+mountEl.addEventListener('pointerdown', (e) => {
+  if (!state.started) return;
+  state.drag.active = true;
+  state.drag.x = e.clientX;
+  state.drag.y = e.clientY;
+  pointerDownAt = performance.now();
+  pointerMoved = 0;
+});
 
-  const soundBtn = document.getElementById('soundBtn');
-  const soundOn = document.getElementById('soundOnIcon');
-  const soundOff = document.getElementById('soundOffIcon');
-  const audioMixerPopover = document.getElementById('audioMixerPopover');
-  const musicVolSlider = document.getElementById('musicVolSlider');
-  const sfxVolSlider = document.getElementById('sfxVolSlider');
-  const musicVolVal = document.getElementById('musicVolVal');
-  const sfxVolVal = document.getElementById('sfxVolVal');
-  const muteAllBtn = document.getElementById('muteAllBtn');
+window.addEventListener('pointermove', (e) => {
+  if (!state.drag.active) return;
+  const dx = e.clientX - state.drag.x;
+  const dy = e.clientY - state.drag.y;
+  pointerMoved += Math.abs(dx) + Math.abs(dy);
+  state.drag.x = e.clientX;
+  state.drag.y = e.clientY;
+  state.cam.yaw -= dx * 0.0055;
+  const pitchMin = state.cameraMode === 'third' ? -0.18 : -0.75;
+  const pitchMax = state.cameraMode === 'third' ? 1.05 : 0.75;
+  state.cam.pitch = clamp(state.cam.pitch + dy * 0.0045, pitchMin, pitchMax);
+});
 
-  function syncAudioUI() {
-    const mPct = Math.round(audio.musicVolume * 100);
-    const sPct = Math.round(audio.sfxVolume * 100);
-    musicVolSlider.value = String(mPct);
-    sfxVolSlider.value = String(sPct);
-    musicVolVal.textContent = `${mPct}%`;
-    sfxVolVal.textContent = `${sPct}%`;
-
-    const effectivelyMuted = !audio.enabled || (mPct === 0 && sPct === 0);
-    soundBtn.classList.toggle('is-muted', effectivelyMuted);
-    soundOn.hidden = effectivelyMuted;
-    soundOff.hidden = !effectivelyMuted;
-
-    muteAllBtn.textContent = audio.enabled ? 'Audio Active · Click to Mute' : 'Audio Muted · Click to Unmute';
-    muteAllBtn.classList.toggle('is-doors-open', audio.enabled);
-    muteAllBtn.classList.toggle('is-doors-locked', !audio.enabled);
-  }
-
-  // Restore saved Music & SFX volumes from localStorage
-  try {
-    const savedM = localStorage.getItem('nl_music_vol');
-    const savedS = localStorage.getItem('nl_sfx_vol');
-    if (savedM !== null && Number.isFinite(Number(savedM))) audio.setMusicVolume(Number(savedM));
-    if (savedS !== null && Number.isFinite(Number(savedS))) audio.setSfxVolume(Number(savedS));
-  } catch (_) { }
-  syncAudioUI();
-
-  const saveProgressBtn = document.getElementById('saveProgressBtn');
-  const saveMenuPopover = document.getElementById('saveMenuPopover');
-  const saveNowBtn = document.getElementById('saveNowBtn');
-  const resetSaveBtn = document.getElementById('resetSaveBtn');
-
-  saveProgressBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    const nextOpen = saveMenuPopover.hidden;
-    saveMenuPopover.hidden = !nextOpen;
-    saveProgressBtn.setAttribute('aria-expanded', String(nextOpen));
-    if (nextOpen) {
-      audioMixerPopover.hidden = true;
-      soundBtn.setAttribute('aria-expanded', 'false');
-      resetConfirmArmed = false;
-      resetSaveBtn.textContent = 'Reset Saved Progress';
-      updateSaveStatusUI();
+window.addEventListener('pointerup', () => {
+  state.drag.active = false;
+  const quickClick = pointerMoved < 8 && (performance.now() - pointerDownAt) < 280;
+  if (quickClick) {
+    if (state.hoops.active) return; // Spacebar-only shooting & E to steal; mouse never interferes!
+    if (state.encounter.mode === 'fight' || state.encounter.mode === 'chase' || (state.activeInterior && state.activeInterior.interiorId === 'jail')) {
+      throwPlayerPunch();
     }
-  });
+  }
+});
 
-  saveMenuPopover.addEventListener('pointerdown', (e) => e.stopPropagation());
-  saveMenuPopover.addEventListener('click', (e) => e.stopPropagation());
+document.getElementById('inspRunBtn').addEventListener('click', startInspectorChase);
+document.getElementById('inspFightBtn').addEventListener('click', startInspectorFight);
+document.getElementById('inspBackBtn').addEventListener('click', () => {
+  closeEncounterUI();
+  announcePA('Stepped back from 2066A. Tap the silver Ticket Validator kiosk (E) to stamp your pass.');
+});
+document.getElementById('leaveCourtBtn').addEventListener('click', () => endPickupBasketball());
 
-  saveNowBtn.addEventListener('click', () => {
-    saveGameProgress(true);
-    saveMenuPopover.hidden = true;
-    saveProgressBtn.setAttribute('aria-expanded', 'false');
-  });
+mountEl.addEventListener('wheel', (e) => {
+  if (!state.started || state.cameraMode !== 'third') return;
+  state.cam.dist = clamp(state.cam.dist + e.deltaY * 0.005, 2.4, 14.0);
+}, { passive: true });
 
-  resetSaveBtn.addEventListener('click', () => {
-    if (!resetConfirmArmed) {
-      resetConfirmArmed = true;
-      resetSaveBtn.textContent = 'Click Again to Confirm Reset';
+sysMapCanvas.addEventListener('click', (e) => {
+  const rect = sysMapCanvas.getBoundingClientRect();
+  const mx = (e.clientX - rect.left) * (sysMapCanvas.width / rect.width);
+  const my = (e.clientY - rect.top) * (sysMapCanvas.height / rect.height);
+
+  // In World Map mode, let players click ANY landmark or building as well as stations!
+  if (state.mapMode === 'world') {
+    let bestLm = null, bestLmD = 15;
+    for (const lm of WORLD_MAP_LANDMARKS) {
+      const pt = worldToMapPoint(lm.x, lm.z);
+      const d = Math.hypot(mx - pt.x, my - pt.y);
+      if (d < bestLmD) { bestLmD = d; bestLm = lm; }
+    }
+    if (bestLm) {
+      updatePoiDossier({ id: bestLm.id, name: bestLm.name, x: bestLm.x, z: bestLm.z, zone: bestLm.zone, badge: 'LANDMARK', desc: bestLm.desc });
       return;
     }
-    state.started = false;
-    clearSavedGame();
-    window.location.reload();
-  });
 
-  window.addEventListener('beforeunload', () => {
-    if (state.started && !state.dead) saveGameProgress(false);
-  });
-
-  soundBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    const nextOpen = audioMixerPopover.hidden;
-    audioMixerPopover.hidden = !nextOpen;
-    soundBtn.setAttribute('aria-expanded', String(nextOpen));
-    if (nextOpen) {
-      saveMenuPopover.hidden = true;
-      saveProgressBtn.setAttribute('aria-expanded', 'false');
+    let bestBld = null, bestBldD = 11;
+    for (const b of world.buildingDoors) {
+      const pt = worldToMapPoint(b.doorX, b.doorZ);
+      const d = Math.hypot(mx - pt.x, my - pt.y);
+      if (d < bestBldD) { bestBldD = d; bestBld = b; }
     }
-  });
-
-  audioMixerPopover.addEventListener('pointerdown', (e) => e.stopPropagation());
-  audioMixerPopover.addEventListener('click', (e) => e.stopPropagation());
-
-  window.addEventListener('click', () => {
-    if (!audioMixerPopover.hidden) {
-      audioMixerPopover.hidden = true;
-      soundBtn.setAttribute('aria-expanded', 'false');
+    if (bestBld) {
+      const cat = getBuildingCategory(bestBld.interiorId);
+      const nearSt = getNearestStation(bestBld.doorZ);
+      updatePoiDossier({
+        id: bestBld.id,
+        name: bestBld.name,
+        x: bestBld.doorX,
+        z: bestBld.doorZ,
+        zone: nearSt.name.toUpperCase(),
+        badge: cat.tag,
+        desc: `Enterable building near ${nearSt.name}. Step through the street doors to explore its interior, interact with props & NPCs, or ride the 5-floor elevator.`
+      });
+      return;
     }
-    if (!saveMenuPopover.hidden) {
-      saveMenuPopover.hidden = true;
-      saveProgressBtn.setAttribute('aria-expanded', 'false');
-      resetConfirmArmed = false;
-      resetSaveBtn.textContent = 'Reset Saved Progress';
-    }
-  });
+  }
 
-  musicVolSlider.addEventListener('input', () => {
-    const v = Number(musicVolSlider.value) / 100;
-    if (!audio.enabled && v > 0) audio.setEnabled(true);
-    audio.setMusicVolume(v);
-    try { localStorage.setItem('nl_music_vol', String(v)); } catch (_) { }
-    syncAudioUI();
-  });
+  let best = null, bestD = 34;
+  for (const n of MAP_NODES) {
+    const d = Math.hypot(mx - n.x, my - n.y);
+    if (d < bestD) { bestD = d; best = n; }
+  }
+  if (best) updateStationDossier(best.id);
+});
 
-  sfxVolSlider.addEventListener('input', () => {
-    const v = Number(sfxVolSlider.value) / 100;
-    if (!audio.enabled && v > 0) audio.setEnabled(true);
-    audio.setSfxVolume(v);
-    try { localStorage.setItem('nl_sfx_vol', String(v)); } catch (_) { }
-    syncAudioUI();
-  });
+document.getElementById('dossierRideBtn').addEventListener('click', () => {
+  if (isInCountyJail()) {
+    announcePA('Cannot board Train 2066A from inside Nowhere County Jail — escape first!');
+    return;
+  }
+  const st = getStationById(state.selectedMapStationId);
+  document.getElementById('mapDialog').close();
+  if (!boardTrainCabin()) return;
+  train.dispatchToStation(st.id, audio);
+  updateDriveButtonUI();
+  announcePA(`Nowhere Transportation 2066A departing express for ${st.name}.`);
+});
 
-  muteAllBtn.addEventListener('click', () => {
-    audio.setEnabled(!audio.enabled);
-    syncAudioUI();
-  });
+const initialSave = readSavedGame();
+if (initialSave) {
+  const doneCount = initialSave.quests && initialSave.quests.state
+    ? Object.values(initialSave.quests.state).filter((q) => q.status === 'completed').length
+    : 0;
+  const cr = initialSave.quests ? (initialSave.quests.credits || 0) : 0;
+  const totalQ = Object.keys(QUEST_DEFS).length;
+  document.getElementById('enterTicketKicker').textContent = `SAVED AT ${(initialSave.locationName || 'HIT AVENUE').toUpperCase()} · ${cr} CR · ${doneCount}/${totalQ} QUESTS`;
+  document.getElementById('enterTicketLabel').textContent = 'Continue Saved Journey';
+  document.getElementById('newGameBtn').hidden = false;
+}
 
-  const elevCloseBtn = document.getElementById('elevCloseBtn');
-  if (elevCloseBtn) elevCloseBtn.addEventListener('click', closeElevatorPanel);
-
-  const carChatBtn = document.getElementById('carChatBtn');
-  if (carChatBtn) carChatBtn.addEventListener('click', () => { if (state.carRide.active) chatWithCarDriver(state.carRide.car, true); });
-  const carExitBtn = document.getElementById('carExitBtn');
-  if (carExitBtn) carExitBtn.addEventListener('click', exitCarRide);
-
-  const closeStockBtn = document.getElementById('closeStockBtn');
-  if (closeStockBtn) closeStockBtn.addEventListener('click', closeAllActivities);
-  const closeBeatPadBtn = document.getElementById('closeBeatPadBtn');
-  if (closeBeatPadBtn) closeBeatPadBtn.addEventListener('click', closeAllActivities);
-  const closeArcadeBtn = document.getElementById('closeArcadeBtn');
-  if (closeArcadeBtn) closeArcadeBtn.addEventListener('click', closeAllActivities);
-  const arcadeHitBtn = document.getElementById('arcadeHitBtn');
-  if (arcadeHitBtn) arcadeHitBtn.addEventListener('click', hitArcadeReflex);
-
-  initWardrobeUI();
+document.getElementById('enterStationBtn').addEventListener('click', () => {
+  const saved = readSavedGame();
+  if (saved) applySavedGame(saved);
+  state.started = true;
+  document.getElementById('titleOverlay').hidden = true;
+  if (state.activeInterior && state.activeInterior.interiorId === 'jail' && state.jail.imprisoned) {
+    audio.setMusicTrack('jail');
+  } else if ((state.activeInterior ? state.activeInterior.returnZ : state.player.pos.z) >= TUNNEL_Z_END - 12) {
+    audio.setMusicTrack('northstar');
+  } else {
+    audio.setMusicTrack('main');
+  }
+  audio.start();
+  audio.playDoorChime(true);
   updateQuestTrackerUI();
   updateHealthUI();
   updateEnergyUI();
-  updateSaveStatusUI();
-  requestAnimationFrame(animate);
+  announcePA(saved
+    ? `Welcome back to ${saved.locationName || 'the Nowhere Line'}! Progress restored.`
+    : 'Welcome to Hit Avenue. Talk to Elena (E), customize outfits (U), or press M for the 8-stop Map.');
+});
+
+document.getElementById('newGameBtn').addEventListener('click', () => {
+  clearSavedGame();
+  state.started = true;
+  document.getElementById('titleOverlay').hidden = true;
+  audio.start();
+  audio.playDoorChime(true);
+  updateQuestTrackerUI();
+  updateHealthUI();
+  updateEnergyUI();
+  updateSaveStatusUI(null);
+  announcePA('Started a fresh journey at Hit Avenue. Talk to Elena (E) or press M for the Map.');
+});
+
+  document.querySelectorAll('.char-btn').forEach((b) => b.addEventListener('click', () => selectCharacter(b.dataset.char)));
+  document.getElementById('interactBtn').addEventListener('click', () => { if (state.activeAction) state.activeAction.action(); });
+
+document.getElementById('dlgTopicBtn').addEventListener('click', () => { if (state.dialogueTopicAction) state.dialogueTopicAction(); });
+document.getElementById('dlgPrimaryBtn').addEventListener('click', () => { if (state.dialoguePrimaryAction) state.dialoguePrimaryAction(); });
+document.getElementById('dlgText').addEventListener('click', finishDialogueTyping);
+document.getElementById('dlgDismissBtn').addEventListener('click', closeDialogue);
+document.getElementById('dlgCloseBtn').addEventListener('click', closeDialogue);
+
+document.querySelectorAll('.cam-btn').forEach((b) => b.addEventListener('click', () => setCameraMode(b.dataset.cam)));
+document.querySelectorAll('.char-btn').forEach((b) => b.addEventListener('click', () => selectCharacter(b.dataset.char)));
+document.getElementById('interactBtn').addEventListener('click', () => { if (state.activeAction) state.activeAction.action(); });
+
+document.getElementById('driveToggleBtn').addEventListener('click', toggleManualDrive);
+document.getElementById('sitToggleBtn').addEventListener('click', toggleSeatInTrain);
+document.getElementById('doorsToggleBtn').addEventListener('click', () => {
+  if (isInCountyJail()) {
+    announcePA('Train door controls are unavailable inside Nowhere County Jail.');
+    return;
+  }
+  if (state.activeInterior || (!state.player.aboardTrain && !train.manualDrive)) {
+    announcePA('Step aboard Nowhere Transportation 2066A to operate the sliding doors.');
+    return;
+  }
+  const ok = train.setDoors(!train.doorsOpen, audio);
+  if (!ok) announcePA('Stop Train 2066A before opening the sliding doors.');
+});
+document.getElementById('departNextBtn').addEventListener('click', dispatchOrCallTrain);
+
+document.getElementById('openMapBtn').addEventListener('click', () => openSystemMap());
+document.getElementById('closeMapBtn').addEventListener('click', () => document.getElementById('mapDialog').close());
+document.getElementById('mapDialog').addEventListener('click', (e) => {
+  if (e.target === document.getElementById('mapDialog')) document.getElementById('mapDialog').close();
+});
+
+document.getElementById('openQuestsBtn').addEventListener('click', openQuestJournal);
+document.getElementById('questTrackerBtn').addEventListener('click', openQuestJournal);
+document.getElementById('closeQuestBtn').addEventListener('click', () => document.getElementById('questDialog').close());
+document.getElementById('questDialog').addEventListener('click', (e) => {
+  if (e.target === document.getElementById('questDialog')) document.getElementById('questDialog').close();
+});
+
+document.getElementById('openWardrobeBtn').addEventListener('click', openWardrobe);
+document.getElementById('closeWardrobeBtn').addEventListener('click', () => document.getElementById('wardrobeDialog').close());
+document.getElementById('wardrobeDialog').addEventListener('click', (e) => {
+  if (e.target === document.getElementById('wardrobeDialog')) document.getElementById('wardrobeDialog').close();
+});
+
+function togglePhotoMode() {
+  state.hudHidden = !state.hudHidden;
+  document.getElementById('hudLayer').classList.toggle('is-hidden', state.hudHidden);
+  document.getElementById('restoreHudBtn').hidden = !state.hudHidden;
+}
+
+document.getElementById('photoModeBtn').addEventListener('click', togglePhotoMode);
+document.getElementById('restoreHudBtn').addEventListener('click', togglePhotoMode);
+
+const soundBtn = document.getElementById('soundBtn');
+const soundOn = document.getElementById('soundOnIcon');
+const soundOff = document.getElementById('soundOffIcon');
+const audioMixerPopover = document.getElementById('audioMixerPopover');
+const musicVolSlider = document.getElementById('musicVolSlider');
+const sfxVolSlider = document.getElementById('sfxVolSlider');
+const musicVolVal = document.getElementById('musicVolVal');
+const sfxVolVal = document.getElementById('sfxVolVal');
+const muteAllBtn = document.getElementById('muteAllBtn');
+
+function syncAudioUI() {
+  const mPct = Math.round(audio.musicVolume * 100);
+  const sPct = Math.round(audio.sfxVolume * 100);
+  musicVolSlider.value = String(mPct);
+  sfxVolSlider.value = String(sPct);
+  musicVolVal.textContent = `${mPct}%`;
+  sfxVolVal.textContent = `${sPct}%`;
+
+  const effectivelyMuted = !audio.enabled || (mPct === 0 && sPct === 0);
+  soundBtn.classList.toggle('is-muted', effectivelyMuted);
+  soundOn.hidden = effectivelyMuted;
+  soundOff.hidden = !effectivelyMuted;
+
+  muteAllBtn.textContent = audio.enabled ? 'Audio Active · Click to Mute' : 'Audio Muted · Click to Unmute';
+  muteAllBtn.classList.toggle('is-doors-open', audio.enabled);
+  muteAllBtn.classList.toggle('is-doors-locked', !audio.enabled);
+}
+
+// Restore saved Music & SFX volumes from localStorage
+try {
+  const savedM = localStorage.getItem('nl_music_vol');
+  const savedS = localStorage.getItem('nl_sfx_vol');
+  if (savedM !== null && Number.isFinite(Number(savedM))) audio.setMusicVolume(Number(savedM));
+  if (savedS !== null && Number.isFinite(Number(savedS))) audio.setSfxVolume(Number(savedS));
+} catch (_) { }
+syncAudioUI();
+
+const saveProgressBtn = document.getElementById('saveProgressBtn');
+const saveMenuPopover = document.getElementById('saveMenuPopover');
+const saveNowBtn = document.getElementById('saveNowBtn');
+const resetSaveBtn = document.getElementById('resetSaveBtn');
+
+saveProgressBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  const nextOpen = saveMenuPopover.hidden;
+  saveMenuPopover.hidden = !nextOpen;
+  saveProgressBtn.setAttribute('aria-expanded', String(nextOpen));
+  if (nextOpen) {
+    audioMixerPopover.hidden = true;
+    soundBtn.setAttribute('aria-expanded', 'false');
+    resetConfirmArmed = false;
+    resetSaveBtn.textContent = 'Reset Saved Progress';
+    updateSaveStatusUI();
+  }
+});
+
+saveMenuPopover.addEventListener('pointerdown', (e) => e.stopPropagation());
+saveMenuPopover.addEventListener('click', (e) => e.stopPropagation());
+
+saveNowBtn.addEventListener('click', () => {
+  saveGameProgress(true);
+  saveMenuPopover.hidden = true;
+  saveProgressBtn.setAttribute('aria-expanded', 'false');
+});
+
+resetSaveBtn.addEventListener('click', () => {
+  if (!resetConfirmArmed) {
+    resetConfirmArmed = true;
+    resetSaveBtn.textContent = 'Click Again to Confirm Reset';
+    return;
+  }
+  state.started = false;
+  clearSavedGame();
+  window.location.reload();
+});
+
+window.addEventListener('beforeunload', () => {
+  if (state.started && !state.dead) saveGameProgress(false);
+});
+
+soundBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  const nextOpen = audioMixerPopover.hidden;
+  audioMixerPopover.hidden = !nextOpen;
+  soundBtn.setAttribute('aria-expanded', String(nextOpen));
+  if (nextOpen) {
+    saveMenuPopover.hidden = true;
+    saveProgressBtn.setAttribute('aria-expanded', 'false');
+  }
+});
+
+audioMixerPopover.addEventListener('pointerdown', (e) => e.stopPropagation());
+audioMixerPopover.addEventListener('click', (e) => e.stopPropagation());
+
+window.addEventListener('click', () => {
+  if (!audioMixerPopover.hidden) {
+    audioMixerPopover.hidden = true;
+    soundBtn.setAttribute('aria-expanded', 'false');
+  }
+  if (!saveMenuPopover.hidden) {
+    saveMenuPopover.hidden = true;
+    saveProgressBtn.setAttribute('aria-expanded', 'false');
+    resetConfirmArmed = false;
+    resetSaveBtn.textContent = 'Reset Saved Progress';
+  }
+});
+
+musicVolSlider.addEventListener('input', () => {
+  const v = Number(musicVolSlider.value) / 100;
+  if (!audio.enabled && v > 0) audio.setEnabled(true);
+  audio.setMusicVolume(v);
+  try { localStorage.setItem('nl_music_vol', String(v)); } catch (_) { }
+  syncAudioUI();
+});
+
+sfxVolSlider.addEventListener('input', () => {
+  const v = Number(sfxVolSlider.value) / 100;
+  if (!audio.enabled && v > 0) audio.setEnabled(true);
+  audio.setSfxVolume(v);
+  try { localStorage.setItem('nl_sfx_vol', String(v)); } catch (_) { }
+  syncAudioUI();
+});
+
+muteAllBtn.addEventListener('click', () => {
+  audio.setEnabled(!audio.enabled);
+  syncAudioUI();
+});
+
+const elevCloseBtn = document.getElementById('elevCloseBtn');
+if (elevCloseBtn) elevCloseBtn.addEventListener('click', closeElevatorPanel);
+
+const carChatBtn = document.getElementById('carChatBtn');
+if (carChatBtn) carChatBtn.addEventListener('click', () => { if (state.carRide.active) chatWithCarDriver(state.carRide.car, true); });
+const carExitBtn = document.getElementById('carExitBtn');
+if (carExitBtn) carExitBtn.addEventListener('click', () => exitCarRide(false));
+
+const closeStockBtn = document.getElementById('closeStockBtn');
+if (closeStockBtn) closeStockBtn.addEventListener('click', closeAllActivities);
+const closeBeatPadBtn = document.getElementById('closeBeatPadBtn');
+if (closeBeatPadBtn) closeBeatPadBtn.addEventListener('click', closeAllActivities);
+const closeArcadeBtn = document.getElementById('closeArcadeBtn');
+if (closeArcadeBtn) closeArcadeBtn.addEventListener('click', closeAllActivities);
+const arcadeHitBtn = document.getElementById('arcadeHitBtn');
+if (arcadeHitBtn) arcadeHitBtn.addEventListener('click', hitArcadeReflex);
+
+initWardrobeUI();
+updateQuestTrackerUI();
+updateHealthUI();
+updateEnergyUI();
+updateSaveStatusUI();
+requestAnimationFrame(animate);

@@ -14,7 +14,7 @@ import {
   lerp,
   lerpRGB,
   parseRGB
-} from './gl.js?v=33';
+} from './gl.js?v=34';
 import {
   createAlloyWheelTexture,
   createBallastTexture,
@@ -49,7 +49,7 @@ import {
   createTerrainTexture,
   createWaterTexture,
   createWoodPlankTexture
-} from './textures.js?v=33';
+} from './textures.js?v=34';
 
 export const STATION_SPECS = [
   {
@@ -1124,12 +1124,31 @@ export function buildWorld(root) {
     { color: '#f1f5f9', isTaxi: false, isSuv: true }
   ];
 
+  function makeCarExitDriver(accentHex) {
+    const g = new Node3D();
+    g.visible = false;
+    const jMat = createMaterial({ color: accentHex || '#38bdf8', roughness: 0.72 });
+    const pMat = createMaterial({ color: '#1e293b', roughness: 0.8 });
+    const sMat = createMaterial({ color: '#d8a684', roughness: 0.62 });
+    const hMat = createMaterial({ color: '#1f1916', roughness: 0.85 });
+    g.add(new Mesh3D(geoBox(0.36, 0.56, 0.20), jMat).setPos(0, 1.12, 0));
+    g.add(new Mesh3D(geoBox(0.14, 0.64, 0.14), pMat).setPos(-0.09, 0.52, 0));
+    g.add(new Mesh3D(geoBox(0.14, 0.64, 0.14), pMat).setPos(0.09, 0.52, 0));
+    g.add(new Mesh3D(geoSphere(0.125, 10, 8), sMat).setPos(0, 1.54, 0));
+    g.add(new Mesh3D(geoSphere(0.132, 8, 8), hMat).setPos(0, 1.58, -0.02));
+    return g;
+  }
+
   for (let i = 0; i < downtownCarSpecs.length; i++) {
     const laneIdx = i % 4;
     const laneX = laneIdx === 0 ? 18.6 : (laneIdx === 1 ? 25.4 : (laneIdx === 2 ? 72.6 : 79.4));
+    const altLaneX = laneIdx === 0 ? 25.4 : (laneIdx === 1 ? 18.6 : (laneIdx === 2 ? 79.4 : 72.6));
     const dir = laneIdx % 2 === 0 ? 1 : -1;
     const speed = 9.5 + (i % 4) * 2.8;
     const built = buildRealisticCar(downtownCarSpecs[i]);
+    const drv = DOWNTOWN_DRIVERS[i % DOWNTOWN_DRIVERS.length];
+    const exitDriverNode = makeCarExitDriver(drv.accent);
+    built.node.add(exitDriverNode);
     const startZ = 1350 + i * 52;
     built.node.setPos(laneX, 0, startZ).setRot(0, dir > 0 ? 0 : Math.PI, 0);
     cityGroup.add(built.node);
@@ -1137,9 +1156,20 @@ export function buildWorld(root) {
       id: `dt-car-${i}`,
       node: built.node,
       wheels: built.wheels,
+      exitDriverNode,
       x: laneX,
+      laneX,
+      altLaneX,
       z: startZ,
       dir,
+      yaw: dir > 0 ? 0 : Math.PI,
+      phase: 'drive', // 'drive' | 'halt' | 'turning'
+      phaseTimer: 0,
+      turnStartX: laneX,
+      turnTargetX: altLaneX,
+      turnBaseZ: startZ,
+      turnStartYaw: dir > 0 ? 0 : Math.PI,
+      justHaltedAtEnd: false,
       speed,
       curSpeed: speed,
       minZ: 1335,
@@ -1148,7 +1178,7 @@ export function buildWorld(root) {
       bodyColor: downtownCarSpecs[i].color,
       neonHex: '#f59e0b',
       carLabel: downtownCarSpecs[i].isTaxi ? 'Yellow Cab' : (downtownCarSpecs[i].isSuv ? 'City SUV' : 'City Sedan'),
-      driver: DOWNTOWN_DRIVERS[i % DOWNTOWN_DRIVERS.length],
+      driver: drv,
       stopped: false,
       stopTimer: 0,
       playerRiding: false,
@@ -3416,6 +3446,7 @@ export function buildWorld(root) {
   for (let i = 0; i < 10; i++) {
     const lane = i % 4;
     const x = lane === 0 ? 18.8 : (lane === 1 ? 25.2 : (lane === 2 ? 72.8 : 79.2));
+    const altLaneX = lane === 0 ? 25.2 : (lane === 1 ? 18.8 : (lane === 2 ? 79.2 : 72.8));
     const dir = (lane === 0 || lane === 2) ? 1 : -1;
     const z = 3100 + i * 82;
     const isCyan = i % 2 === 0;
@@ -3425,15 +3456,29 @@ export function buildWorld(root) {
       neonMat: isCyan ? cyberCyanMat : cyberPinkMat,
       neonHex: isCyan ? '#22d3ee' : '#ec4899'
     });
+    const drv = NORTHSTAR_DRIVERS[i % NORTHSTAR_DRIVERS.length];
+    const exitDriverNode = makeCarExitDriver(drv.accent);
+    built.node.add(exitDriverNode);
     built.node.setPos(x, 0, z).setRot(0, dir > 0 ? 0 : Math.PI, 0);
     northCity.add(built.node);
     trafficCars.push({
       id: `ns-car-${i}`,
       node: built.node,
       wheels: built.wheels,
+      exitDriverNode,
       x,
+      laneX: x,
+      altLaneX,
       z,
       dir,
+      yaw: dir > 0 ? 0 : Math.PI,
+      phase: 'drive',
+      phaseTimer: 0,
+      turnStartX: x,
+      turnTargetX: altLaneX,
+      turnBaseZ: z,
+      turnStartYaw: dir > 0 ? 0 : Math.PI,
+      justHaltedAtEnd: false,
       speed: 12.5 + (i % 4) * 2.6,
       curSpeed: 12.5 + (i % 4) * 2.6,
       minZ: 3085,
@@ -3442,7 +3487,7 @@ export function buildWorld(root) {
       bodyColor: neonCarColors[i % neonCarColors.length],
       neonHex: isCyan ? '#22d3ee' : '#ec4899',
       carLabel: i % 3 === 0 ? 'Cyber SUV' : 'Cyber Coupe',
-      driver: NORTHSTAR_DRIVERS[i % NORTHSTAR_DRIVERS.length],
+      driver: drv,
       stopped: false,
       stopTimer: 0,
       playerRiding: false,
@@ -3754,7 +3799,7 @@ export function buildWorld(root) {
       rainPoints.dirty = true;
     }
 
-    // Animate live city traffic cars (including hailed braking, passenger rides & spinning alloy wheels!)
+    // Animate live city traffic cars: smooth braking at avenue ends, driver stepping out, realistic 180° U-turn into opposite lane (zero teleport respawns!)
     for (const car of trafficCars) {
       const cMin = car.minZ !== undefined ? car.minZ : 1335;
       const cMax = car.maxZ !== undefined ? car.maxZ : 1885;
@@ -3762,14 +3807,71 @@ export function buildWorld(root) {
         car.stopTimer = Math.max(0, car.stopTimer - dt);
         if (car.stopTimer <= 0) car.stopped = false;
       }
-      const targetSpd = (car.stopped && !car.playerRiding) ? 0 : car.speed;
-      car.curSpeed = lerp(car.curSpeed !== undefined ? car.curSpeed : car.speed, targetSpd, Math.min(1, dt * 4.5));
-      if (Math.abs(car.curSpeed) < 0.05 && targetSpd === 0) car.curSpeed = 0;
 
-      car.z += car.dir * car.curSpeed * dt;
-      if (car.z > cMax) car.z = cMin;
-      else if (car.z < cMin) car.z = cMax;
-      car.node.position.z = car.z;
+      if (car.phase === 'halt') {
+        // Came to a full halt at end of avenue: driver steps out beside the door, then steps back in to turn around!
+        car.curSpeed = 0;
+        car.phaseTimer -= dt;
+        if (car.exitDriverNode) {
+          const outAmt = Math.sin(clamp(1 - car.phaseTimer / 1.8, 0, 1) * Math.PI);
+          car.exitDriverNode.visible = outAmt > 0.08;
+          car.exitDriverNode.setPos(1.32 + outAmt * 0.45, 0, 0.15).setRot(0, Math.PI * 0.5, 0);
+        }
+        if (car.phaseTimer <= 0) {
+          if (car.exitDriverNode) car.exitDriverNode.visible = false;
+          car.phase = 'turning';
+          car.phaseTimer = 0;
+          car.turnStartX = car.x;
+          car.turnTargetX = car.altLaneX;
+          car.turnBaseZ = car.z;
+          car.turnStartYaw = car.dir > 0 ? 0 : Math.PI;
+        }
+      } else if (car.phase === 'turning') {
+        // Smooth 180-degree U-turn arc across into the opposite-direction lane!
+        const turnDur = 1.85;
+        car.phaseTimer = Math.min(turnDur, car.phaseTimer + dt);
+        const rawT = car.phaseTimer / turnDur;
+        const ease = rawT * rawT * (3 - 2 * rawT);
+        car.x = lerp(car.turnStartX, car.turnTargetX, ease);
+        car.z = car.turnBaseZ + car.dir * Math.sin(ease * Math.PI) * 3.2;
+        const turnSign = car.turnTargetX > car.turnStartX ? -1 : 1;
+        car.yaw = car.turnStartYaw + turnSign * ease * Math.PI;
+        car.curSpeed = 3.2;
+        if (car.phaseTimer >= turnDur) {
+          car.dir = -car.dir;
+          const prevLane = car.laneX;
+          car.laneX = car.altLaneX;
+          car.altLaneX = prevLane;
+          car.x = car.laneX;
+          car.z = clamp(car.turnBaseZ, cMin + 2, cMax - 2);
+          car.yaw = car.dir > 0 ? 0 : Math.PI;
+          car.phase = 'drive';
+          car.curSpeed = 1.2;
+        }
+      } else {
+        // Normal driving phase with smooth deceleration as the car approaches either end of the avenue!
+        if (car.exitDriverNode) car.exitDriverNode.visible = false;
+        const distToEnd = car.dir > 0 ? (cMax - car.z) : (car.z - cMin);
+        let targetSpd = (car.stopped && !car.playerRiding) ? 0 : car.speed;
+        if (distToEnd < 24) {
+          targetSpd = Math.min(targetSpd, Math.max(0, (distToEnd / 24) * car.speed));
+        }
+        car.curSpeed = lerp(car.curSpeed !== undefined ? car.curSpeed : car.speed, targetSpd, Math.min(1, dt * 4.8));
+        if (Math.abs(car.curSpeed) < 0.08 && targetSpd <= 0.1) car.curSpeed = 0;
+
+        car.z += car.dir * car.curSpeed * dt;
+        car.yaw = car.dir > 0 ? 0 : Math.PI;
+
+        if (distToEnd <= 1.2 || (car.dir > 0 && car.z >= cMax) || (car.dir < 0 && car.z <= cMin)) {
+          car.z = clamp(car.z, cMin, cMax);
+          car.curSpeed = 0;
+          car.phase = 'halt';
+          car.phaseTimer = 1.8;
+          car.justHaltedAtEnd = true;
+        }
+      }
+
+      car.node.setPos(car.x, 0, car.z).setRot(0, car.yaw, 0);
       if (car.wheels && car.curSpeed > 0.05) {
         const spin = (car.curSpeed * dt) / 0.35;
         for (const w of car.wheels) w.rotation.x += spin;
