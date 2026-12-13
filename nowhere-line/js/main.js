@@ -23,7 +23,7 @@ import {
   getNearestStation,
   getStationById,
   isInAnyTunnel
-} from './world.js?v=65';
+} from './world.js?v=66';
 
 const CAM_MODES = ['third', 'first'];
 
@@ -5731,8 +5731,8 @@ function animate(now) {
     const roll = Math.sin(tSec * 2.2) * 0.055;
     const boatYaw = br.dir > 0 ? 0 : Math.PI;
     world.setHarborBoatTransform(bx, bobY, 1080, boatYaw, roll);
-    state.player.pos.x = bx - br.dir * 0.65;
-    state.player.pos.y = bobY + 0.56;
+    state.player.pos.x = bx - br.dir * 1.35;
+    state.player.pos.y = bobY + 0.88;
     state.player.pos.z = 1080;
     state.player.yaw = br.dir > 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
     br.wakeTimer -= dt;

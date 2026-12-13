@@ -754,14 +754,14 @@ export function buildWorld(root) {
   harborBoat.add(new Mesh3D(geoBox(5.3, 0.16, 2.36), boatNavyMat).setPos(0, 0.32, 0));
   harborBoat.add(new Mesh3D(geoCone(1.15, 1.6, 4), boatHullMat).setPos(3.35, 0.14, 0).setRot(0, Math.PI * 0.25, -Math.PI * 0.5));
   harborBoat.add(new Mesh3D(geoBox(4.6, 0.12, 1.95), boatTeakMat).setPos(0, 0.44, 0));
-  // Gunwales & wooden passenger bench
+  // Gunwales & raised stern passenger bench (clear of mast, boom & sail!)
   harborBoat.add(new Mesh3D(geoBox(4.9, 0.28, 0.14), boatTeakMat).setPos(0, 0.58, -1.04));
   harborBoat.add(new Mesh3D(geoBox(4.9, 0.28, 0.14), boatTeakMat).setPos(0, 0.58, 1.04));
-  harborBoat.add(new Mesh3D(geoBox(0.75, 0.28, 1.85), boatTeakMat).setPos(-0.7, 0.56, 0));
-  // Mast, crisp sail & glowing bow lantern
-  harborBoat.add(new Mesh3D(geoCylinder(0.055, 0.075, 4.8, 8), woodMat).setPos(0.85, 2.8, 0));
-  harborBoat.add(new Mesh3D(geoBox(2.4, 0.06, 0.06), woodMat).setPos(-0.35, 1.65, 0));
-  harborBoat.add(new Mesh3D(geoPlane(2.3, 3.1), boatSailMat).setPos(-0.25, 3.25, 0.06));
+  harborBoat.add(new Mesh3D(geoBox(0.82, 0.38, 1.85), boatTeakMat).setPos(-1.35, 0.69, 0));
+  // Forward mast, high boom, crisp sail & glowing bow lantern (100% clear of passenger!)
+  harborBoat.add(new Mesh3D(geoCylinder(0.055, 0.075, 5.2, 8), woodMat).setPos(1.45, 3.0, 0));
+  harborBoat.add(new Mesh3D(geoBox(1.85, 0.06, 0.06), woodMat).setPos(0.55, 2.25, 0));
+  harborBoat.add(new Mesh3D(geoPlane(1.8, 2.85), boatSailMat).setPos(0.58, 3.72, 0.06));
   harborBoat.add(new Mesh3D(geoSphere(0.14, 8, 6), lampGlassMat).setPos(2.75, 0.78, 0));
   root.add(harborBoat);
 
