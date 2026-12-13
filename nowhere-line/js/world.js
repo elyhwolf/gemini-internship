@@ -14,7 +14,7 @@ import {
   lerp,
   lerpRGB,
   parseRGB
-} from './gl.js?v=38';
+} from './gl.js?v=39';
 import {
   createAlloyWheelTexture,
   createBallastTexture,
@@ -49,7 +49,7 @@ import {
   createTerrainTexture,
   createWaterTexture,
   createWoodPlankTexture
-} from './textures.js?v=38';
+} from './textures.js?v=39';
 
 export const STATION_SPECS = [
   {

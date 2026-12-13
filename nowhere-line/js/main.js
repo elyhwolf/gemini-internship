@@ -1,8 +1,8 @@
-import { TransitAudio } from './audio.js?v=38';
-import { OUTFIT_PRESETS, PLAYER_PROFILES, createCommuterCrowd, createHumanRig } from './characters.js?v=38';
-import { Node3D, Renderer3D, clamp, lerp } from './gl.js?v=38';
-import { QUEST_DEFS, QuestManager } from './quests.js?v=38';
-import { LightRail2066A } from './train.js?v=38';
+import { TransitAudio } from './audio.js?v=39';
+import { OUTFIT_PRESETS, PLAYER_PROFILES, createCommuterCrowd, createHumanRig } from './characters.js?v=39';
+import { Node3D, Renderer3D, clamp, lerp } from './gl.js?v=39';
+import { QUEST_DEFS, QuestManager } from './quests.js?v=39';
+import { LightRail2066A } from './train.js?v=39';
 import {
   LOOP_SHIFT_Z,
   LOOP_WRAP_NORTH_Z,
@@ -21,7 +21,7 @@ import {
   getNearestStation,
   getStationById,
   isInAnyTunnel
-} from './world.js?v=38';
+} from './world.js?v=39';
 
 const CAM_MODES = ['third', 'first'];
 
@@ -38,11 +38,10 @@ const train = new LightRail2066A(root);
 const crowd = createCommuterCrowd(root);
 const audio = new TransitAudio();
 
-const playerRigs = {
-  noah: createHumanRig(PLAYER_PROFILES.noah),
-  maya: createHumanRig(PLAYER_PROFILES.maya),
-  kai: createHumanRig(PLAYER_PROFILES.kai)
-};
+const playerRigs = {};
+Object.keys(PLAYER_PROFILES).forEach((id) => {
+  playerRigs[id] = createHumanRig(PLAYER_PROFILES[id]);
+});
 Object.entries(playerRigs).forEach(([id, rig]) => {
   rig.root.visible = id === 'noah';
   root.add(rig.root);
@@ -59,7 +58,11 @@ const state = {
   hudHidden: false,
   passValidated: false,
   charId: 'noah',
-  outfits: { noah: {}, maya: {}, kai: {} },
+  outfits: Object.fromEntries(Object.keys(PLAYER_PROFILES).map((id) => [id, {}])),
+  unlockedChars: new Set(Object.keys(PLAYER_PROFILES).filter((id) => PLAYER_PROFILES[id].unlockedByDefault !== false)),
+  unlockedItems: new Set(),
+  lockerTab: 'wardrobe',
+  lockerCategory: 'coat',
   cameraMode: 'third',
   selectedMapStationId: 'hit-avenue',
   mapMode: 'world', // 'world' (main map: all 49 buildings + landmarks + stations) | 'stations' (station kiosk: rail stations only)
@@ -215,6 +218,8 @@ function saveGameProgress(manual = false) {
     charId: state.charId,
     cameraMode: state.cameraMode,
     outfits: state.outfits,
+    unlockedChars: [...state.unlockedChars],
+    unlockedItems: [...state.unlockedItems],
     activeInterior: state.activeInterior,
     jail: { ...state.jail },
     player: {
@@ -261,14 +266,24 @@ function applySavedGame(data) {
   passPill.classList.toggle('is-valid', state.passValidated);
   document.getElementById('passStatusText').textContent = state.passValidated ? 'PASS OK' : 'PASS';
 
+  if (Array.isArray(data.unlockedChars)) {
+    data.unlockedChars.forEach((cid) => {
+      if (PLAYER_PROFILES[cid]) state.unlockedChars.add(cid);
+    });
+  }
+  if (Array.isArray(data.unlockedItems)) {
+    data.unlockedItems.forEach((iid) => state.unlockedItems.add(iid));
+  }
+
   if (data.charId && playerRigs[data.charId]) {
+    state.unlockedChars.add(data.charId);
     state.charId = data.charId;
     Object.entries(playerRigs).forEach(([id, rig]) => { rig.root.visible = id === state.charId; });
-    document.querySelectorAll('.char-btn').forEach((b) => b.classList.toggle('is-active', b.dataset.char === state.charId));
+    syncCharacterSwitcherHUD();
   }
 
   if (data.outfits && typeof data.outfits === 'object') {
-    ['noah', 'maya', 'kai'].forEach((cid) => {
+    Object.keys(PLAYER_PROFILES).forEach((cid) => {
       if (data.outfits[cid] && Object.keys(data.outfits[cid]).length > 0) {
         state.outfits[cid] = { ...data.outfits[cid] };
         if (playerRigs[cid]) playerRigs[cid].applyOutfit(state.outfits[cid]);
@@ -2146,8 +2161,239 @@ function exitCarRide(atAvenueEnd = false) {
   }
 
   /* ============================================================================
-     LIVE CHARACTER OUTFIT CUSTOMIZER (WARDROBE UI — KEY U)
+     VISUAL LOCKER, UNLOCKABLE CHARACTERS & CREDIT SHOP (KEYS U / B)
      ============================================================================ */
+  const LOCKER_CATEGORIES = [
+    { id: 'coat', label: 'Outerwear & Coats', sub: 'Jackets, trenches & parkas' },
+    { id: 'shirt', label: 'Shirts & Knits', sub: 'Tees, hoodies & sweaters' },
+    { id: 'scarf', label: 'Scarves & Collars', sub: 'Neckwear & rail accents' },
+    { id: 'pants', label: 'Trousers & Denim', sub: 'Tailored pants & cargos' },
+    { id: 'shoes', label: 'Footwear', sub: 'Boots, runners & high-tops' },
+    { id: 'bag', label: 'Bags & Packs', sub: 'Backpacks & commuter briefs' },
+    { id: 'preset', label: 'Full Outfit Sets', sub: 'Curated head-to-toe looks' }
+  ];
+
+  const LOCKER_CATALOG = [
+    // --- COATS / OUTERWEAR ---
+    { id: 'coat-slate', slot: 'coat', name: 'Metro Slate Overcoat', color: '#262b35', accent: '#64748b', rarity: 'common', price: 0, desc: 'Standard commuter wool overcoat.' },
+    { id: 'coat-camel', slot: 'coat', name: 'Autumn Trench', color: '#b89468', accent: '#7c5c34', rarity: 'common', price: 0, desc: 'Double-breasted camel trench coat.' },
+    { id: 'coat-alpine-blue', slot: 'coat', name: 'Cobalt Rail Parka', color: '#1e40af', accent: '#60a5fa', rarity: 'common', price: 0, desc: 'Weather-sealed transit shell.' },
+    { id: 'coat-capybara', slot: 'coat', name: 'Sanctuary Moss Parka', color: '#3f6212', accent: '#eab308', rarity: 'rare', price: 240, questUnlock: 'capybara-whisperer', questName: 'Capybara Whisperer', desc: 'Yuzu-trimmed parka gifted by Uma.' },
+    { id: 'coat-varsity', slot: 'coat', name: 'Court King Varsity', color: '#991b1b', accent: '#fbbf24', rarity: 'epic', price: 340, questUnlock: 'king-of-court', questName: 'King of Nowhere Court', desc: 'Champion wool & leather varsity jacket.' },
+    { id: 'coat-jailbreak', slot: 'coat', name: 'Outlaw Midnight Trench', color: '#0f172a', accent: '#f97316', rarity: 'epic', price: 360, questUnlock: 'jailbreak-escape', questName: 'County Jailbreak', desc: 'Long stealth trench from the jailbreak.' },
+    { id: 'coat-emerald', slot: 'coat', name: 'Pinecrest Alpine Shell', color: '#166534', accent: '#86efac', rarity: 'rare', price: 220, desc: 'Insulated mountain ridge jacket.' },
+    { id: 'coat-crimson', slot: 'coat', name: 'Crimson Express Coat', color: '#7f1d1d', accent: '#fca5a5', rarity: 'rare', price: 280, desc: 'Tailored scarlet wool commuter coat.' },
+    { id: 'coat-velvet', slot: 'coat', name: 'Northstar Velvet Blazer', color: '#581c87', accent: '#c084fc', rarity: 'epic', price: 320, desc: 'Neon-district evening blazer.' },
+    { id: 'coat-graphite', slot: 'coat', name: 'Obsidian Tech Bomber', color: '#1f242d', accent: '#38bdf8', rarity: 'rare', price: 250, desc: 'Matte ballistic nylon flight bomber.' },
+
+    // --- SHIRTS / KNITS ---
+    { id: 'shirt-white', slot: 'shirt', name: 'Crisp Cotton Tee', color: '#f8fafc', accent: '#cbd5e1', rarity: 'common', price: 0, desc: 'Clean everyday commuter tee.' },
+    { id: 'shirt-silver', slot: 'shirt', name: 'Heather Grey Knit', color: '#d6dce5', accent: '#94a3b8', rarity: 'common', price: 0, desc: 'Soft brushed crewneck sweater.' },
+    { id: 'shirt-cream', slot: 'shirt', name: 'Warm Cream Oxford', color: '#fef3c7', accent: '#d97706', rarity: 'common', price: 0, desc: 'Button-down collared shirt.' },
+    { id: 'shirt-summit', slot: 'shirt', name: 'Alpine Thermal Knit', color: '#bfdbfe', accent: '#1d4ed8', rarity: 'rare', price: 180, questUnlock: 'summit-beacon', questName: 'Alpine Summit Beacon', desc: 'Heavy-gauge glacier wool knit.' },
+    { id: 'shirt-cyber', slot: 'shirt', name: 'Cyber Cyan Tech Tee', color: '#0ea5e9', accent: '#e0f2fe', rarity: 'rare', price: 150, desc: 'Breathable Northstar runner top.' },
+    { id: 'shirt-slate', slot: 'shirt', name: 'Midnight Slate Hoodie', color: '#334155', accent: '#94a3b8', rarity: 'rare', price: 165, desc: 'Structured French-terry pullover.' },
+    { id: 'shirt-onyx', slot: 'shirt', name: 'Onyx Turtleneck', color: '#18181b', accent: '#f59e0b', rarity: 'rare', price: 185, desc: 'Minimalist fine-ribbed mock neck.' },
+
+    // --- SCARVES / COLLARS ---
+    { id: 'scarf-amber', slot: 'scarf', name: 'Amber Signal Scarf', color: '#c8722c', accent: '#fdba74', rarity: 'common', price: 0, desc: 'Signature Nowhere Line woven scarf.' },
+    { id: 'scarf-sky', slot: 'scarf', name: 'Skyline Knit Scarf', color: '#38bdf8', accent: '#bae6fd', rarity: 'common', price: 0, desc: 'Light breezy coastal wrap.' },
+    { id: 'scarf-olive', slot: 'scarf', name: 'Pinecrest Wool Wrap', color: '#4c5938', accent: '#a3b18a', rarity: 'common', price: 0, desc: 'Forest-green ribbed scarf.' },
+    { id: 'scarf-ramen', slot: 'scarf', name: 'Starlight Neon Scarf', color: '#ec4899', accent: '#22d3ee', rarity: 'epic', price: 220, questUnlock: 'midnight-ramen-token', questName: 'Midnight Ramen Token', desc: 'Vibrant magenta scarf from Starlight Bar.' },
+    { id: 'scarf-crimson', slot: 'scarf', name: 'Express Red Scarf', color: '#dc2626', accent: '#fecaca', rarity: 'rare', price: 135, desc: 'Bold scarlet cashmere commuter wrap.' },
+    { id: 'scarf-gold', slot: 'scarf', name: 'Solar Gold Silk Scarf', color: '#f59e0b', accent: '#fef08a', rarity: 'rare', price: 160, desc: 'Lustrous gilded evening scarf.' },
+    { id: 'scarf-navy', slot: 'scarf', name: 'Executive Navy Collar', color: '#1e293b', accent: '#64748b', rarity: 'rare', price: 130, desc: 'Low-profile dark tailored muffler.' },
+
+    // --- TROUSERS / PANTS ---
+    { id: 'pants-charcoal', slot: 'pants', name: 'Charcoal Slacks', color: '#1a1e26', accent: '#475569', rarity: 'common', price: 0, desc: 'Tailored transit trousers.' },
+    { id: 'pants-navy', slot: 'pants', name: 'Midnight Navy Chinos', color: '#0f172a', accent: '#334155', rarity: 'common', price: 0, desc: 'Clean tapered commuter chinos.' },
+    { id: 'pants-stone', slot: 'pants', name: 'Espresso Utility Pants', color: '#44403c', accent: '#78716c', rarity: 'common', price: 0, desc: 'Durable brushed-twill trousers.' },
+    { id: 'pants-indigo', slot: 'pants', name: 'Indigo Selvedge Denim', color: '#1e3a5f', accent: '#93c5fd', rarity: 'rare', price: 170, desc: 'Raw Japanese selvedge jeans.' },
+    { id: 'pants-slate', slot: 'pants', name: 'Carbon Tech Cargos', color: '#334155', accent: '#38bdf8', rarity: 'rare', price: 200, desc: 'Articulated pocket street cargos.' },
+    { id: 'pants-noir', slot: 'pants', name: 'Jet Noir Trousers', color: '#18181b', accent: '#52525b', rarity: 'rare', price: 160, desc: 'Sharp monochrome dress pants.' },
+
+    // --- FOOTWEAR ---
+    { id: 'shoes-leather', slot: 'shoes', name: 'Walnut Commuter Boots', color: '#523420', accent: '#a16207', rarity: 'common', price: 0, desc: 'Full-grain brown lace-up boots.' },
+    { id: 'shoes-white', slot: 'shoes', name: 'Cloud White Sneakers', color: '#e5e7eb', accent: '#94a3b8', rarity: 'common', price: 0, desc: 'Crisp minimalist low-tops.' },
+    { id: 'shoes-harbor', slot: 'shoes', name: 'Harbor Deck Boots', color: '#7c2d12', accent: '#fbbf24', rarity: 'rare', price: 195, questUnlock: 'harbor-bottle', questName: 'Message in a Bottle', desc: 'Waterproof brass-eyelet harbor boots.' },
+    { id: 'shoes-stealth', slot: 'shoes', name: 'Stealth Onyx Runners', color: '#18181b', accent: '#38bdf8', rarity: 'rare', price: 180, desc: 'Cushioned all-black sprint shoes.' },
+    { id: 'shoes-cobalt', slot: 'shoes', name: 'Cobalt Sprint Trainers', color: '#1d4ed8', accent: '#93c5fd', rarity: 'rare', price: 195, desc: 'High-traction transit runners.' },
+    { id: 'shoes-crimson', slot: 'shoes', name: 'Court Crimson High-Tops', color: '#dc2626', accent: '#ffffff', rarity: 'epic', price: 230, desc: 'Pro-grade basketball court kicks.' },
+
+    // --- BAGS / ACCESSORIES ---
+    { id: 'bag-leather', slot: 'bag', name: 'Heritage Leather Pack', color: '#633c22', accent: '#d97706', rarity: 'common', price: 0, desc: 'Classic stitched commuter backpack.' },
+    { id: 'bag-none', slot: 'bag', name: 'No Bag (Travel Light)', color: 'none', accent: '#64748b', rarity: 'common', price: 0, desc: 'Unequip your backpack or satchel.' },
+    { id: 'bag-clocktower', slot: 'bag', name: 'Clocktower Brass Satchel', color: '#92400e', accent: '#fbbf24', rarity: 'epic', price: 260, questUnlock: 'clocktower-relay', questName: 'Clocktower Relay', desc: 'Brass-buckled courier bag from Amber Crossing.' },
+    { id: 'bag-stealth', slot: 'bag', name: 'Obsidian Daypack', color: '#1a1d22', accent: '#94a3b8', rarity: 'rare', price: 185, desc: 'Waterproof matte-black commuter pack.' },
+    { id: 'bag-navy', slot: 'bag', name: 'Executive Navy Brief', color: '#1e3a5f', accent: '#60a5fa', rarity: 'rare', price: 220, desc: 'Structured Midtown portfolio pack.' },
+    { id: 'bag-cyber', slot: 'bag', name: 'Northstar Cyber Pack', color: '#4c1d95', accent: '#22d3ee', rarity: 'epic', price: 270, desc: 'Neon-trimmed Northstar tech sling.' },
+
+    // --- FULL OUTFIT SETS ---
+    { id: 'preset-classic', slot: 'preset', name: 'Classic Commuter', coat: '#262b35', shirt: '#f1f5f9', scarf: '#c8722c', pants: '#1a1e26', shoes: '#523420', bag: '#633c22', rarity: 'common', price: 0, desc: 'Hit Avenue signature transit look.' },
+    { id: 'preset-freshfit', slot: 'preset', name: 'Midtown Fresh Fit', coat: '#166534', shirt: '#f8fafc', scarf: '#f59e0b', pants: '#1e3a5f', shoes: '#e5e7eb', bag: '#1a1d22', rarity: 'rare', price: 320, questUnlock: 'fresh-fit', questName: 'Midtown Fresh Fit', desc: 'Curated by the Midtown Style Studio.' },
+    { id: 'preset-aurora', slot: 'preset', name: 'Aurora Borealis Set', coat: '#0f766e', shirt: '#f0fdfa', scarf: '#2dd4bf', pants: '#0f172a', shoes: '#e2e8f0', bag: '#134e4a', rarity: 'legendary', price: 480, questUnlock: 'aurora-loop-run', questName: 'Aurora Loop Run', desc: 'Full maritime & aurora expedition kit.' },
+    { id: 'preset-noir', slot: 'preset', name: 'Midnight Noir Executive', coat: '#111318', shirt: '#18181b', scarf: '#dc2626', pants: '#090b0f', shoes: '#18181b', bag: '#1a1d22', rarity: 'epic', price: 420, desc: 'Sleek monochrome downtown executive fit.' },
+    { id: 'preset-cyber', slot: 'preset', name: 'Northstar Cyber Runner', coat: '#1e1b4b', shirt: '#0ea5e9', scarf: '#ec4899', pants: '#0f172a', shoes: '#38bdf8', bag: '#4c1d95', rarity: 'legendary', price: 450, desc: 'Full neon-district runner ensemble.' }
+  ];
+
+  // Pre-unlock starter items
+  LOCKER_CATALOG.forEach((item) => {
+    if (item.price === 0 && !item.questUnlock) state.unlockedItems.add(item.id);
+  });
+
+  function renderItemSvg(item) {
+    const c = item.color === 'none' ? '#334155' : (item.color || item.coat || '#334155');
+    const a = item.accent || item.scarf || '#94a3b8';
+    if (item.slot === 'coat') {
+      return `<svg viewBox="0 0 110 92" aria-hidden="true">
+        <defs><linearGradient id="g-${item.id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${c}"/><stop offset="100%" stop-color="#0b1019" stop-opacity="0.45"/></linearGradient></defs>
+        <path d="M36 14 L55 24 L74 14 L92 27 L86 76 L73 74 L74 42 L72 82 L38 82 L36 42 L37 74 L24 76 L18 27 Z" fill="${c}" stroke="rgba(255,255,255,0.22)" stroke-width="1.4" stroke-linejoin="round"/>
+        <path d="M36 14 L55 24 L74 14 L92 27 L86 76 L73 74 L74 42 L72 82 L38 82 L36 42 L37 74 L24 76 L18 27 Z" fill="url(#g-${item.id})" opacity="0.5"/>
+        <path d="M40 15 L55 34 L70 15 L63 12 L55 22 L47 12 Z" fill="${a}" opacity="0.92"/>
+        <line x1="55" y1="34" x2="55" y2="82" stroke="rgba(0,0,0,0.45)" stroke-width="1.6"/>
+        <circle cx="51" cy="46" r="2" fill="${a}"/><circle cx="51" cy="58" r="2" fill="${a}"/><circle cx="51" cy="70" r="2" fill="${a}"/>
+        <rect x="40" y="59" width="10" height="3.2" rx="1.2" fill="rgba(255,255,255,0.22)"/>
+        <rect x="60" y="59" width="10" height="3.2" rx="1.2" fill="rgba(255,255,255,0.22)"/>
+      </svg>`;
+    }
+    if (item.slot === 'shirt') {
+      return `<svg viewBox="0 0 110 92" aria-hidden="true">
+        <path d="M38 16 Q55 26 72 16 L90 28 L82 44 L73 40 L73 80 L37 80 L37 40 L28 44 L20 28 Z" fill="${c}" stroke="rgba(255,255,255,0.26)" stroke-width="1.4" stroke-linejoin="round"/>
+        <path d="M42 17 Q55 27 68 17" fill="none" stroke="${a}" stroke-width="3.2" stroke-linecap="round"/>
+        <rect x="44" y="34" width="22" height="3.5" rx="1.5" fill="${a}" opacity="0.65"/>
+        <rect x="59" y="42" width="9" height="10" rx="1.5" fill="rgba(0,0,0,0.16)" stroke="${a}" stroke-width="1"/>
+      </svg>`;
+    }
+    if (item.slot === 'scarf') {
+      return `<svg viewBox="0 0 110 92" aria-hidden="true">
+        <rect x="26" y="22" width="58" height="20" rx="10" fill="${c}" stroke="rgba(255,255,255,0.24)" stroke-width="1.4"/>
+        <path d="M34 36 L52 36 L48 78 L30 78 Z" fill="${c}" stroke="rgba(255,255,255,0.2)" stroke-width="1.3"/>
+        <path d="M58 34 L76 34 L78 70 L60 70 Z" fill="${c}" opacity="0.92" stroke="rgba(255,255,255,0.18)" stroke-width="1.3"/>
+        <rect x="28" y="29" width="54" height="4.5" rx="2" fill="${a}" opacity="0.88"/>
+        <line x1="33" y1="78" x2="33" y2="85" stroke="${a}" stroke-width="2" stroke-linecap="round"/>
+        <line x1="39" y1="78" x2="39" y2="85" stroke="${a}" stroke-width="2" stroke-linecap="round"/>
+        <line x1="45" y1="78" x2="45" y2="85" stroke="${a}" stroke-width="2" stroke-linecap="round"/>
+      </svg>`;
+    }
+    if (item.slot === 'pants') {
+      return `<svg viewBox="0 0 110 92" aria-hidden="true">
+        <path d="M34 14 L76 14 L80 82 L61 82 L55 42 L49 82 L30 82 Z" fill="${c}" stroke="rgba(255,255,255,0.24)" stroke-width="1.4" stroke-linejoin="round"/>
+        <rect x="34" y="14" width="42" height="6" rx="1.5" fill="${a}" opacity="0.85"/>
+        <line x1="55" y1="20" x2="55" y2="38" stroke="rgba(255,255,255,0.25)" stroke-width="1.4"/>
+        <path d="M36 26 Q42 32 45 24" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="1.3"/>
+        <path d="M74 26 Q68 32 65 24" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="1.3"/>
+      </svg>`;
+    }
+    if (item.slot === 'shoes') {
+      return `<svg viewBox="0 0 110 92" aria-hidden="true">
+        <path d="M22 60 L26 30 L48 30 L56 48 L84 54 Q92 56 92 64 L92 70 L20 70 Z" fill="${c}" stroke="rgba(255,255,255,0.26)" stroke-width="1.5" stroke-linejoin="round"/>
+        <rect x="19" y="67" width="74" height="7" rx="3" fill="${a}"/>
+        <line x1="46" y1="36" x2="56" y2="38" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
+        <line x1="49" y1="42" x2="59" y2="44" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
+        <line x1="53" y1="48" x2="63" y2="50" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
+        <path d="M26 56 L58 58 L74 64" fill="none" stroke="${a}" stroke-width="2.2" opacity="0.85"/>
+      </svg>`;
+    }
+    if (item.slot === 'bag') {
+      if (item.color === 'none') {
+        return `<svg viewBox="0 0 110 92" aria-hidden="true">
+          <circle cx="55" cy="46" r="26" fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.28)" stroke-width="1.8" stroke-dasharray="5 4"/>
+          <line x1="38" y1="29" x2="72" y2="63" stroke="#94a3b8" stroke-width="2.4" stroke-linecap="round"/>
+        </svg>`;
+      }
+      return `<svg viewBox="0 0 110 92" aria-hidden="true">
+        <path d="M44 22 C44 12 66 12 66 22" fill="none" stroke="${a}" stroke-width="3.2" stroke-linecap="round"/>
+        <rect x="30" y="22" width="50" height="58" rx="12" fill="${c}" stroke="rgba(255,255,255,0.24)" stroke-width="1.5"/>
+        <rect x="36" y="48" width="38" height="24" rx="6" fill="rgba(0,0,0,0.25)" stroke="${a}" stroke-width="1.3"/>
+        <line x1="38" y1="48" x2="72" y2="48" stroke="${a}" stroke-width="2.4"/>
+        <rect x="51" y="34" width="8" height="10" rx="2" fill="${a}"/>
+      </svg>`;
+    }
+    // Full Outfit Set silhouette
+    return `<svg viewBox="0 0 110 92" aria-hidden="true">
+      <path d="M38 14 L55 21 L72 14 L85 24 L80 50 L70 48 L70 52 L40 52 L40 48 L30 50 L25 24 Z" fill="${item.coat}" stroke="rgba(255,255,255,0.22)" stroke-width="1.2"/>
+      <polygon points="48,17 55,34 62,17" fill="${item.shirt}"/>
+      <rect x="43" y="16" width="24" height="6" rx="3" fill="${item.scarf}"/>
+      <path d="M40 52 L70 52 L72 80 L59 80 L55 62 L51 80 L38 80 Z" fill="${item.pants}"/>
+      <rect x="36" y="79" width="15" height="6" rx="2" fill="${item.shoes}"/>
+      <rect x="59" y="79" width="15" height="6" rx="2" fill="${item.shoes}"/>
+    </svg>`;
+  }
+
+  function renderCharacterSvg(profile, outfit = {}) {
+    const coat = outfit.coat || profile.coat;
+    const shirt = outfit.shirt || profile.shirt;
+    const scarf = outfit.scarf || profile.scarf;
+    const pants = outfit.pants || profile.pants;
+    const skin = profile.skin || '#d9aa86';
+    const hair = profile.hair || '#261b14';
+    const hairShape = profile.hairStyle === 'bun'
+      ? `<circle cx="60" cy="18" r="8" fill="${hair}"/><path d="M42 36 C42 20 78 20 78 36 C78 29 70 26 60 26 C50 26 42 29 42 36 Z" fill="${hair}"/>`
+      : profile.hairStyle === 'long'
+        ? `<path d="M39 36 C39 18 81 18 81 36 L83 62 L74 60 L74 36 C72 28 48 28 46 36 L46 60 L37 62 Z" fill="${hair}"/>`
+        : profile.hairStyle === 'hoodie'
+          ? `<path d="M40 36 C40 19 80 19 80 36 C74 26 46 26 40 36 Z" fill="${hair}"/><path d="M34 62 Q60 48 86 62" fill="none" stroke="${coat}" stroke-width="6" opacity="0.8"/>`
+          : `<path d="M42 35 C42 19 78 19 78 35 C74 27 65 25 60 25 C52 25 45 28 42 35 Z" fill="${hair}"/>`;
+    return `<svg viewBox="0 0 120 132" aria-hidden="true">
+      <defs>
+        <radialGradient id="bg-${profile.id}" cx="50%" cy="35%" r="65%">
+          <stop offset="0%" stop-color="${scarf}" stop-opacity="0.28"/>
+          <stop offset="100%" stop-color="#0b1019" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <rect width="120" height="132" fill="url(#bg-${profile.id})"/>
+      <path d="M22 132 L28 74 Q32 62 48 60 L72 60 Q88 62 92 74 L98 132 Z" fill="${coat}" stroke="rgba(255,255,255,0.18)" stroke-width="1.3"/>
+      <polygon points="48,60 60,96 72,60" fill="${shirt}"/>
+      <rect x="43" y="55" width="34" height="10" rx="5" fill="${scarf}"/>
+      <rect x="54" y="47" width="12" height="12" rx="4" fill="${skin}"/>
+      <ellipse cx="60" cy="36" rx="17" ry="19" fill="${skin}"/>
+      ${hairShape}
+      <circle cx="53.5" cy="37" r="2" fill="#18181b"/>
+      <circle cx="66.5" cy="37" r="2" fill="#18181b"/>
+      <path d="M55 46 Q60 49 65 46" fill="none" stroke="#6b3f2a" stroke-width="1.6" stroke-linecap="round"/>
+      <rect x="38" y="114" width="44" height="18" fill="${pants}" opacity="0.88"/>
+    </svg>`;
+  }
+
+  function syncCharacterSwitcherHUD() {
+    const switcher = document.querySelector('.char-switcher');
+    if (!switcher) return;
+    const unlockedList = Object.values(PLAYER_PROFILES).filter((p) => state.unlockedChars.has(p.id));
+    switcher.innerHTML = '';
+    unlockedList.forEach((p, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'char-btn' + (state.charId === p.id ? ' is-active' : '');
+      btn.dataset.char = p.id;
+      btn.textContent = `${idx + 1} ${p.name}`;
+      btn.addEventListener('click', () => selectCharacter(p.id));
+      switcher.appendChild(btn);
+    });
+  }
+
+  function syncQuestUnlocks(silent = false) {
+    const newlyUnlocked = [];
+    Object.values(PLAYER_PROFILES).forEach((p) => {
+      if (p.questUnlock && !state.unlockedChars.has(p.id) && quests.state[p.questUnlock]?.status === 'completed') {
+        state.unlockedChars.add(p.id);
+        newlyUnlocked.push(`Character: ${p.name}`);
+      }
+    });
+    LOCKER_CATALOG.forEach((item) => {
+      if (item.questUnlock && !state.unlockedItems.has(item.id) && quests.state[item.questUnlock]?.status === 'completed') {
+        state.unlockedItems.add(item.id);
+        newlyUnlocked.push(item.name);
+      }
+    });
+    if (newlyUnlocked.length > 0) {
+      syncCharacterSwitcherHUD();
+      if (!silent) {
+        announcePA(`Quest Unlock Earned: ${newlyUnlocked.join(', ')}! Open Style Locker (U) to equip.`);
+      }
+      if (document.getElementById('wardrobeDialog')?.open) renderLockerUI();
+    }
+  }
+
   function applyOutfitToActiveCharacter(patch) {
     const rig = playerRigs[state.charId];
     rig.applyOutfit(patch);
@@ -2160,55 +2406,320 @@ function exitCarRide(atAvenueEnd = false) {
     updateQuestTrackerUI();
     audio.playValidatorBeep();
     saveGameProgress(false);
+    if (document.getElementById('wardrobeDialog')?.open) renderLockerUI();
+  }
+
+  function purchaseLockerItem(item) {
+    if (state.unlockedItems.has(item.id)) return true;
+    if (quests.credits < item.price) {
+      announcePA(`Need ${item.price} CR to buy ${item.name} (you have ${quests.credits} CR). Complete quests to earn more!`);
+      return false;
+    }
+    quests.credits -= item.price;
+    state.unlockedItems.add(item.id);
+    audio.playValidatorBeep();
+    updateQuestTrackerUI();
+    if (item.slot === 'preset') {
+      applyOutfitToActiveCharacter(item);
+    } else {
+      applyOutfitToActiveCharacter({ [item.slot]: item.color });
+    }
+    announcePA(`Purchased & equipped ${item.name} for ${item.price} CR!`);
+    renderLockerUI();
+    saveGameProgress(false);
+    return true;
+  }
+
+  function purchaseCharacter(profile) {
+    if (state.unlockedChars.has(profile.id)) return true;
+    const price = profile.price || 750;
+    if (quests.credits < price) {
+      announcePA(`Need ${price} CR to unlock ${profile.name} (or complete "${profile.questName}").`);
+      return false;
+    }
+    quests.credits -= price;
+    state.unlockedChars.add(profile.id);
+    audio.playValidatorBeep();
+    syncCharacterSwitcherHUD();
+    selectCharacter(profile.id);
+    updateQuestTrackerUI();
+    announcePA(`Unlocked & selected ${profile.name} for ${price} CR!`);
+    renderLockerUI();
+    saveGameProgress(false);
+    return true;
+  }
+
+  function isItemEquipped(item) {
+    const profile = PLAYER_PROFILES[state.charId];
+    const outfit = state.outfits[state.charId] || {};
+    if (item.slot === 'preset') {
+      return (outfit.coat || profile.coat) === item.coat
+        && (outfit.shirt || profile.shirt) === item.shirt
+        && (outfit.scarf || profile.scarf) === item.scarf;
+    }
+    const cur = outfit[item.slot] !== undefined ? outfit[item.slot] : profile[item.slot];
+    return cur === item.color;
+  }
+
+  function renderLockerUI() {
+    const profile = PLAYER_PROFILES[state.charId];
+    const outfit = state.outfits[state.charId] || {};
+
+    // Top mode tabs
+    document.querySelectorAll('.locker-mode-btn').forEach((btn) => {
+      btn.classList.toggle('is-active', btn.dataset.tab === state.lockerTab);
+    });
+    const credEl = document.getElementById('lockerCreditsVal');
+    if (credEl) credEl.textContent = `${quests.credits} CR`;
+
+    // Left preview stage
+    const previewEl = document.getElementById('lockerAvatarPreview');
+    if (previewEl) previewEl.innerHTML = renderCharacterSvg(profile, outfit);
+    const nameEl = document.getElementById('lockerCharName');
+    if (nameEl) nameEl.textContent = profile.name;
+    const roleEl = document.getElementById('lockerCharRole');
+    if (roleEl) roleEl.textContent = profile.role || 'Nowhere Line Commuter';
+
+    // Category sidebar
+    const catWrap = document.getElementById('lockerCatTabs');
+    if (catWrap) {
+      catWrap.innerHTML = '';
+      if (state.lockerTab === 'wardrobe') {
+        LOCKER_CATEGORIES.forEach((cat) => {
+          const itemsInCat = LOCKER_CATALOG.filter((i) => i.slot === cat.id);
+          const ownedCount = itemsInCat.filter((i) => state.unlockedItems.has(i.id)).length;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'locker-cat-btn' + (state.lockerCategory === cat.id ? ' is-active' : '');
+          btn.innerHTML = `<span>${cat.label}</span><span class="cat-count">${ownedCount}/${itemsInCat.length}</span>`;
+          btn.addEventListener('click', () => {
+            state.lockerCategory = cat.id;
+            renderLockerUI();
+          });
+          catWrap.appendChild(btn);
+        });
+      } else if (state.lockerTab === 'characters') {
+        const totalChars = Object.keys(PLAYER_PROFILES).length;
+        const ownedChars = state.unlockedChars.size;
+        const info = document.createElement('div');
+        info.className = 'locker-cat-btn is-active';
+        info.innerHTML = `<span>Commuter Roster</span><span class="cat-count">${ownedChars}/${totalChars}</span>`;
+        catWrap.appendChild(info);
+      } else {
+        const shopFilters = [
+          { id: 'all', label: 'All Shop Items' },
+          { id: 'chars', label: 'Unlockable Characters' },
+          { id: 'coat', label: 'Outerwear & Coats' },
+          { id: 'preset', label: 'Full Outfit Sets' },
+          { id: 'gear', label: 'Shirts, Scarves & Gear' }
+        ];
+        if (!shopFilters.some((f) => f.id === state.shopFilter)) state.shopFilter = 'all';
+        shopFilters.forEach((f) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'locker-cat-btn' + (state.shopFilter === f.id ? ' is-active' : '');
+          btn.innerHTML = `<span>${f.label}</span>`;
+          btn.addEventListener('click', () => {
+            state.shopFilter = f.id;
+            renderLockerUI();
+          });
+          catWrap.appendChild(btn);
+        });
+      }
+    }
+
+    const titleEl = document.getElementById('lockerSectionTitle');
+    const hintEl = document.getElementById('lockerSectionHint');
+    const grid = document.getElementById('lockerItemGrid');
+    if (!grid) return;
+    grid.innerHTML = '';
+
+    // TAB 1: WARDROBE
+    if (state.lockerTab === 'wardrobe') {
+      const cat = LOCKER_CATEGORIES.find((c) => c.id === state.lockerCategory) || LOCKER_CATEGORIES[0];
+      titleEl.textContent = cat.label.toUpperCase();
+      hintEl.textContent = 'Click any owned garment to equip live in 3D, or unlock locked items via Quests or Credits.';
+      const items = LOCKER_CATALOG.filter((i) => i.slot === cat.id);
+      items.forEach((item) => {
+        const owned = state.unlockedItems.has(item.id);
+        const equipped = owned && isItemEquipped(item);
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = `locker-card${equipped ? ' is-equipped' : ''}${!owned ? ' is-locked' : ''}`;
+        const badgeText = equipped
+          ? 'WEARING'
+          : owned
+            ? 'OWNED'
+            : (item.questUnlock ? 'QUEST / SHOP' : `${item.price} CR`);
+        const badgeClass = equipped
+          ? 'is-equipped'
+          : owned
+            ? 'is-owned'
+            : (item.questUnlock ? 'is-quest' : 'is-price');
+        const subLine = owned
+          ? item.desc
+          : (item.questUnlock ? `Free from "${item.questName}" or buy for ${item.price} CR` : `${item.desc} · ${item.price} CR`);
+        card.innerHTML = `
+          <div class="locker-rarity-bar is-${item.rarity}"></div>
+          <div class="locker-card-art">
+            ${renderItemSvg(item)}
+            <span class="locker-card-badge ${badgeClass}">${badgeText}</span>
+          </div>
+          <div class="locker-card-info">
+            <strong>${item.name}</strong>
+            <span>${subLine}</span>
+          </div>
+        `;
+        card.addEventListener('click', () => {
+          if (owned) {
+            if (item.slot === 'preset') {
+              applyOutfitToActiveCharacter(item);
+              announcePA(`Equipped set: ${item.name}`);
+            } else {
+              applyOutfitToActiveCharacter({ [item.slot]: item.color });
+              announcePA(`Equipped ${item.name}`);
+            }
+          } else {
+            purchaseLockerItem(item);
+          }
+        });
+        grid.appendChild(card);
+      });
+      return;
+    }
+
+    // TAB 2: CHARACTERS
+    if (state.lockerTab === 'characters') {
+      titleEl.textContent = 'PLAYABLE COMMUTERS & UNLOCKABLES';
+      hintEl.textContent = 'Unlock special commuters by completing their signature quests or buying them with Credits.';
+      Object.values(PLAYER_PROFILES).forEach((p) => {
+        const owned = state.unlockedChars.has(p.id);
+        const active = state.charId === p.id;
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = `locker-card is-char-card${active ? ' is-equipped' : ''}${!owned ? ' is-locked' : ''}`;
+        const badgeClass = active ? 'is-equipped' : (owned ? 'is-owned' : 'is-quest');
+        const badgeText = active ? 'ACTIVE' : (owned ? 'SELECT' : `${p.price} CR`);
+        const subText = owned
+          ? `${p.role || 'Commuter'} · Speed ${p.speed.toFixed(1)}`
+          : `Quest: "${p.questName}" OR Buy ${p.price} CR`;
+        card.innerHTML = `
+          <div class="locker-rarity-bar is-${owned ? 'rare' : 'legendary'}"></div>
+          <div class="locker-card-art is-portrait">
+            ${renderCharacterSvg(p, state.outfits[p.id] || {})}
+            <span class="locker-card-badge ${badgeClass}">${badgeText}</span>
+          </div>
+          <div class="locker-card-info">
+            <strong>${p.name}</strong>
+            <span>${subText}</span>
+            <p class="locker-card-bio">${p.bio || ''}</p>
+          </div>
+        `;
+        card.addEventListener('click', () => {
+          if (owned) {
+            selectCharacter(p.id);
+            renderLockerUI();
+          } else {
+            purchaseCharacter(p);
+          }
+        });
+        grid.appendChild(card);
+      });
+      return;
+    }
+
+    // TAB 3: CREDIT SHOP
+    titleEl.textContent = 'NOWHERE CREDIT SHOP';
+    hintEl.textContent = `Spend mission Credits (${quests.credits} CR available) on exclusive outfits, gear & playable characters.`;
+
+    const showChars = state.shopFilter === 'all' || state.shopFilter === 'chars';
+    if (showChars) {
+      Object.values(PLAYER_PROFILES).filter((p) => p.unlockedByDefault === false).forEach((p) => {
+        const owned = state.unlockedChars.has(p.id);
+        const canAfford = quests.credits >= (p.price || 750);
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = `locker-card is-char-card${owned ? ' is-equipped' : ' is-locked'}`;
+        card.innerHTML = `
+          <div class="locker-rarity-bar is-legendary"></div>
+          <div class="locker-card-art is-portrait">
+            ${renderCharacterSvg(p, state.outfits[p.id] || {})}
+            <span class="locker-card-badge ${owned ? 'is-owned' : (canAfford ? 'is-price' : 'is-quest')}">${owned ? 'UNLOCKED' : `${p.price} CR`}</span>
+          </div>
+          <div class="locker-card-info">
+            <strong>${p.name} (Character)</strong>
+            <span>${owned ? 'Owned · Click to play as ' + p.name : `Buy for ${p.price} CR · Or finish "${p.questName}"`}</span>
+          </div>
+        `;
+        card.addEventListener('click', () => {
+          if (owned) {
+            selectCharacter(p.id);
+            renderLockerUI();
+          } else {
+            purchaseCharacter(p);
+          }
+        });
+        grid.appendChild(card);
+      });
+    }
+
+    const shopItems = LOCKER_CATALOG.filter((item) => {
+      if (item.price <= 0) return false;
+      if (state.shopFilter === 'chars') return false;
+      if (state.shopFilter === 'coat') return item.slot === 'coat';
+      if (state.shopFilter === 'preset') return item.slot === 'preset';
+      if (state.shopFilter === 'gear') return ['shirt', 'scarf', 'pants', 'shoes', 'bag'].includes(item.slot);
+      return true;
+    });
+
+    shopItems.forEach((item) => {
+      const owned = state.unlockedItems.has(item.id);
+      const equipped = owned && isItemEquipped(item);
+      const canAfford = quests.credits >= item.price;
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = `locker-card${equipped ? ' is-equipped' : ''}${!owned ? ' is-locked' : ''}`;
+      card.innerHTML = `
+        <div class="locker-rarity-bar is-${item.rarity}"></div>
+        <div class="locker-card-art">
+          ${renderItemSvg(item)}
+          <span class="locker-card-badge ${equipped ? 'is-equipped' : (owned ? 'is-owned' : (canAfford ? 'is-price' : 'is-quest'))}">${equipped ? 'WEARING' : (owned ? 'OWNED' : `${item.price} CR`)}</span>
+        </div>
+        <div class="locker-card-info">
+          <strong>${item.name}</strong>
+          <span>${owned ? 'Click to wear now' : (item.questUnlock ? `${item.price} CR · Or unlock via "${item.questName}"` : item.desc)}</span>
+        </div>
+      `;
+      card.addEventListener('click', () => {
+        if (owned) {
+          if (item.slot === 'preset') applyOutfitToActiveCharacter(item);
+          else applyOutfitToActiveCharacter({ [item.slot]: item.color });
+          announcePA(`Equipped ${item.name}`);
+        } else {
+          purchaseLockerItem(item);
+        }
+      });
+      grid.appendChild(card);
+    });
   }
 
   function initWardrobeUI() {
-    const presetGrid = document.getElementById('outfitPresetsGrid');
-    OUTFIT_PRESETS.forEach((p) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'preset-btn';
-      btn.innerHTML = `<span class="preset-chip" style="background:${p.coat}"></span><span>${p.name}</span>`;
+    document.querySelectorAll('.locker-mode-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
-        applyOutfitToActiveCharacter(p);
-        announcePA(`Equipped outfit: ${p.name}`);
+        state.lockerTab = btn.dataset.tab || 'wardrobe';
+        renderLockerUI();
       });
-      presetGrid.appendChild(btn);
     });
-
-    const bindSwatches = (containerId, key, colors, allowNone = false) => {
-      const wrap = document.getElementById(containerId);
-      colors.forEach((col) => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'swatch-btn';
-        b.style.backgroundColor = col;
-        b.title = col;
-        b.addEventListener('click', () => applyOutfitToActiveCharacter({ [key]: col }));
-        wrap.appendChild(b);
-      });
-      if (allowNone) {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'swatch-btn is-none';
-        b.textContent = 'NONE';
-        b.addEventListener('click', () => applyOutfitToActiveCharacter({ [key]: 'none' }));
-        wrap.appendChild(b);
-      }
-    };
-
-    bindSwatches('swatchCoat', 'coat', ['#262b35', '#b89468', '#1e40af', '#166534', '#7f1d1d', '#581c87', '#3f3f46', '#0f172a']);
-    bindSwatches('swatchShirt', 'shirt', ['#f8fafc', '#d6dce5', '#fef3c7', '#bfdbfe', '#334155', '#18181b']);
-    bindSwatches('swatchScarf', 'scarf', ['#c8722c', '#38bdf8', '#dc2626', '#4c5938', '#f472b6', '#f59e0b', '#1e293b']);
-    bindSwatches('swatchPants', 'pants', ['#1a1e26', '#0f172a', '#334155', '#44403c', '#1e3a5f', '#27272a']);
-    bindSwatches('swatchShoes', 'shoes', ['#523420', '#e5e7eb', '#18181b', '#7c2d12', '#1d4ed8', '#dc2626']);
-    bindSwatches('swatchBag', 'bag', ['#633c22', '#1a1d22', '#1e3a5f', '#4c1d95'], true);
+    syncCharacterSwitcherHUD();
+    renderLockerUI();
   }
 
-  function openWardrobe() {
+  function openWardrobe(initialTab = 'wardrobe') {
     if (state.dead) return;
     clearHeldKeys();
-    if (state.cameraMode === 'first') setCameraMode('third', true);
+    syncQuestUnlocks(true);
+    state.lockerTab = typeof initialTab === 'string' ? initialTab : 'wardrobe';
+    renderLockerUI();
     const dlg = document.getElementById('wardrobeDialog');
     if (!dlg.open) dlg.showModal();
   }
@@ -2225,11 +2736,14 @@ function exitCarRide(atAvenueEnd = false) {
   }
 
   function updateQuestTrackerUI() {
+    syncQuestUnlocks(false);
     const sum = quests.getTrackerSummary();
     document.getElementById('questTitle').textContent = sum.title;
     document.getElementById('questObjective').textContent = sum.objective;
     document.getElementById('creditsBadge').textContent = `${sum.credits} CR`;
     document.getElementById('questProgressCount').textContent = `${sum.completedCount}/${sum.totalCount}`;
+    const lockerCred = document.getElementById('lockerCreditsVal');
+    if (lockerCred) lockerCred.textContent = `${sum.credits} CR`;
 
     const wp = quests.getActiveWaypoint();
     const distEl = document.getElementById('questDistBadge');
@@ -2807,9 +3321,14 @@ function exitCarRide(atAvenueEnd = false) {
 
   function selectCharacter(charId) {
     if (!playerRigs[charId]) return;
+    if (!state.unlockedChars.has(charId)) {
+      const p = PLAYER_PROFILES[charId];
+      announcePA(`${p.name} is locked! Complete "${p.questName}" or unlock in Credit Shop (B) for ${p.price} CR.`);
+      return;
+    }
     state.charId = charId;
     Object.entries(playerRigs).forEach(([id, rig]) => { rig.root.visible = id === charId; });
-    document.querySelectorAll('.char-btn').forEach((b) => b.classList.toggle('is-active', b.dataset.char === charId));
+    syncCharacterSwitcherHUD();
     announcePA(`Now controlling ${PLAYER_PROFILES[charId].name}.`);
   }
 
@@ -4581,8 +5100,12 @@ window.addEventListener('keydown', (e) => {
     toggleSeatInTrain();
   } else if (e.code === 'KeyU') {
     const dlg = document.getElementById('wardrobeDialog');
-    if (dlg.open) dlg.close();
-    else openWardrobe();
+    if (dlg.open && state.lockerTab === 'wardrobe') dlg.close();
+    else openWardrobe('wardrobe');
+  } else if (e.code === 'KeyB') {
+    const dlg = document.getElementById('wardrobeDialog');
+    if (dlg.open && state.lockerTab === 'shop') dlg.close();
+    else openWardrobe('shop');
   } else if (e.code === 'KeyF') {
     toggleManualDrive();
   } else if (e.code === 'KeyG') {
@@ -4620,6 +5143,12 @@ window.addEventListener('keydown', (e) => {
     selectCharacter('maya');
   } else if (e.code === 'Digit3') {
     selectCharacter('kai');
+  } else if (e.code === 'Digit4') {
+    selectCharacter('zara');
+  } else if (e.code === 'Digit5') {
+    selectCharacter('devon');
+  } else if (e.code === 'Digit6') {
+    selectCharacter('astrid');
   }
 });
 
@@ -4828,7 +5357,8 @@ document.getElementById('questDialog').addEventListener('click', (e) => {
   if (e.target === document.getElementById('questDialog')) document.getElementById('questDialog').close();
 });
 
-document.getElementById('openWardrobeBtn').addEventListener('click', openWardrobe);
+document.getElementById('openWardrobeBtn').addEventListener('click', () => openWardrobe('wardrobe'));
+document.getElementById('openShopBtn').addEventListener('click', () => openWardrobe('shop'));
 document.getElementById('closeWardrobeBtn').addEventListener('click', () => document.getElementById('wardrobeDialog').close());
 document.getElementById('wardrobeDialog').addEventListener('click', (e) => {
   if (e.target === document.getElementById('wardrobeDialog')) document.getElementById('wardrobeDialog').close();

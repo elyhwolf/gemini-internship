@@ -8,7 +8,7 @@
   <meta name="description"
     content="Explore a 12-station 3D light-rail open world with two walkable cities, interactive people, story quests, a live schematic train map, and drivable Nowhere Transportation 2066A.">
   <link rel="icon" type="image/svg+xml" href="/nowhere-line/assets/favicon.svg">
-  <link rel="stylesheet" href="/nowhere-line/style.css?v=20261212-v38">
+  <link rel="stylesheet" href="/nowhere-line/style.css?v=20261212-v39">
 </head>
 
 <body>
@@ -71,12 +71,21 @@
           <span id="passStatusText">PASS</span>
         </div>
 
-        <button type="button" class="hud-icon-btn" id="openWardrobeBtn" title="Customize Character Outfit (U)"
-          aria-label="Customize Outfit">
+        <button type="button" class="hud-icon-btn" id="openWardrobeBtn" title="Style Locker &amp; Characters (U)"
+          aria-label="Open Style Locker">
           <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
             <path d="M7 4l3 2 3-2 3.5 3-2 3-1.5-1v7.5H7V9L5.5 10l-2-3L7 4Z" fill="none" stroke="currentColor"
               stroke-width="1.5" stroke-linejoin="round" />
           </svg>
+        </button>
+
+        <button type="button" class="hud-shop-btn" id="openShopBtn" title="Credit Shop — Buy Clothes &amp; Characters (B)"
+          aria-label="Open Credit Shop">
+          <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true">
+            <path d="M4.5 7h11l-1 9.5h-9L4.5 7Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+            <path d="M7.2 7V5.4a2.8 2.8 0 0 1 5.6 0V7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+          </svg>
+          <span>SHOP</span>
         </button>
 
         <button type="button" class="hud-icon-btn" id="openQuestsBtn" title="Quest Log (Q)" aria-label="Open Quests">
@@ -419,7 +428,9 @@
           <span class="sep">&middot;</span>
           <span><kbd>E</kbd> Interact</span>
           <span class="sep">&middot;</span>
-          <span><kbd>U</kbd> Outfits</span>
+          <span><kbd>U</kbd> Locker</span>
+          <span class="sep">&middot;</span>
+          <span><kbd>B</kbd> Shop</span>
           <span class="sep">&middot;</span>
           <span><kbd>M</kbd> Map</span>
         </div>
@@ -537,52 +548,52 @@
     </dialog>
 
     <!-- =================================================================
-         OUTFIT CUSTOMIZER / WARDROBE DIALOG (U)
+         REDESIGNED VISUAL LOCKER, CHARACTER ROSTER & CREDIT SHOP (U / B)
          ================================================================= -->
-    <dialog class="transit-dialog" id="wardrobeDialog" aria-labelledby="wardrobeTitle">
-      <div class="dialog-sheet">
-        <div class="dialog-head">
+    <dialog class="transit-dialog locker-dialog-wide" id="wardrobeDialog" aria-labelledby="wardrobeTitle">
+      <div class="dialog-sheet locker-sheet">
+        <div class="locker-topbar">
           <div>
-            <span class="dialog-kicker">NOWHERE STYLE &middot; LIVE 3D CHARACTER CUSTOMIZATION</span>
-            <h2 id="wardrobeTitle">Commuter Wardrobe</h2>
+            <span class="dialog-kicker" id="lockerKicker">NOWHERE STYLE STUDIO &middot; VISUAL LOOKBOOK &amp; CREDIT SHOP</span>
+            <h2 id="wardrobeTitle">Style Locker &amp; Shop</h2>
           </div>
-          <button type="button" class="dialog-close" id="closeWardrobeBtn" aria-label="Close wardrobe">
-            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-              <path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
-            </svg>
-          </button>
+          <div class="locker-mode-tabs" role="tablist" aria-label="Locker sections">
+            <button type="button" class="locker-mode-btn is-active" id="tabWardrobeBtn" data-tab="wardrobe">Wardrobe</button>
+            <button type="button" class="locker-mode-btn" id="tabCharsBtn" data-tab="characters">Characters</button>
+            <button type="button" class="locker-mode-btn is-shop" id="tabShopBtn" data-tab="shop">Credit Shop</button>
+          </div>
+          <div class="locker-right-meta">
+            <div class="locker-credits-pill">
+              <span>BALANCE</span>
+              <strong id="lockerCreditsVal">0 CR</strong>
+            </div>
+            <button type="button" class="dialog-close" id="closeWardrobeBtn" aria-label="Close locker">
+              <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                <path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+              </svg>
+            </button>
+          </div>
         </div>
 
-        <div class="wardrobe-section">
-          <span class="w-label">STYLE PRESETS</span>
-          <div class="preset-grid" id="outfitPresetsGrid"></div>
-        </div>
+        <div class="locker-body">
+          <aside class="locker-sidebar">
+            <div class="locker-preview-card">
+              <div class="locker-preview-stage" id="lockerAvatarPreview"></div>
+              <div class="locker-preview-meta">
+                <strong id="lockerCharName">Noah</strong>
+                <span id="lockerCharRole">Hit Avenue Commuter</span>
+              </div>
+            </div>
+            <div class="locker-cat-list" id="lockerCatTabs"></div>
+          </aside>
 
-        <div class="wardrobe-grid">
-          <div class="wardrobe-section">
-            <span class="w-label">COAT / JACKET</span>
-            <div class="swatch-row" id="swatchCoat"></div>
-          </div>
-          <div class="wardrobe-section">
-            <span class="w-label">INNER SHIRT / KNIT</span>
-            <div class="swatch-row" id="swatchShirt"></div>
-          </div>
-          <div class="wardrobe-section">
-            <span class="w-label">SCARF / COLLAR</span>
-            <div class="swatch-row" id="swatchScarf"></div>
-          </div>
-          <div class="wardrobe-section">
-            <span class="w-label">TROUSERS</span>
-            <div class="swatch-row" id="swatchPants"></div>
-          </div>
-          <div class="wardrobe-section">
-            <span class="w-label">FOOTWEAR</span>
-            <div class="swatch-row" id="swatchShoes"></div>
-          </div>
-          <div class="wardrobe-section">
-            <span class="w-label">BAG / ACCESSORY</span>
-            <div class="swatch-row" id="swatchBag"></div>
-          </div>
+          <section class="locker-main">
+            <div class="locker-subhead">
+              <span class="locker-section-title" id="lockerSectionTitle">OUTERWEAR &amp; COATS</span>
+              <span class="locker-section-hint" id="lockerSectionHint">Click any owned item to wear live in 3D, or unlock via Quests &amp; Credits.</span>
+            </div>
+            <div class="locker-item-grid" id="lockerItemGrid"></div>
+          </section>
         </div>
       </div>
     </dialog>
@@ -712,7 +723,7 @@
     </div>
   </div>
 
-  <script type="module" src="/nowhere-line/js/main.js?v=20261212-v38"></script></script></script></script></script></script></script></script></script></script>
+  <script type="module" src="/nowhere-line/js/main.js?v=20261212-v39"></script></script></script></script></script></script></script></script></script></script>
 </body>
 
 </html>

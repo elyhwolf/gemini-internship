@@ -3343,3 +3343,334 @@ button {
     display: none;
   }
 }
+
+/* ============================================================================
+   REDESIGNED VISUAL STYLE LOCKER, CHARACTER ROSTER & CREDIT SHOP (v39)
+   ============================================================================ */
+.hud-shop-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 3px;
+  border: 1px solid rgba(255, 174, 52, 0.55);
+  background: linear-gradient(180deg, rgba(255, 174, 52, 0.22), rgba(255, 174, 52, 0.10));
+  color: #fde68a;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  transition: transform 0.14s ease, background 0.14s ease, border-color 0.14s ease;
+}
+.hud-shop-btn:hover {
+  background: linear-gradient(180deg, rgba(255, 174, 52, 0.34), rgba(255, 174, 52, 0.18));
+  border-color: #ffae34;
+  transform: translateY(-1px);
+}
+
+.locker-dialog-wide {
+  max-width: 1020px;
+  width: min(94vw, 1020px);
+}
+.locker-sheet {
+  padding: 0;
+  overflow: hidden;
+  background: linear-gradient(155deg, #0d1320 0%, #090d16 100%);
+  border: 1px solid rgba(148, 163, 184, 0.24);
+}
+.locker-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 22px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+  background: rgba(15, 23, 42, 0.72);
+  flex-wrap: wrap;
+}
+.locker-mode-tabs {
+  display: inline-flex;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 4px;
+  background: rgba(2, 6, 23, 0.7);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+}
+.locker-mode-btn {
+  padding: 8px 15px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: #94a3b8;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.locker-mode-btn:hover { color: #f8fafc; }
+.locker-mode-btn.is-active {
+  background: #2563eb;
+  color: #ffffff;
+}
+.locker-mode-btn.is-shop.is-active {
+  background: linear-gradient(135deg, #f59e0b, #ea580c);
+  color: #0b0f17;
+}
+.locker-right-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.locker-credits-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  padding: 5px 12px;
+  border-radius: 3px;
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.42);
+}
+.locker-credits-pill span {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  color: #fbbf24;
+}
+.locker-credits-pill strong {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  color: #fef3c7;
+}
+
+.locker-body {
+  display: grid;
+  grid-template-columns: 230px 1fr;
+  min-height: 490px;
+  max-height: 70vh;
+}
+.locker-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  border-right: 1px solid rgba(148, 163, 184, 0.14);
+  background: rgba(8, 12, 22, 0.72);
+  overflow-y: auto;
+}
+.locker-preview-card {
+  border-radius: 4px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: radial-gradient(circle at 50% 25%, rgba(56, 189, 248, 0.16), rgba(15, 23, 42, 0.92));
+  overflow: hidden;
+}
+.locker-preview-stage {
+  height: 150px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+}
+.locker-preview-stage svg {
+  width: 118px;
+  height: 132px;
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.55));
+}
+.locker-preview-meta {
+  display: flex;
+  flex-direction: column;
+  padding: 9px 12px;
+  border-top: 1px solid rgba(148, 163, 184, 0.14);
+  background: rgba(2, 6, 23, 0.65);
+}
+.locker-preview-meta strong {
+  font-family: var(--font-display);
+  font-size: 16px;
+  letter-spacing: 0.04em;
+  color: #f8fafc;
+}
+.locker-preview-meta span {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: #94a3b8;
+  margin-top: 2px;
+}
+.locker-cat-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.locker-cat-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 11px;
+  border-radius: 3px;
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  background: rgba(15, 23, 42, 0.55);
+  color: #cbd5e1;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.14s ease, background 0.14s ease, color 0.14s ease;
+}
+.locker-cat-btn:hover {
+  border-color: rgba(148, 163, 184, 0.4);
+  color: #ffffff;
+}
+.locker-cat-btn.is-active {
+  background: rgba(37, 99, 235, 0.24);
+  border-color: #38bdf8;
+  color: #ffffff;
+}
+.locker-cat-count {
+  font-size: 10px;
+  color: #94a3b8;
+}
+
+.locker-main {
+  display: flex;
+  flex-direction: column;
+  padding: 16px 20px 20px;
+  overflow-y: auto;
+}
+.locker-subhead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+.locker-section-title {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: #f8fafc;
+}
+.locker-section-hint {
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+.locker-item-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 12px;
+}
+.locker-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border-radius: 5px;
+  border: 1px solid rgba(148, 163, 184, 0.20);
+  background: linear-gradient(180deg, rgba(22, 30, 48, 0.92), rgba(11, 16, 28, 0.96));
+  overflow: hidden;
+  cursor: pointer;
+  padding: 0;
+  text-align: left;
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.locker-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(125, 211, 252, 0.65);
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.42);
+}
+.locker-card.is-equipped {
+  border-color: #32d583;
+  box-shadow: 0 0 0 1px rgba(50, 213, 131, 0.55), 0 10px 22px rgba(16, 185, 129, 0.18);
+}
+.locker-card.is-locked {
+  border-color: rgba(245, 158, 11, 0.34);
+}
+.locker-card-art {
+  position: relative;
+  height: 112px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 42%, rgba(255, 255, 255, 0.08), rgba(4, 8, 16, 0.85));
+  padding: 10px;
+}
+.locker-card-art svg {
+  width: 84px;
+  height: 84px;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.55));
+}
+.locker-rarity-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+}
+.locker-rarity-bar.is-starter { background: #64748b; }
+.locker-rarity-bar.is-shop { background: linear-gradient(90deg, #38bdf8, #818cf8); }
+.locker-rarity-bar.is-quest { background: linear-gradient(90deg, #f59e0b, #fb7185); }
+.locker-rarity-bar.is-legend { background: linear-gradient(90deg, #34d399, #22d3ee, #a855f7); }
+
+.locker-card-info {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px 11px 11px;
+  flex: 1;
+}
+.locker-card-name {
+  font-family: var(--font-display);
+  font-size: 14px;
+  letter-spacing: 0.03em;
+  color: #f8fafc;
+  line-height: 1.15;
+}
+.locker-card-sub {
+  font-size: 11px;
+  color: #94a3b8;
+  line-height: 1.25;
+}
+.locker-card-badge {
+  margin-top: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 8px;
+  border-radius: 3px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+.locker-card-badge.is-equipped {
+  background: rgba(50, 213, 131, 0.18);
+  color: #6ee7b7;
+  border: 1px solid rgba(50, 213, 131, 0.45);
+}
+.locker-card-badge.is-owned {
+  background: rgba(56, 189, 248, 0.14);
+  color: #bae6fd;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+}
+.locker-card-badge.is-buy {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.25), rgba(234, 88, 12, 0.22));
+  color: #fde68a;
+  border: 1px solid rgba(245, 158, 11, 0.55);
+}
+.locker-card-badge.is-quest {
+  background: rgba(168, 85, 247, 0.16);
+  color: #e9d5ff;
+  border: 1px solid rgba(168, 85, 247, 0.42);
+}
+
+@media (max-width: 720px) {
+  .locker-body { grid-template-columns: 1fr; }
+  .locker-sidebar { border-right: 0; border-bottom: 1px solid rgba(148, 163, 184, 0.14); }
+}

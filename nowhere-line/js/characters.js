@@ -1,10 +1,14 @@
-import { Mesh3D, Node3D, createMaterial, geoBox, geoCone, geoCylinder, geoPlane, geoSphere, parseRGB } from './gl.js?v=38';
-import { createContactShadowTexture, createDenimTexture, createFabricWeaveTexture, createHumanFaceTexture } from './textures.js?v=38';
-import { PLATFORM_Y, STATION_SPECS } from './world.js?v=38';
+import { Mesh3D, Node3D, createMaterial, geoBox, geoCone, geoCylinder, geoPlane, geoSphere, parseRGB } from './gl.js?v=39';
+import { createContactShadowTexture, createDenimTexture, createFabricWeaveTexture, createHumanFaceTexture } from './textures.js?v=39';
+import { PLATFORM_Y, STATION_SPECS } from './world.js?v=39';
 
 export const PLAYER_PROFILES = {
   noah: {
+    id: 'noah',
     name: 'Noah',
+    role: 'Hit Avenue Commuter',
+    bio: 'Balanced commuter with classic tailored coat & messenger satchel.',
+    unlockedByDefault: true,
     coat: '#262b35',
     shirt: '#d6dce5',
     pants: '#1a1e26',
@@ -18,7 +22,11 @@ export const PLAYER_PROFILES = {
     speed: 5.0
   },
   maya: {
+    id: 'maya',
     name: 'Maya',
+    role: 'Midtown Architect',
+    bio: 'Quick-footed designer rocking an autumn trench & clean kicks.',
+    unlockedByDefault: true,
     coat: '#b89468',
     shirt: '#e8e2d5',
     pants: '#252930',
@@ -32,7 +40,11 @@ export const PLAYER_PROFILES = {
     speed: 5.3
   },
   kai: {
+    id: 'kai',
     name: 'Kai',
+    role: 'Downtown Courier',
+    bio: 'Fastest starter sprinter along Nowhere Boulevard.',
+    unlockedByDefault: true,
     coat: '#20324a',
     shirt: '#94a3b8',
     pants: '#343942',
@@ -44,6 +56,69 @@ export const PLAYER_PROFILES = {
     bag: '#181b20',
     height: 1.77,
     speed: 5.5
+  },
+  zara: {
+    id: 'zara',
+    name: 'Zara',
+    role: 'Northstar Cyber Runner',
+    bio: 'Midnight neon courier from Starlight Ave with ultra-smooth agility.',
+    unlockedByDefault: false,
+    questUnlock: 'midnight-ramen-token',
+    questName: 'Midnight Ramen Token',
+    price: 650,
+    coat: '#312e81',
+    shirt: '#22d3ee',
+    pants: '#0f172a',
+    scarf: '#ec4899',
+    skin: '#cfa082',
+    hair: '#cbd5e1',
+    hairStyle: 'layered',
+    shoes: '#22d3ee',
+    bag: '#4c1d95',
+    height: 1.74,
+    speed: 5.7
+  },
+  devon: {
+    id: 'devon',
+    name: 'Devon',
+    role: 'Nowhere Park Baller',
+    bio: 'Undisputed pickup hoops captain — elite court speed & stamina.',
+    unlockedByDefault: false,
+    questUnlock: 'king-of-court',
+    questName: 'King of Nowhere Court',
+    price: 800,
+    coat: '#7f1d1d',
+    shirt: '#fef3c7',
+    pants: '#18181b',
+    scarf: '#f59e0b',
+    skin: '#7c5038',
+    hair: '#141210',
+    hairStyle: 'fade',
+    shoes: '#dc2626',
+    bag: '#1a1d22',
+    height: 1.84,
+    speed: 5.8
+  },
+  astrid: {
+    id: 'astrid',
+    name: 'Astrid',
+    role: 'Aurora Bay Navigator',
+    bio: 'Northern lighthouse & aurora expedition captain in dress maritime coat.',
+    unlockedByDefault: false,
+    questUnlock: 'aurora-loop-run',
+    questName: 'Aurora Loop Run',
+    price: 950,
+    coat: '#064e3b',
+    shirt: '#f8fafc',
+    pants: '#0f172a',
+    scarf: '#34d399',
+    skin: '#e6c2a8',
+    hair: '#d9a45b',
+    hairStyle: 'layered',
+    shoes: '#523420',
+    bag: '#633c22',
+    height: 1.76,
+    speed: 5.6
   }
 };
 
