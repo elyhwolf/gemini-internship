@@ -21,7 +21,7 @@ import {
   getNearestStation,
   getStationById,
   isInAnyTunnel
-} from './world.js?v=49';
+} from './world.js?v=51';
 
 const CAM_MODES = ['third', 'first'];
 
@@ -4153,6 +4153,94 @@ function detectInteractables() {
               audio.playWaterSplash();
               audio.playServiceBell();
               announcePA(`Reeled in a ${caught.name}! (+${caught.cr} CR)`);
+            } else if (act.kind === 'cider-press' || act.kind === 'yuzu-stand' || act.kind === 'lobster-roll' || act.kind === 'street-food' || act.kind === 'gelato') {
+              state.hp = 100;
+              state.energy = 100;
+              state.exhausted = false;
+              updateHealthUI();
+              updateEnergyUI();
+              const bonusCr = (act.kind === 'cider-press' || act.kind === 'yuzu-stand') ? 25 : 0;
+              if (bonusCr > 0) {
+                quests.credits += bonusCr;
+                updateQuestTrackerUI();
+              }
+              audio.playServiceBell();
+              const msgs = {
+                'cider-press': 'Pressed a mug of warm spiced Hit Avenue apple cider! HP & Energy 100% restored (+25 CR).',
+                'yuzu-stand': 'Sipped fresh Dream Alley yuzu lemonade beside the sanctuary! Energy 100% restored (+25 CR).',
+                'lobster-roll': 'Enjoyed a buttered Harbor Pier lobster roll! Health & Sprint Energy 100% restored.',
+                'street-food': 'Grabbed hot street tacos & a salted pretzel on Nowhere Blvd! HP & Energy 100% restored.',
+                'gelato': 'Double espresso gelato at Midtown Plaza! Sprint Energy 100% supercharged.'
+              };
+              announcePA(msgs[act.kind]);
+            } else if (act.kind === 'speed-chess') {
+              const win = Math.random() > 0.3;
+              const cr = win ? 45 : 20;
+              quests.credits += cr;
+              updateQuestTrackerUI();
+              audio.playValidatorBeep();
+              announcePA(win ? `CHECKMATE in 18 moves at Hit Avenue Park! (+${cr} CR)` : `Hard-fought speed chess draw! (+${cr} CR)`);
+            } else if (act.kind === 'archery' || act.kind === 'axe-throw') {
+              const bull = Math.random() > 0.35;
+              const cr = act.kind === 'axe-throw' ? (bull ? 55 : 25) : (bull ? 45 : 20);
+              quests.credits += cr;
+              updateQuestTrackerUI();
+              audio.playBowlingStrike();
+              announcePA(act.kind === 'axe-throw'
+                ? (bull ? `DEAD-CENTER BULLSEYE! Split the Pinecrest log target! (+${cr} CR)` : `Solid timber axe stick in the outer ring! (+${cr} CR)`)
+                : (bull ? `GOLD-RING BULLSEYE at the Hit Avenue Orchard Archery Range! (+${cr} CR)` : `Clean arrow shot on the orchard target! (+${cr} CR)`));
+            } else if (act.kind === 'busker-stage' || act.kind === 'street-piano' || act.kind === 'street-dj') {
+              const cr = act.kind === 'street-dj' ? (60 + Math.floor(Math.random() * 35)) : (40 + Math.floor(Math.random() * 25));
+              quests.credits += cr;
+              updateQuestTrackerUI();
+              audio.playSynthChord(act.kind === 'street-dj' ? 'dj' : 'jazz');
+              const msgs = {
+                'busker-stage': `Commuters cheered for your Hit Avenue acoustic set! Collected +${cr} CR in tips.`,
+                'street-piano': `Played a showstopping jazz riff on the Midtown Street Piano! Earned +${cr} CR in tips.`,
+                'street-dj': `Dropped a live holographic synth mix at Skybridge Plaza! Crowd tipped +${cr} CR!`
+              };
+              announcePA(msgs[act.kind]);
+            } else if (act.kind === 'telescope' || act.kind === 'foghorn' || act.kind === 'easel-paint' || act.kind === 'snowman' || act.kind === 'aurora-obs') {
+              const table = {
+                'telescope': { cr: 35, sfx: 'bell', msg: 'Spotted Train 2066A gliding across the valley through the Amber Brass Telescope! (+35 CR)' },
+                'foghorn': { cr: 35, sfx: 'horn', msg: 'Sounded the Harbor Pier foghorn — three passing ferries answered back! (+35 CR)' },
+                'easel-paint': { cr: 45, sfx: 'bell', msg: 'Painted a bright summer watercolor of Dream Alley Valley! Sold to a commuter (+45 CR).' },
+                'snowman': { cr: 45, sfx: 'bell', msg: 'Sculpted a giant scarf-wearing Alpine Snowman at Mountain Terrain! (+45 CR)' },
+                'aurora-obs': { cr: 85, sfx: 'dj', msg: 'Logged a rare emerald-violet Aurora Borealis solar wave at Aurora Terminus! (+85 CR)' }
+              }[act.kind];
+              quests.credits += table.cr;
+              updateQuestTrackerUI();
+              if (table.sfx === 'horn') audio.playHorn();
+              else if (table.sfx === 'dj') audio.playSynthChord('dj');
+              else audio.playServiceBell();
+              announcePA(table.msg);
+            } else if (act.kind === 'vinyl-dig' || act.kind === 'fountain-wish' || act.kind === 'cyber-drone' || act.kind === 'cyber-claw') {
+              const pools = {
+                'vinyl-dig': [
+                  { label: 'Original 1978 Nowhere Jazz LP', cr: 45 },
+                  { label: 'Mint First-Pressing Midnight Synth Vinyl', cr: 85 },
+                  { label: 'Signed Hit Avenue Acoustic 7-Inch', cr: 60 }
+                ],
+                'fountain-wish': [
+                  { label: 'Lucky Fountain Wish Sparkle', cr: 35 },
+                  { label: 'Golden Transit Token Refund', cr: 95 },
+                  { label: 'Downtown Jackpot Ripple', cr: 120 }
+                ],
+                'cyber-drone': [
+                  { label: 'Clean Neon Ring Pass', cr: 55 },
+                  { label: 'Supersonic Barrel-Roll Run', cr: 90 }
+                ],
+                'cyber-claw': [
+                  { label: 'Mini Neon Train 2066A Capsule', cr: 50 },
+                  { label: 'Golden Capybara Plush Capsule', cr: 110 },
+                  { label: 'Ultra-Rare Holographic Starlight Figure', cr: 150 }
+                ]
+              }[act.kind];
+              const pick = pools[Math.floor(Math.random() * pools.length)];
+              quests.credits += pick.cr;
+              updateQuestTrackerUI();
+              audio.playSynthChord('dj');
+              announcePA(`${pick.label}! (+${pick.cr} CR)`);
             }
           }
         };
