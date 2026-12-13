@@ -1,5 +1,5 @@
 import { TransitAudio } from './audio.js?v=48';
-import { OUTFIT_PRESETS, PLAYER_PROFILES, createCommuterCrowd, createHumanRig } from './characters.js?v=52';
+import { OUTFIT_PRESETS, PLAYER_PROFILES, createCommuterCrowd, createHumanRig } from './characters.js?v=54';
 import { Node3D, Renderer3D, clamp, lerp } from './gl.js?v=48';
 import { QUEST_DEFS, QuestManager } from './quests.js?v=48';
 import { LightRail2066A } from './train.js?v=48';
@@ -2210,6 +2210,7 @@ const LOCKER_CATALOG = [
   { id: 'back-cape', slot: 'backGear', backStyle: 'cape', name: 'Royal Crimson Transit Cape', color: '#991b1b', accent: '#fbbf24', rarity: 'legendary', price: 2200, desc: 'Sweeping 3D crimson velvet cape with gold clasps.' },
   { id: 'back-jetpack', slot: 'backGear', backStyle: 'jetpack', name: 'Twin-Thruster Cyber Jetpack', color: '#334155', accent: '#22d3ee', rarity: 'legendary', price: 3200, desc: 'Chrome 3D jetpack with glowing cyan plasma nozzles.' },
   { id: 'back-wings', slot: 'backGear', backStyle: 'wings', name: 'Holographic Aurora Wings', color: '#0ea5e9', accent: '#38bdf8', rarity: 'legendary', price: 4500, desc: 'Ultra-rare translucent 3D glowing aurora cyber-wings.' },
+  { id: 'back-metal-wings', slot: 'backGear', backStyle: 'metal-wings', name: 'Titanium Flight Wings', color: '#cbd5e1', accent: '#38bdf8', rarity: 'legendary', price: 10000, desc: '10,000 CR articulated brushed-titanium 3D wings — hold SPACE outdoors to FLY over both cities!' },
 
   // --- JEWELRY & CHAINS (3D VISIBLE ON CHEST!) ---
   { id: 'chain-none', slot: 'chain', chainStyle: 'none', name: 'No Chain', color: 'none', accent: '#64748b', rarity: 'common', price: 0, desc: 'Unequip chest jewelry.' },
@@ -2369,6 +2370,15 @@ function renderItemSvg(item) {
           <polygon points="36,64 48,64 42,82" fill="${a}"/><polygon points="62,64 74,64 68,82" fill="${a}"/>
         </svg>`;
     }
+    if (item.backStyle === 'metal-wings') {
+      return `<svg viewBox="0 0 110 92" aria-hidden="true">
+        <path d="M52 46 L10 16 L18 32 L12 46 L24 54 L18 68 L52 56 Z" fill="#cbd5e1" stroke="#f8fafc" stroke-width="1.5" stroke-linejoin="round"/>
+        <path d="M58 46 L100 16 L92 32 L98 46 L86 54 L92 68 L58 56 Z" fill="#cbd5e1" stroke="#f8fafc" stroke-width="1.5" stroke-linejoin="round"/>
+        <line x1="16" y1="22" x2="50" y2="44" stroke="${a}" stroke-width="2.4" stroke-linecap="round"/>
+        <line x1="94" y1="22" x2="60" y2="44" stroke="${a}" stroke-width="2.4" stroke-linecap="round"/>
+        <rect x="49" y="34" width="12" height="24" rx="3" fill="#334155" stroke="#94a3b8" stroke-width="1.2"/>
+      </svg>`;
+    }
     if (item.backStyle === 'wings') {
       return `<svg viewBox="0 0 110 92" aria-hidden="true">
           <path d="M53 46 L14 20 L20 48 L36 58 L24 72 L53 58 Z" fill="${c}" opacity="0.85" stroke="${a}" stroke-width="1.6"/>
@@ -2497,7 +2507,9 @@ function renderCharacterSvg(profile, outfit = {}) {
       : profile.hairStyle === 'hoodie'
         ? `<path d="M40 36 C40 19 80 19 80 36 C74 26 46 26 40 36 Z" fill="${hair}"/><path d="M34 62 Q60 48 86 62" fill="none" stroke="${coat}" stroke-width="6" opacity="0.8"/>`
         : `<path d="M42 35 C42 19 78 19 78 35 C74 27 65 25 60 25 C52 25 45 28 42 35 Z" fill="${hair}"/>`;
-  const backSvg = outfit.backGear === 'wings'
+  const backSvg = outfit.backGear === 'metal-wings'
+    ? `<path d="M44 74 L4 40 L14 62 L8 76 L26 84 L44 88 Z" fill="#cbd5e1" stroke="#38bdf8" stroke-width="1.4"/><path d="M76 74 L116 40 L106 62 L112 76 L94 84 L76 88 Z" fill="#cbd5e1" stroke="#38bdf8" stroke-width="1.4"/>`
+    : outfit.backGear === 'wings'
     ? `<path d="M40 76 L6 46 L14 82 L36 92 Z" fill="${outfit.backAccent || '#38bdf8'}" opacity="0.72"/><path d="M80 76 L114 46 L106 82 L84 92 Z" fill="${outfit.backAccent || '#38bdf8'}" opacity="0.72"/>`
     : outfit.backGear === 'cape'
       ? `<path d="M24 62 L96 62 L106 132 L14 132 Z" fill="${outfit.backColor || '#991b1b'}" opacity="0.92"/>`
@@ -2665,6 +2677,9 @@ function applyOutfitToActiveCharacter(patch) {
   });
   state.outfits[state.charId] = { ...(state.outfits[state.charId] || {}), ...cleanPatch };
   rig.applyOutfit(state.outfits[state.charId]);
+  if (cleanPatch.backGear === 'metal-wings') {
+    announcePA('Titanium Flight Wings equipped! Hold SPACE outdoors to FLY — WASD to steer, SHIFT for turbo!');
+  }
   quests.onCustomizeOutfit();
   updateQuestTrackerUI();
   audio.playValidatorBeep();
@@ -4726,22 +4741,33 @@ function animate(now) {
       const dirX = forwardX * fInput + rightX * rInput;
       const dirZ = forwardZ * fInput + rightZ * rInput;
 
-      const baseSpd = PLAYER_PROFILES[state.charId].speed * (state.player.aboardTrain ? 0.65 : 1.0);
-      moveSpeed = baseSpd * (sprinting ? 1.62 : 1.0);
+      const hasMetalWings = (state.outfits[state.charId]?.backGear === 'metal-wings')
+        && !state.activeInterior && !state.player.aboardTrain && !state.player.seated && !state.hoops.active && state.encounter.mode !== 'fight';
+      const isFlyingNow = hasMetalWings && (!state.player.onGround || state.keys['Space']);
 
-      // Sub-stepped horizontal collision so fast sprinting can NEVER tunnel through thin walls, doors, or fences!
+      const baseSpd = isFlyingNow
+        ? 16.5
+        : PLAYER_PROFILES[state.charId].speed * (state.player.aboardTrain ? 0.65 : 1.0);
+      moveSpeed = baseSpd * (sprinting ? (isFlyingNow ? 1.5 : 1.62) : 1.0);
+
+      // Sub-stepped horizontal collision (when flying high above buildings, soar freely over the skyline!)
       const totalDx = dirX * moveSpeed * dt;
       const totalDz = dirZ * moveSpeed * dt;
-      const subSteps = Math.max(1, Math.ceil(Math.hypot(totalDx, totalDz) / 0.24));
-      let cx = state.player.pos.x;
-      let cz = state.player.pos.z;
-      for (let s = 0; s < subSteps; s++) {
-        const solved = solveHorizontalCollision(cx, cz, cx + totalDx / subSteps, cz + totalDz / subSteps, state.player.pos.y);
-        cx = solved.x;
-        cz = solved.z;
+      if (isFlyingNow && state.player.pos.y > 4.2) {
+        state.player.pos.x = clamp(state.player.pos.x + totalDx, -120, 145);
+        state.player.pos.z = clamp(state.player.pos.z + totalDz, WORLD_Z_MIN + 8, WORLD_Z_MAX - 8);
+      } else {
+        const subSteps = Math.max(1, Math.ceil(Math.hypot(totalDx, totalDz) / 0.24));
+        let cx = state.player.pos.x;
+        let cz = state.player.pos.z;
+        for (let s = 0; s < subSteps; s++) {
+          const solved = solveHorizontalCollision(cx, cz, cx + totalDx / subSteps, cz + totalDz / subSteps, state.player.pos.y);
+          cx = solved.x;
+          cz = solved.z;
+        }
+        state.player.pos.x = cx;
+        state.player.pos.z = cz;
       }
-      state.player.pos.x = cx;
-      state.player.pos.z = cz;
 
       const targetYaw = Math.atan2(dirX, dirZ);
       let diff = targetYaw - state.player.yaw;
@@ -4769,8 +4795,12 @@ function animate(now) {
       state.player.pos.z = solved.z;
     }
 
-    // Realistic Jump & Gravity Physics (jump clears 0.95m platform curbs, benches & street planters!)
+    // Realistic Jump, Gravity & 10,000 CR Titanium Metal Wings Flight Physics!
     const groundY = getSurfaceHeight(state.player.pos.x, state.player.pos.z, state.player.pos.y, state.player.aboardTrain);
+    const wingsFlightReady = (state.outfits[state.charId]?.backGear === 'metal-wings')
+      && !state.activeInterior && !state.player.aboardTrain && !state.player.seated && !state.hoops.active && state.encounter.mode !== 'fight';
+    state.player.flying = wingsFlightReady && (!state.player.onGround || Boolean(state.keys['Space']));
+
     if (state.hoops.active && state.hoops.charging) {
       // Smooth 2K26 Jump-Shot Elevation synced directly to the Shot Meter (rise -> apex!)
       const rise = Math.sin(clamp(state.hoops.meter / 0.88, 0, 1) * Math.PI * 0.55);
@@ -4778,6 +4808,21 @@ function animate(now) {
       state.player.pos.y = groundY + rise * jumpPeak;
       state.player.velY = 0;
       state.player.onGround = rise < 0.08;
+    } else if (wingsFlightReady && (state.keys['Space'] || !state.player.onGround)) {
+      // Smooth powered flight! Hold SPACE to soar up (up to 72m), release to glide gently, hold C/Ctrl to dive!
+      const diving = Boolean(state.keys['ControlLeft'] || state.keys['ControlRight'] || state.keys['KeyC']);
+      const targetVy = state.keys['Space'] ? 9.8 : (diving ? -9.5 : -2.2);
+      state.player.velY = lerp(state.player.velY, targetVy, Math.min(1, dt * 7.5));
+      state.player.pos.y = Math.min(72.0, state.player.pos.y + state.player.velY * dt);
+      if (state.player.pos.y <= groundY) {
+        state.player.pos.y = groundY;
+        state.player.velY = 0;
+        state.player.onGround = true;
+        state.player.flying = false;
+      } else {
+        state.player.onGround = false;
+        state.player.flying = true;
+      }
     } else {
       if (state.keys['Space'] && state.player.onGround && !state.player.aboardTrain && !state.player.seated && !state.hoops.active && state.encounter.mode !== 'fight') {
         state.player.velY = 6.4; // ~1.35m realistic athletic jump peak!
@@ -4891,7 +4936,7 @@ function animate(now) {
       reaching: h.reachTimer > 0
     });
   } else {
-    activeRig.animate(dt, moveSpeed, sprinting, !state.player.onGround, state.player.seated);
+    activeRig.animate(dt, moveSpeed, sprinting, !state.player.onGround, state.player.seated, Boolean(state.player.flying));
   }
 
   const focusZ = state.activeInterior
