@@ -2862,7 +2862,10 @@ function renderLockerUI() {
       card.type = 'button';
       card.className = `locker-card is-char-card${active ? ' is-equipped' : ''}${!owned ? ' is-locked' : ''}`;
       const badgeClass = active ? 'is-equipped' : (owned ? 'is-owned' : 'is-quest');
-      const badgeText = active ? 'ACTIVE' : (owned ? 'SELECT' : (p.questOnly ? 'INSANE QUEST' : `${p.price} CR`));
+      const questTierLabel = p.questName?.includes('[HARD]')
+        ? 'HARD QUEST'
+        : (p.questName?.includes('[MASTER]') ? 'MASTER QUEST' : 'INSANE QUEST');
+      const badgeText = active ? 'ACTIVE' : (owned ? 'SELECT' : (p.questOnly ? questTierLabel : `${p.price} CR`));
       const subText = owned
         ? `${p.role || 'Commuter'} · Speed ${p.speed.toFixed(1)}`
         : (p.questOnly ? `Quest-Exclusive: "${p.questName}"` : `Quest: "${p.questName}" OR Buy ${p.price} CR`);
