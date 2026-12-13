@@ -14,7 +14,7 @@ import {
   lerp,
   lerpRGB,
   parseRGB
-} from './gl.js?v=35';
+} from './gl.js?v=36';
 import {
   createAlloyWheelTexture,
   createBallastTexture,
@@ -49,7 +49,7 @@ import {
   createTerrainTexture,
   createWaterTexture,
   createWoodPlankTexture
-} from './textures.js?v=35';
+} from './textures.js?v=36';
 
 export const STATION_SPECS = [
   {
@@ -212,6 +212,7 @@ export const STATION_SPECS = [
     zMax: 2196,
     canopySide: 1,
     openEast: true,
+    openWest: true,
     paverStyle: 'rain',
     image: '/nowhere-line/assets/pinecrest-ridge.jpg',
     description: 'Steep evergreen canyon station with the cedar Fire Lookout Cabin & Alpine Campfire right off the east ramp.',
@@ -235,10 +236,11 @@ export const STATION_SPECS = [
     zMin: 2484,
     zMax: 2556,
     canopySide: 1,
-    openEast: false,
+    openEast: true,
+    openWest: true,
     paverStyle: 'rain',
     image: '/nowhere-line/assets/mountain-terrain.jpg',
-    description: 'Rain-slicked mirror platforms beneath jagged snow-capped peaks — drive north straight into the lit Mountain Tunnel!',
+    description: 'Snow-capped alpine station with the Summit Ski Lodge, Glacier Observatory, Bonfire & Target Range — or drive north into the lit Mountain Tunnel!',
     led: ['Northstar Tunnel', 'AHEAD', 'Neon Arcade', '6 Min'],
     skyTop: parseRGB('#202834'), skyMid: parseRGB('#475262'), skyHor: parseRGB('#8290a0'),
     cloudCol: parseRGB('#7b8796'), cloudDensity: 0.85,
@@ -335,6 +337,7 @@ export const STATION_SPECS = [
     zMax: 4236,
     canopySide: -1,
     openEast: true,
+    openWest: true,
     paverStyle: 'rain',
     image: 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#041219"/><stop offset="55%" stop-color="#0a2d36"/><stop offset="100%" stop-color="#0f3d42"/></linearGradient></defs><rect width="320" height="180" fill="url(#g)"/><path d="M0 58 Q80 20 160 52 T320 42 L320 74 Q240 88 160 66 T0 84 Z" fill="#34d399" opacity="0.38"/><path d="M0 80 Q95 44 190 72 T320 60 L320 88 Q210 100 130 82 T0 98 Z" fill="#a855f7" opacity="0.28"/><rect x="0" y="138" width="320" height="42" fill="#082430"/><line x1="0" y1="138" x2="320" y2="138" stroke="#34d399" stroke-width="2"/><text x="16" y="24" fill="#6ee7b7" font-family="monospace" font-size="11" font-weight="700">AURORA TERMINUS · 4200M</text></svg>'),
     description: 'Northernmost coastal terminus beneath shimmering emerald-violet Aurora Borealis ribbons — keep driving north into the Loop Mountain Tunnel back to Hit Avenue!',
@@ -1630,6 +1633,103 @@ export function buildWorld(root) {
   const campLight = new PointLight3D('#ff8a33', 13, 28).setPos(24, 1.6, 2162);
   landmarksGroup.add(campLight);
   lampLights.push({ light: campLight, stationZ: 2160, baseIntensity: 13, range: 95 });
+
+  // 4b. PINECREST RIDGE WEST: Enterable Timber General Store & Bait Shop (x = -23, z = 2160)
+  landmarksGroup.add(new Mesh3D(geoBox(24, 0.14, 42), createMaterial({ map: createTerrainTexture(), color: '#27382e', roughness: 0.92, castShadow: false })).setPos(-20, 0.08, 2160));
+  landmarksGroup.add(new Mesh3D(geoBox(6.8, 3.6, 8.4), warmTimberMat).setPos(-24, 1.88, 2160));
+  landmarksGroup.add(new Mesh3D(geoBox(7.8, 0.45, 9.2), roofMat).setPos(-24, 3.85, 2160));
+  landmarksGroup.add(new Mesh3D(geoBox(0.28, 2.65, 2.2), landmarkDoorFrame).setPos(-20.52, 1.44, 2160));
+  landmarksGroup.add(new Mesh3D(geoBox(0.14, 2.35, 1.75), landmarkDoorGlow).setPos(-20.42, 1.32, 2160));
+  const genSignTex = createStorefrontSignTexture('PINECREST GENERAL', 'TRAIL GEAR · PIE · JUKEBOX', '#1c1917', '#f59e0b');
+  landmarksGroup.add(new Mesh3D(geoPlane(4.8, 1.05), createMaterial({ map: genSignTex, emissiveMap: genSignTex, emissive: '#ffffff', emissiveIntensity: 0.88, doubleSided: true })).setPos(-20.42, 3.25, 2160).setRot(0, Math.PI * 0.5, 0));
+  buildingColliders.push({ minX: -27.6, maxX: -20.5, minZ: 2155.6, maxZ: 2164.4 });
+  buildingDoors.push({
+    id: 'door-general-store', name: 'Pinecrest General Store', interiorId: 'general-store',
+    doorX: -19.2, doorZ: 2160, returnX: -18.0, returnZ: 2160, returnYaw: Math.PI * 0.5
+  });
+
+  // 5. MOUNTAIN TERRAIN WEST & EAST: Summit Alpine Ski Lodge, Glacier Observatory, Bonfire & Target Range!
+  const alpineGroundMat = createMaterial({ map: createTerrainTexture(), color: '#2d3748', roughness: 0.92, castShadow: false });
+  const snowRoofMat = createMaterial({ color: '#e2e8f0', roughness: 0.55 });
+  const domeGlassMat = createMaterial({ color: '#38bdf8', emissive: '#0ea5e9', emissiveIntensity: 0.45, roughness: 0.14, metalness: 0.72 });
+  landmarksGroup.add(new Mesh3D(geoBox(28, 0.14, 58), alpineGroundMat).setPos(-21, 0.08, 2520));
+  landmarksGroup.add(new Mesh3D(geoBox(28, 0.14, 58), alpineGroundMat).setPos(21, 0.08, 2520));
+
+  // 5a. Summit Alpine Ski Lodge (West, x = -24, z = 2520)
+  landmarksGroup.add(new Mesh3D(geoBox(7.8, 4.2, 10.6), warmTimberMat).setPos(-24.5, 2.18, 2520));
+  landmarksGroup.add(new Mesh3D(geoCone(7.6, 3.8, 4), snowRoofMat).setPos(-24.5, 6.1, 2520).setRot(0, Math.PI * 0.25, 0));
+  landmarksGroup.add(new Mesh3D(geoBox(1.1, 3.2, 1.1), stoneRimMat).setPos(-26.5, 5.4, 2517));
+  landmarksGroup.add(new Mesh3D(geoBox(0.28, 2.75, 2.3), landmarkDoorFrame).setPos(-20.52, 1.48, 2520));
+  landmarksGroup.add(new Mesh3D(geoBox(0.14, 2.45, 1.85), landmarkDoorGlow).setPos(-20.42, 1.36, 2520));
+  const lodgeSignTex = createStorefrontSignTexture('SUMMIT SKI LODGE', 'FIREPLACE · HOT COCOA · 5F LIFT', '#23160f', '#ffae34');
+  landmarksGroup.add(new Mesh3D(geoPlane(5.2, 1.15), createMaterial({ map: lodgeSignTex, emissiveMap: lodgeSignTex, emissive: '#ffffff', emissiveIntensity: 0.92, doubleSided: true })).setPos(-20.42, 3.55, 2520).setRot(0, Math.PI * 0.5, 0));
+  const lodgeLight = new PointLight3D('#ffae52', 14, 28).setPos(-18.5, 3.2, 2520);
+  landmarksGroup.add(lodgeLight);
+  lampLights.push({ light: lodgeLight, stationZ: 2520, baseIntensity: 14, range: 95 });
+  buildingColliders.push({ minX: -28.6, maxX: -20.5, minZ: 2514.5, maxZ: 2525.5 });
+  buildingDoors.push({
+    id: 'door-ski-lodge', name: 'Summit Alpine Ski Lodge', interiorId: 'ski-lodge',
+    doorX: -19.2, doorZ: 2520, returnX: -18.0, returnZ: 2520, returnYaw: Math.PI * 0.5
+  });
+
+  // Mountain Terrain Outdoor Bonfire Pit (x = -15, z = 2532)
+  landmarksGroup.add(new Mesh3D(geoCylinder(1.15, 1.25, 0.36, 10), stoneRimMat).setPos(-15, 0.24, 2532));
+  landmarksGroup.add(new Mesh3D(geoCone(0.5, 1.05, 7), createMaterial({ color: '#ff8822', emissive: '#ff6a00', emissiveIntensity: 3.2 })).setPos(-15, 0.72, 2532));
+  solidCylinders.push({ x: -15, z: 2532, r: 1.25, minY: 0, maxY: 1.2 });
+  const mtnFireLight = new PointLight3D('#ff8a33', 13, 24).setPos(-15, 1.7, 2532);
+  landmarksGroup.add(mtnFireLight);
+  lampLights.push({ light: mtnFireLight, stationZ: 2520, baseIntensity: 13, range: 95 });
+
+  // Mountain Terrain Outdoor Snowball Target Range (x = -15, z = 2504)
+  const targetRedMat = createMaterial({ color: '#ef4444', emissive: '#dc2626', emissiveIntensity: 0.8 });
+  [-17.2, -15.0, -12.8].forEach((tx) => {
+    landmarksGroup.add(new Mesh3D(geoCylinder(0.08, 0.08, 1.8, 6), warmTimberMat).setPos(tx, 0.95, 2500.5));
+    landmarksGroup.add(new Mesh3D(geoCylinder(0.52, 0.52, 0.12, 14), snowRoofMat).setPos(tx, 1.85, 2500.5).setRot(Math.PI * 0.5, 0, 0));
+    landmarksGroup.add(new Mesh3D(geoCylinder(0.26, 0.26, 0.15, 12), targetRedMat).setPos(tx, 1.85, 2500.5).setRot(Math.PI * 0.5, 0, 0));
+  });
+
+  // 5b. Glacier Observatory & Weather Dome (East, x = 24, z = 2520)
+  landmarksGroup.add(new Mesh3D(geoCylinder(4.6, 4.9, 3.8, 14), createMaterial({ color: '#cbd5e1', roughness: 0.4, metalness: 0.45 })).setPos(24.5, 1.98, 2520));
+  landmarksGroup.add(new Mesh3D(geoSphere(4.5, 16, 12), domeGlassMat).setPos(24.5, 4.1, 2520));
+  landmarksGroup.add(new Mesh3D(geoBox(0.28, 2.7, 2.2), landmarkDoorFrame).setPos(19.95, 1.46, 2520));
+  landmarksGroup.add(new Mesh3D(geoBox(0.14, 2.4, 1.8), createMaterial({ color: '#bae6fd', emissive: '#38bdf8', emissiveIntensity: 1.5 })).setPos(19.86, 1.34, 2520));
+  const obsSignTex = createStorefrontSignTexture('GLACIER OBSERVATORY', 'TELESCOPE · STAR SCANNER', '#0c192c', '#38bdf8');
+  landmarksGroup.add(new Mesh3D(geoPlane(5.2, 1.1), createMaterial({ map: obsSignTex, emissiveMap: obsSignTex, emissive: '#ffffff', emissiveIntensity: 0.92, doubleSided: true })).setPos(19.82, 3.45, 2520).setRot(0, -Math.PI * 0.5, 0));
+  buildingColliders.push({ minX: 19.9, maxX: 29.4, minZ: 2515.0, maxZ: 2525.0 });
+  buildingDoors.push({
+    id: 'door-observatory', name: 'Glacier Observatory', interiorId: 'observatory',
+    doorX: 18.6, doorZ: 2520, returnX: 17.5, returnZ: 2520, returnYaw: -Math.PI * 0.5
+  });
+
+  // 6. AURORA TERMINUS WEST: Enterable Aurora Bay Boathouse & Café (x = -23, z = 4200)
+  landmarksGroup.add(new Mesh3D(geoBox(24, 0.14, 42), createMaterial({ map: createTerrainTexture(), color: '#14262e', roughness: 0.92, castShadow: false })).setPos(-20, 0.08, 4200));
+  landmarksGroup.add(new Mesh3D(geoBox(7.2, 3.8, 9.4), createMaterial({ map: createWoodPlankTexture('#324b5c', 3, 2), color: '#385568', roughness: 0.72 })).setPos(-24, 1.98, 4200));
+  landmarksGroup.add(new Mesh3D(geoCone(6.4, 2.8, 4), roofMat).setPos(-24, 5.2, 4200).setRot(0, Math.PI * 0.25, 0));
+  landmarksGroup.add(new Mesh3D(geoBox(0.28, 2.7, 2.2), landmarkDoorFrame).setPos(-20.32, 1.46, 4200));
+  landmarksGroup.add(new Mesh3D(geoBox(0.14, 2.4, 1.8), createMaterial({ color: '#bbf7d0', emissive: '#34d399', emissiveIntensity: 1.5 })).setPos(-20.22, 1.34, 4200));
+  const boatSignTex = createStorefrontSignTexture('AURORA BOATHOUSE', 'SMOKED SALMON · NORTHERN LIGHTS', '#062026', '#34d399');
+  landmarksGroup.add(new Mesh3D(geoPlane(5.2, 1.1), createMaterial({ map: boatSignTex, emissiveMap: boatSignTex, emissive: '#ffffff', emissiveIntensity: 0.92, doubleSided: true })).setPos(-20.22, 3.35, 4200).setRot(0, Math.PI * 0.5, 0));
+  buildingColliders.push({ minX: -27.8, maxX: -20.3, minZ: 4195.2, maxZ: 4204.8 });
+  buildingDoors.push({
+    id: 'door-boathouse', name: 'Aurora Bay Boathouse', interiorId: 'boathouse',
+    doorX: -19.0, doorZ: 4200, returnX: -17.8, returnZ: 4200, returnYaw: Math.PI * 0.5
+  });
+
+  // 7. WATERFRONT FISHING RODS & TACKLE BOXES on Harbor Pier (x=28, z=1080) & Aurora Overlook Pier (x=31.5, z=4200)!
+  const tackleMat = createMaterial({ color: '#dc2626', roughness: 0.45 });
+  const rodMat = createMaterial({ color: '#eab308', roughness: 0.35, metalness: 0.4 });
+  [{ x: 28.4, z: 1080, y: 0.62 }, { x: 32.0, z: 4200, y: 0.45 }].forEach((fp) => {
+    landmarksGroup.add(new Mesh3D(geoBox(0.7, 0.42, 0.46), tackleMat).setPos(fp.x, fp.y + 0.21, fp.z - 0.7));
+    landmarksGroup.add(new Mesh3D(geoCylinder(0.025, 0.04, 2.4, 6), rodMat).setPos(fp.x + 0.6, fp.y + 1.1, fp.z).setRot(0, 0, -0.58));
+  });
+
+  const outdoorActivities = [
+    { id: 'act-mtn-bonfire', x: -15, z: 2532, radius: 3.1, mood: 'is-seat', kind: 'bonfire', label: 'Warm Up & Roast Marshmallows (+100% HP/Energy)' },
+    { id: 'act-mtn-targets', x: -15, z: 2504, radius: 3.4, mood: 'is-quest', kind: 'snowball', label: 'Throw Snowball at Alpine Target Range (+30 CR)' },
+    { id: 'act-pine-camp', x: 24, z: 2162, radius: 3.2, mood: 'is-seat', kind: 'campfire', label: 'Strum Acoustic Guitar by Campfire (+100% Energy)' },
+    { id: 'act-harbor-fish', x: 28.0, z: 1080, radius: 3.2, mood: 'is-kiosk', kind: 'fish-harbor', label: 'Cast Fishing Line into Harbor Bay (+CR)' },
+    { id: 'act-aurora-fish', x: 31.5, z: 4200, radius: 3.2, mood: 'is-kiosk', kind: 'fish-aurora', label: 'Fish for Luminous Aurora Trout (+CR)' }
+  ];
 
   root.add(landmarksGroup);
 
@@ -3203,6 +3303,98 @@ export function buildWorld(root) {
     }
   });
 
+  // 34. SUMMIT ALPINE SKI LODGE (Mountain Terrain West — z = 1690, Fireplace, Served Hot Cocoa & 5F Elevator!)
+  buildInteriorRoom('ski-lodge', 1690, 'SUMMIT ALPINE SKI LODGE', {
+    subtitle: 'STONE HEARTH · HOT COCOA BAR · 5F LIFT',
+    floor: '#6b482e', floorMap: intWoodTex, wall: '#543824', wallMap: intWoodTex, ceiling: '#332014',
+    lightColor: '#ffbe70', accentColor: '#ffae34', signBg: '#23160f',
+    elevator: { style: 'brass', floorLabel: 'FLOOR 01 · LODGE', floors: GRAND_HOTEL_FLOORS },
+    populate(room, cx, cz, cols, props) {
+      room.add(new Mesh3D(geoBox(2.8, 3.6, 1.3), stoneRimMat).setPos(0, 1.85, -5.8));
+      room.add(new Mesh3D(geoBox(1.4, 0.9, 0.3), createMaterial({ color: '#ff8822', emissive: '#ff5500', emissiveIntensity: 3.2 })).setPos(0, 0.72, -5.1));
+      cols.push({ minX: cx - 1.55, maxX: cx + 1.55, minZ: cz - 6.6, maxZ: cz - 4.95 });
+      room.add(new Mesh3D(geoBox(1.3, 1.05, 5.2), warmTimberMat).setPos(4.6, 0.6, -1.2));
+      cols.push({ minX: cx + 3.85, maxX: cx + 5.35, minZ: cz - 3.9, maxZ: cz + 1.5 });
+      addServedFoodToRoom(room, 'hot-cocoa', 4.35, 1.13, -1.2, 'latte');
+      props.push(
+        {
+          id: 'lodge-cocoa', x: cx + 3.0, z: cz - 1.2, radius: 2.4, mood: 'is-seat',
+          label: 'Order Spiced Hot Cocoa & Alpine Fondue', actionType: 'food', foodId: 'hot-cocoa',
+          dishName: 'Spiced Hot Cocoa & Fondue',
+          sfx: 'bell', message: 'The lodge bartender slides a steaming mug of Spiced Hot Cocoa & warm croissant onto the cedar bar!'
+        },
+        {
+          id: 'lodge-fire', x: cx, z: cz - 3.4, radius: 2.6, mood: 'is-quest',
+          label: 'Relax by the Roaring Hearth (+100% HP/Energy)', actionType: 'boost',
+          sfx: 'chime', message: 'Warm alpine hearth fire restores full Health & Sprint Energy!'
+        }
+      );
+    }
+  });
+
+  // 35. GLACIER OBSERVATORY & WEATHER DOME (Mountain Terrain East — z = 1740, Star Scanner!)
+  buildInteriorRoom('observatory', 1740, 'GLACIER OBSERVATORY', {
+    subtitle: 'ALPINE TELESCOPE · CONSTELLATION SCANNER',
+    floor: '#1f2937', floorMap: intMarbleTex, wall: '#182234', wallMap: intWallTex, ceiling: '#0b1220',
+    lightColor: '#7dd3fc', accentColor: '#38bdf8', signBg: '#0c192c',
+    populate(room, cx, cz, cols, props) {
+      room.add(new Mesh3D(geoCylinder(1.2, 1.5, 1.1, 12), ironMat).setPos(0, 0.62, -1.6));
+      room.add(new Mesh3D(geoCylinder(0.42, 0.56, 3.8, 12), createMaterial({ color: '#e2e8f0', roughness: 0.25, metalness: 0.72 })).setPos(0, 2.35, -1.6).setRot(-0.62, 0.25, 0));
+      cols.push({ minX: cx - 1.6, maxX: cx + 1.6, minZ: cz - 3.2, maxZ: cz + 0.0 });
+      props.push({
+        id: 'obs-scan', x: cx, z: cz + 1.2, radius: 2.8, mood: 'is-quest',
+        label: 'Scan Constellations with Glacier Telescope (+40 CR)', actionType: 'stars',
+        sfx: 'synth', message: 'Telescope locked onto an alpine nebula!'
+      });
+    }
+  });
+
+  // 36. PINECREST GENERAL STORE & BAIT SHOP (Pinecrest Ridge West — z = 1790)
+  buildInteriorRoom('general-store', 1790, 'PINECREST GENERAL STORE', {
+    subtitle: 'CAMPFIRE PIE · TRAIL GEAR · MOUNTAIN JUKEBOX',
+    floor: '#6b482e', floorMap: intWoodTex, wall: '#5c4028', wallMap: intWoodTex, ceiling: '#362415',
+    lightColor: '#ffd494', accentColor: '#f59e0b', signBg: '#1c1917',
+    populate(room, cx, cz, cols, props) {
+      room.add(new Mesh3D(geoBox(6.4, 1.05, 1.2), warmTimberMat).setPos(0, 0.6, -3.2));
+      cols.push({ minX: cx - 3.4, maxX: cx + 3.4, minZ: cz - 3.9, maxZ: cz - 2.5 });
+      addServedFoodToRoom(room, 'campfire-pie', 0, 1.13, -3.0, 'cider');
+      room.add(new Mesh3D(geoBox(1.2, 1.9, 0.9), createMaterial({ color: '#7c2d12', roughness: 0.4 })).setPos(-4.6, 1.0, -2.6));
+      room.add(new Mesh3D(geoBox(0.9, 0.9, 0.14), createMaterial({ color: '#fde68a', emissive: '#f59e0b', emissiveIntensity: 2.2 })).setPos(-4.6, 1.35, -2.12));
+      cols.push({ minX: cx - 5.3, maxX: cx - 3.9, minZ: cz - 3.2, maxZ: cz - 2.0 });
+      props.push(
+        {
+          id: 'gen-pie', x: cx, z: cz - 1.4, radius: 2.4, mood: 'is-seat',
+          label: 'Order Warm Campfire Pie & Apple Cider', actionType: 'food', foodId: 'campfire-pie',
+          dishName: 'Campfire Pie & Cider',
+          sfx: 'bell', message: 'Fresh Campfire Pie & warm spiced cider served right onto the Pinecrest General Store counter!'
+        },
+        {
+          id: 'gen-jukebox', x: cx - 4.2, z: cz - 0.8, radius: 2.4, mood: 'is-kiosk',
+          label: 'Play Vintage Mountain Jukebox', actionType: 'chime',
+          sfx: 'jazz', message: 'Warm vinyl jazz chord echoes through the cedar rafters of Pinecrest General Store!'
+        }
+      );
+    }
+  });
+
+  // 37. AURORA BAY BOATHOUSE & CAFÉ (Aurora Terminus West — z = 1840)
+  buildInteriorRoom('boathouse', 1840, 'AURORA BAY BOATHOUSE', {
+    subtitle: 'SMOKED SALMON · NORTHERN LIGHTS LOUNGE',
+    floor: '#324b5c', floorMap: intWoodTex, wall: '#1f3646', wallMap: intWoodTex, ceiling: '#0c1f2c',
+    lightColor: '#6ee7b7', accentColor: '#34d399', signBg: '#062026',
+    populate(room, cx, cz, cols, props) {
+      room.add(new Mesh3D(geoBox(6.8, 1.05, 1.2), warmTimberMat).setPos(0, 0.6, -3.0));
+      cols.push({ minX: cx - 3.6, maxX: cx + 3.6, minZ: cz - 3.7, maxZ: cz - 2.3 });
+      addServedFoodToRoom(room, 'salmon-plate', 0, 1.13, -2.8, 'sushi');
+      props.push({
+        id: 'boat-salmon', x: cx, z: cz - 1.2, radius: 2.5, mood: 'is-seat',
+        label: 'Order Fresh Aurora Smoked Salmon Platter', actionType: 'food', foodId: 'salmon-plate',
+        dishName: 'Aurora Smoked Salmon Platter',
+        sfx: 'bell', message: 'Chef serves a fresh cedar plank of Aurora Bay Smoked Salmon right onto the boathouse bar!'
+      });
+    }
+  });
+
   function setActiveInteriorRoom(activeId) {
     Object.entries(interiors).forEach(([id, room]) => {
       if (room.node) room.node.visible = (id === activeId);
@@ -4035,6 +4227,7 @@ export function buildWorld(root) {
     capybaras,
     carCabinRig,
     servedFoods,
+    outdoorActivities,
     setActiveInteriorRoom,
     triggerBowlingStrike,
     cycleCinemaReel,
