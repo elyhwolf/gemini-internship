@@ -1,6 +1,6 @@
 import { Mesh3D, Node3D, createMaterial, geoBox, geoCone, geoCylinder, geoPlane, geoSphere, parseRGB } from './gl.js?v=42';
 import { createContactShadowTexture, createDenimTexture, createFabricWeaveTexture, createHumanFaceTexture } from './textures.js?v=42';
-import { PLATFORM_Y, STATION_SPECS } from './world.js?v=42';
+import { PLATFORM_Y, STATION_SPECS } from './world.js?v=43';
 
 export const PLAYER_PROFILES = {
   noah: {
@@ -123,12 +123,12 @@ export const PLAYER_PROFILES = {
 };
 
 export const OUTFIT_PRESETS = [
-  { id: 'classic',   name: 'Classic Commuter', coat: '#262b35', shirt: '#d6dce5', scarf: '#c8722c', pants: '#1a1e26', shoes: '#523420', bag: '#633c22' },
-  { id: 'trench',    name: 'Autumn Trench',    coat: '#b89468', shirt: '#f1ece2', scarf: '#7c2d12', pants: '#232730', shoes: '#3b2418', bag: '#292524' },
-  { id: 'executive', name: 'Midtown Executive',coat: '#1e293b', shirt: '#f8fafc', scarf: '#6366f1', pants: '#0f172a', shoes: '#111827', bag: '#1e1b18' },
-  { id: 'alpine',    name: 'Alpine Storm',     coat: '#1e40af', shirt: '#e2e8f0', scarf: '#38bdf8', pants: '#1f2937', shoes: '#18181b', bag: '#0f172a' },
-  { id: 'harbor',    name: 'Harbor Streetwear',coat: '#166534', shirt: '#fef3c7', scarf: '#f59e0b', pants: '#334155', shoes: '#f1f5f9', bag: '#451a03' },
-  { id: 'noir',      name: 'Midnight Noir',    coat: '#111318', shirt: '#334155', scarf: '#dc2626', pants: '#090a0d', shoes: '#0f1115', bag: 'none' }
+  { id: 'classic', name: 'Classic Commuter', coat: '#262b35', shirt: '#d6dce5', scarf: '#c8722c', pants: '#1a1e26', shoes: '#523420', bag: '#633c22' },
+  { id: 'trench', name: 'Autumn Trench', coat: '#b89468', shirt: '#f1ece2', scarf: '#7c2d12', pants: '#232730', shoes: '#3b2418', bag: '#292524' },
+  { id: 'executive', name: 'Midtown Executive', coat: '#1e293b', shirt: '#f8fafc', scarf: '#6366f1', pants: '#0f172a', shoes: '#111827', bag: '#1e1b18' },
+  { id: 'alpine', name: 'Alpine Storm', coat: '#1e40af', shirt: '#e2e8f0', scarf: '#38bdf8', pants: '#1f2937', shoes: '#18181b', bag: '#0f172a' },
+  { id: 'harbor', name: 'Harbor Streetwear', coat: '#166534', shirt: '#fef3c7', scarf: '#f59e0b', pants: '#334155', shoes: '#f1f5f9', bag: '#451a03' },
+  { id: 'noir', name: 'Midnight Noir', coat: '#111318', shirt: '#334155', scarf: '#dc2626', pants: '#090a0d', shoes: '#0f1115', bag: 'none' }
 ];
 
 const shadowDiscMat = createMaterial({ map: createContactShadowTexture(), transparent: true, opacity: 0.75, unlit: true, depthWrite: false, doubleSided: true, castShadow: false });
@@ -1463,9 +1463,9 @@ export function createCommuterCrowd(root) {
      ========================================================================= */
   const inspectorDefs = [
     { id: 'insp-1', name: 'Inspector Kowalski', initials: 'IK', skin: '#dfb89b', hair: '#2a221d', height: 1.83 },
-    { id: 'insp-2', name: 'Inspector Vance',    initials: 'IV', skin: '#946243', hair: '#121215', height: 1.80 },
-    { id: 'insp-3', name: 'Inspector Reyes',    initials: 'IR', skin: '#cc9c7c', hair: '#1d1512', height: 1.76 },
-    { id: 'insp-4', name: 'Inspector Dawson',   initials: 'ID', skin: '#d8ae8e', hair: '#4a382b', height: 1.84 }
+    { id: 'insp-2', name: 'Inspector Vance', initials: 'IV', skin: '#946243', hair: '#121215', height: 1.80 },
+    { id: 'insp-3', name: 'Inspector Reyes', initials: 'IR', skin: '#cc9c7c', hair: '#1d1512', height: 1.76 },
+    { id: 'insp-4', name: 'Inspector Dawson', initials: 'ID', skin: '#d8ae8e', hair: '#4a382b', height: 1.84 }
   ];
   const inspectors = inspectorDefs.map((def) => {
     const rig = createHumanRig({

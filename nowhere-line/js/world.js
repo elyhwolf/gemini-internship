@@ -115,7 +115,7 @@ export const STATION_SPECS = [
     canopySide: -1,
     openEast: true,
     paverStyle: 'summer',
-    image: '/nowhere-line/assets/dream-alley.jpg',
+    image: '/nowhere-line/assets/dream-alley.jpg?v=2',
     description: 'Bright summer sunlight, lush rolling valley hills, and the Capybara Sanctuary & Petting Zoo right off the east platform!',
     led: ['Harbor Pier', 'SOON', 'Downtown Exp', '4 Min'],
     skyTop: parseRGB('#276ad4'), skyMid: parseRGB('#6db4f5'), skyHor: parseRGB('#cfe9ff'),

@@ -29,7 +29,7 @@ import {
   WORLD_Z_MAX,
   WORLD_Z_MIN,
   getNearestStation
-} from './world.js?v=42';
+} from './world.js?v=43';
 
 export class LightRail2066A {
   constructor(root) {

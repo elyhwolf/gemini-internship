@@ -1,3 +1,8 @@
+import { TransitAudio } from './audio.js?v=39';
+import { OUTFIT_PRESETS, PLAYER_PROFILES, createCommuterCrowd, createHumanRig } from './characters.js?v=39';
+import { Node3D, Renderer3D, clamp, lerp } from './gl.js?v=39';
+import { QUEST_DEFS, QuestManager } from './quests.js?v=39';
+import { LightRail2066A } from './train.js?v=39';
 import { TransitAudio } from './audio.js?v=42';
 import { OUTFIT_PRESETS, PLAYER_PROFILES, createCommuterCrowd, createHumanRig } from './characters.js?v=42';
 import { Node3D, Renderer3D, clamp, lerp } from './gl.js?v=42';
@@ -21,7 +26,8 @@ import {
   getNearestStation,
   getStationById,
   isInAnyTunnel
-} from './world.js?v=42';
+} from './world.js?v=39';
+} from './world.js?v=43';
 
 const CAM_MODES = ['third', 'first'];
 
@@ -1896,55 +1902,55 @@ function exitCarRide(atAvenueEnd = false) {
     : `Stepped out of ${car.driver.name}'s ${car.carLabel} onto the sidewalk.`);
 }
 
-  function chatWithCarDriver(car, isInsideCar = false) {
-    if (!car || !car.driver) return;
-    const d = car.driver;
-    const line = d.lines[car.dialogueIdx % d.lines.length];
-    car.dialogueIdx = (car.dialogueIdx + 1) % d.lines.length;
-    openDialogue(
-      { name: d.name, initials: d.initials, accent: d.accent, role: d.role },
-      line,
-      {
-        topicLabel: 'Keep Chatting',
-        onTopic: () => {
-          const nextLine = d.lines[car.dialogueIdx % d.lines.length];
-          car.dialogueIdx = (car.dialogueIdx + 1) % d.lines.length;
-          typeDialogueText(nextLine);
-        },
-        primaryLabel: isInsideCar ? 'Stop & Step Out' : `Hop In & Ride with ${d.name.split(' ')[0]}`,
-        onPrimary: () => {
-          if (isInsideCar) { closeDialogue(); exitCarRide(); }
-          else startCarRide(car);
-        }
+function chatWithCarDriver(car, isInsideCar = false) {
+  if (!car || !car.driver) return;
+  const d = car.driver;
+  const line = d.lines[car.dialogueIdx % d.lines.length];
+  car.dialogueIdx = (car.dialogueIdx + 1) % d.lines.length;
+  openDialogue(
+    { name: d.name, initials: d.initials, accent: d.accent, role: d.role },
+    line,
+    {
+      topicLabel: 'Keep Chatting',
+      onTopic: () => {
+        const nextLine = d.lines[car.dialogueIdx % d.lines.length];
+        car.dialogueIdx = (car.dialogueIdx + 1) % d.lines.length;
+        typeDialogueText(nextLine);
+      },
+      primaryLabel: isInsideCar ? 'Stop & Step Out' : `Hop In & Ride with ${d.name.split(' ')[0]}`,
+      onPrimary: () => {
+        if (isInsideCar) { closeDialogue(); exitCarRide(); }
+        else startCarRide(car);
       }
-    );
-  }
+    }
+  );
+}
 
-  /* ============================================================================
-     LIVE IN-BUILDING ACTIVITIES: STOCK TRADING, 8-PAD BEAT STUDIO, ARCADE DX
-     ============================================================================ */
-  const STOCK_MARKET = [
-    { sym: 'NWT', name: 'Nowhere Transportation', price: 142, prev: 142, shares: 0 },
-    { sym: 'APX', name: 'Apex Coffee Roasters', price: 68, prev: 68, shares: 0 },
-    { sym: 'CPY', name: "Uma's Capybara Sanctuary", price: 94, prev: 94, shares: 0 },
-    { sym: 'NST', name: 'Northstar Energy Grid', price: 210, prev: 210, shares: 0 },
-    { sym: 'MRD', name: 'Meridian Grand Hotels', price: 115, prev: 115, shares: 0 }
-  ];
-  let stockTickInterval = null;
+/* ============================================================================
+   LIVE IN-BUILDING ACTIVITIES: STOCK TRADING, 8-PAD BEAT STUDIO, ARCADE DX
+   ============================================================================ */
+const STOCK_MARKET = [
+  { sym: 'NWT', name: 'Nowhere Transportation', price: 142, prev: 142, shares: 0 },
+  { sym: 'APX', name: 'Apex Coffee Roasters', price: 68, prev: 68, shares: 0 },
+  { sym: 'CPY', name: "Uma's Capybara Sanctuary", price: 94, prev: 94, shares: 0 },
+  { sym: 'NST', name: 'Northstar Energy Grid', price: 210, prev: 210, shares: 0 },
+  { sym: 'MRD', name: 'Meridian Grand Hotels', price: 115, prev: 115, shares: 0 }
+];
+let stockTickInterval = null;
 
-  function renderStockTerminal() {
-    const rows = document.getElementById('stockRows');
-    if (!rows) return;
-    let portVal = 0;
-    STOCK_MARKET.forEach((s) => { portVal += s.price * s.shares; });
-    document.getElementById('stockCashVal').textContent = `${quests.credits} CR`;
-    document.getElementById('stockPortVal').textContent = `${portVal} CR`;
-    rows.innerHTML = '';
-    STOCK_MARKET.forEach((s) => {
-      const diff = s.price - s.prev;
-      const row = document.createElement('div');
-      row.className = 'stock-row';
-      row.innerHTML = `
+function renderStockTerminal() {
+  const rows = document.getElementById('stockRows');
+  if (!rows) return;
+  let portVal = 0;
+  STOCK_MARKET.forEach((s) => { portVal += s.price * s.shares; });
+  document.getElementById('stockCashVal').textContent = `${quests.credits} CR`;
+  document.getElementById('stockPortVal').textContent = `${portVal} CR`;
+  rows.innerHTML = '';
+  STOCK_MARKET.forEach((s) => {
+    const diff = s.price - s.prev;
+    const row = document.createElement('div');
+    row.className = 'stock-row';
+    row.innerHTML = `
       <div><span class="stock-sym">${s.sym} (${s.shares} sh)</span><span class="stock-name">${s.name}</span></div>
       <div class="stock-price">${s.price} CR</div>
       <div class="stock-chg ${diff >= 0 ? 'is-up' : 'is-down'}">${diff >= 0 ? '+' : ''}${diff}</div>
@@ -1953,212 +1959,212 @@ function exitCarRide(atAvenueEnd = false) {
         <button type="button" class="stock-btn is-sell" data-act="sell">SELL</button>
       </div>
     `;
-      row.querySelector('[data-act="buy"]').addEventListener('click', () => {
-        if (quests.credits < s.price) { announcePA(`Need ${s.price} CR to buy 1 share of ${s.sym}.`); return; }
-        quests.credits -= s.price;
-        s.shares += 1;
-        audio.playValidatorBeep();
-        updateQuestTrackerUI();
-        renderStockTerminal();
-      });
-      row.querySelector('[data-act="sell"]').addEventListener('click', () => {
-        if (s.shares <= 0) return;
-        s.shares -= 1;
-        quests.credits += s.price;
-        audio.playServiceBell();
-        updateQuestTrackerUI();
-        renderStockTerminal();
-      });
-      rows.appendChild(row);
+    row.querySelector('[data-act="buy"]').addEventListener('click', () => {
+      if (quests.credits < s.price) { announcePA(`Need ${s.price} CR to buy 1 share of ${s.sym}.`); return; }
+      quests.credits -= s.price;
+      s.shares += 1;
+      audio.playValidatorBeep();
+      updateQuestTrackerUI();
+      renderStockTerminal();
+    });
+    row.querySelector('[data-act="sell"]').addEventListener('click', () => {
+      if (s.shares <= 0) return;
+      s.shares -= 1;
+      quests.credits += s.price;
+      audio.playServiceBell();
+      updateQuestTrackerUI();
+      renderStockTerminal();
+    });
+    rows.appendChild(row);
+  });
+}
+
+function openStockTerminal() {
+  clearHeldKeys();
+  state.activityOpen = 'stocks';
+  document.getElementById('stockModal').hidden = false;
+  renderStockTerminal();
+  if (stockTickInterval) clearInterval(stockTickInterval);
+  stockTickInterval = setInterval(() => {
+    STOCK_MARKET.forEach((s) => {
+      s.prev = s.price;
+      const delta = Math.round((Math.random() - 0.48) * Math.max(4, s.price * 0.08));
+      s.price = Math.max(20, s.price + delta);
+    });
+    if (state.activityOpen === 'stocks') renderStockTerminal();
+  }, 1500);
+}
+
+const BEAT_PADS = [
+  { key: '1', label: 'SUB KICK', kind: 'dj' },
+  { key: '2', label: 'CRISP SNARE', kind: 'metal' },
+  { key: '3', label: 'HI-HAT', kind: 'arcade' },
+  { key: '4', label: '808 DROP', kind: 'foghorn' },
+  { key: '5', label: 'JAZZ CHORD', kind: 'jazz' },
+  { key: '6', label: 'ANALOG SYNTH', kind: 'synth' },
+  { key: '7', label: 'BELL CHIME', kind: 'bell' },
+  { key: '8', label: 'CYBER PULSE', kind: 'dj' }
+];
+
+function triggerBeatPad(idx) {
+  const pad = BEAT_PADS[idx];
+  if (!pad) return;
+  world.triggerClubPulse();
+  if (pad.kind === 'metal') audio.playMetalClank();
+  else if (pad.kind === 'foghorn') audio.playFoghorn();
+  else if (pad.kind === 'bell') audio.playServiceBell();
+  else audio.playSynthChord(pad.kind);
+  const el = document.querySelector(`.beat-pad[data-idx="${idx}"]`);
+  if (el) {
+    el.classList.add('is-lit');
+    setTimeout(() => el.classList.remove('is-lit'), 160);
+  }
+}
+
+function openBeatPadStudio() {
+  clearHeldKeys();
+  state.activityOpen = 'beatpad';
+  audio.setMusicPaused(true);
+  const grid = document.getElementById('beatPadGrid');
+  if (grid && !grid.children.length) {
+    BEAT_PADS.forEach((p, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'beat-pad';
+      btn.dataset.idx = String(idx);
+      btn.innerHTML = `<kbd>${p.key}</kbd><span>${p.label}</span>`;
+      btn.addEventListener('click', () => triggerBeatPad(idx));
+      grid.appendChild(btn);
     });
   }
+  document.getElementById('beatPadModal').hidden = false;
+}
 
-  function openStockTerminal() {
-    clearHeldKeys();
-    state.activityOpen = 'stocks';
-    document.getElementById('stockModal').hidden = false;
-    renderStockTerminal();
-    if (stockTickInterval) clearInterval(stockTickInterval);
-    stockTickInterval = setInterval(() => {
-      STOCK_MARKET.forEach((s) => {
-        s.prev = s.price;
-        const delta = Math.round((Math.random() - 0.48) * Math.max(4, s.price * 0.08));
-        s.price = Math.max(20, s.price + delta);
-      });
-      if (state.activityOpen === 'stocks') renderStockTerminal();
-    }, 1500);
-  }
+const arcadeState = { pos: 0, dir: 1, speed: 1.15, score: 0, best: 0, zoneStart: 40, zoneWidth: 20 };
 
-  const BEAT_PADS = [
-    { key: '1', label: 'SUB KICK', kind: 'dj' },
-    { key: '2', label: 'CRISP SNARE', kind: 'metal' },
-    { key: '3', label: 'HI-HAT', kind: 'arcade' },
-    { key: '4', label: '808 DROP', kind: 'foghorn' },
-    { key: '5', label: 'JAZZ CHORD', kind: 'jazz' },
-    { key: '6', label: 'ANALOG SYNTH', kind: 'synth' },
-    { key: '7', label: 'BELL CHIME', kind: 'bell' },
-    { key: '8', label: 'CYBER PULSE', kind: 'dj' }
-  ];
+function openArcadeCabinet() {
+  clearHeldKeys();
+  state.activityOpen = 'arcade';
+  arcadeState.score = 0;
+  arcadeState.speed = 1.15;
+  arcadeState.zoneStart = 38;
+  arcadeState.zoneWidth = 22;
+  document.getElementById('arcadeScoreVal').textContent = '0';
+  document.getElementById('arcadeBestVal').textContent = String(arcadeState.best);
+  document.getElementById('arcadeTargetZone').style.left = `${arcadeState.zoneStart}%`;
+  document.getElementById('arcadeTargetZone').style.width = `${arcadeState.zoneWidth}%`;
+  document.getElementById('arcadeStatus').textContent = 'PRESS SPACE OR CLICK LOCK SIGNAL INSIDE THE CYAN ZONE (+25 CR PER HIT!)';
+  document.getElementById('arcadeModal').hidden = false;
+}
 
-  function triggerBeatPad(idx) {
-    const pad = BEAT_PADS[idx];
-    if (!pad) return;
-    world.triggerClubPulse();
-    if (pad.kind === 'metal') audio.playMetalClank();
-    else if (pad.kind === 'foghorn') audio.playFoghorn();
-    else if (pad.kind === 'bell') audio.playServiceBell();
-    else audio.playSynthChord(pad.kind);
-    const el = document.querySelector(`.beat-pad[data-idx="${idx}"]`);
-    if (el) {
-      el.classList.add('is-lit');
-      setTimeout(() => el.classList.remove('is-lit'), 160);
-    }
-  }
-
-  function openBeatPadStudio() {
-    clearHeldKeys();
-    state.activityOpen = 'beatpad';
-    audio.setMusicPaused(true);
-    const grid = document.getElementById('beatPadGrid');
-    if (grid && !grid.children.length) {
-      BEAT_PADS.forEach((p, idx) => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'beat-pad';
-        btn.dataset.idx = String(idx);
-        btn.innerHTML = `<kbd>${p.key}</kbd><span>${p.label}</span>`;
-        btn.addEventListener('click', () => triggerBeatPad(idx));
-        grid.appendChild(btn);
-      });
-    }
-    document.getElementById('beatPadModal').hidden = false;
-  }
-
-  const arcadeState = { pos: 0, dir: 1, speed: 1.15, score: 0, best: 0, zoneStart: 40, zoneWidth: 20 };
-
-  function openArcadeCabinet() {
-    clearHeldKeys();
-    state.activityOpen = 'arcade';
-    arcadeState.score = 0;
-    arcadeState.speed = 1.15;
-    arcadeState.zoneStart = 38;
-    arcadeState.zoneWidth = 22;
-    document.getElementById('arcadeScoreVal').textContent = '0';
+function hitArcadeReflex() {
+  if (state.activityOpen !== 'arcade') return;
+  const hit = arcadeState.pos >= arcadeState.zoneStart && arcadeState.pos <= (arcadeState.zoneStart + arcadeState.zoneWidth);
+  if (hit) {
+    arcadeState.score += 100;
+    arcadeState.best = Math.max(arcadeState.best, arcadeState.score);
+    arcadeState.speed = Math.min(2.6, arcadeState.speed + 0.14);
+    arcadeState.zoneStart = 12 + Math.floor(Math.random() * 62);
+    arcadeState.zoneWidth = Math.max(12, 22 - Math.floor(arcadeState.score / 200) * 2);
+    quests.credits += 25;
+    updateQuestTrackerUI();
+    audio.playSynthChord('arcade');
+    document.getElementById('arcadeScoreVal').textContent = String(arcadeState.score);
     document.getElementById('arcadeBestVal').textContent = String(arcadeState.best);
     document.getElementById('arcadeTargetZone').style.left = `${arcadeState.zoneStart}%`;
     document.getElementById('arcadeTargetZone').style.width = `${arcadeState.zoneWidth}%`;
-    document.getElementById('arcadeStatus').textContent = 'PRESS SPACE OR CLICK LOCK SIGNAL INSIDE THE CYAN ZONE (+25 CR PER HIT!)';
-    document.getElementById('arcadeModal').hidden = false;
+    document.getElementById('arcadeStatus').textContent = `DIRECT HIT!! +25 CREDITS (STREAK ${arcadeState.score} PTS!)`;
+  } else {
+    arcadeState.score = 0;
+    arcadeState.speed = 1.15;
+    audio.playMetalClank();
+    document.getElementById('arcadeScoreVal').textContent = '0';
+    document.getElementById('arcadeStatus').textContent = 'MISSED THE SIGNAL — STREAK RESET! TRY AGAIN!';
   }
+}
 
-  function hitArcadeReflex() {
-    if (state.activityOpen !== 'arcade') return;
-    const hit = arcadeState.pos >= arcadeState.zoneStart && arcadeState.pos <= (arcadeState.zoneStart + arcadeState.zoneWidth);
-    if (hit) {
-      arcadeState.score += 100;
-      arcadeState.best = Math.max(arcadeState.best, arcadeState.score);
-      arcadeState.speed = Math.min(2.6, arcadeState.speed + 0.14);
-      arcadeState.zoneStart = 12 + Math.floor(Math.random() * 62);
-      arcadeState.zoneWidth = Math.max(12, 22 - Math.floor(arcadeState.score / 200) * 2);
-      quests.credits += 25;
-      updateQuestTrackerUI();
-      audio.playSynthChord('arcade');
-      document.getElementById('arcadeScoreVal').textContent = String(arcadeState.score);
-      document.getElementById('arcadeBestVal').textContent = String(arcadeState.best);
-      document.getElementById('arcadeTargetZone').style.left = `${arcadeState.zoneStart}%`;
-      document.getElementById('arcadeTargetZone').style.width = `${arcadeState.zoneWidth}%`;
-      document.getElementById('arcadeStatus').textContent = `DIRECT HIT!! +25 CREDITS (STREAK ${arcadeState.score} PTS!)`;
+function closeAllActivities() {
+  const wasBeatPad = state.activityOpen === 'beatpad';
+  state.activityOpen = null;
+  if (wasBeatPad) audio.setMusicPaused(false);
+  if (stockTickInterval) { clearInterval(stockTickInterval); stockTickInterval = null; }
+  ['stockModal', 'beatPadModal', 'arcadeModal'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.hidden = true;
+  });
+}
+
+function triggerInteriorProp(prop) {
+  if (!prop) return;
+  if (prop.actionType === 'food' && prop.foodId && world.servedFoods[prop.foodId]) {
+    const f = world.servedFoods[prop.foodId];
+    if (!f.served) {
+      f.served = true;
+      f.node.visible = true;
+      audio.playServiceBell();
+      announcePA(prop.message || `Served fresh ${prop.dishName} right onto the counter!`);
+      return;
     } else {
-      arcadeState.score = 0;
-      arcadeState.speed = 1.15;
-      audio.playMetalClank();
-      document.getElementById('arcadeScoreVal').textContent = '0';
-      document.getElementById('arcadeStatus').textContent = 'MISSED THE SIGNAL — STREAK RESET! TRY AGAIN!';
-    }
-  }
-
-  function closeAllActivities() {
-    const wasBeatPad = state.activityOpen === 'beatpad';
-    state.activityOpen = null;
-    if (wasBeatPad) audio.setMusicPaused(false);
-    if (stockTickInterval) { clearInterval(stockTickInterval); stockTickInterval = null; }
-    ['stockModal', 'beatPadModal', 'arcadeModal'].forEach((id) => {
-      const el = document.getElementById(id);
-      if (el) el.hidden = true;
-    });
-  }
-
-  function triggerInteriorProp(prop) {
-    if (!prop) return;
-    if (prop.actionType === 'food' && prop.foodId && world.servedFoods[prop.foodId]) {
-      const f = world.servedFoods[prop.foodId];
-      if (!f.served) {
-        f.served = true;
-        f.node.visible = true;
-        audio.playServiceBell();
-        announcePA(prop.message || `Served fresh ${prop.dishName} right onto the counter!`);
-        return;
-      } else {
-        f.served = false;
-        f.node.visible = false;
-        state.hp = 100;
-        state.energy = 100;
-        state.exhausted = false;
-        updateHealthUI();
-        updateEnergyUI();
-        audio.playValidatorBeep();
-        announcePA(`Enjoyed the ${prop.dishName}! Full Health & Sprint Energy restored.`);
-        return;
-      }
-    } else if (prop.actionType === 'stocks') {
-      openStockTerminal();
-      return;
-    } else if (prop.actionType === 'beatpad') {
-      openBeatPadStudio();
-      return;
-    } else if (prop.actionType === 'arcade-game') {
-      openArcadeCabinet();
-      return;
-    } else if (prop.actionType === 'stars') {
-      const discoveries = ['Andromeda Spiral Core', 'Orion Alpine Nebula', 'Aurora Borealis Magnetosphere', 'Cygnus Pulsar Cluster', 'Vega Ice Halo'];
-      const pick = discoveries[Math.floor(Math.random() * discoveries.length)];
-      quests.credits += 40;
-      updateQuestTrackerUI();
-      audio.playSynthChord('synth');
-      announcePA(`Glacier Observatory Discovery: Charted ${pick}! (+40 CR)`);
-      return;
-    } else if (prop.actionType === 'boost') {
+      f.served = false;
+      f.node.visible = false;
       state.hp = 100;
       state.energy = 100;
       state.exhausted = false;
       updateHealthUI();
       updateEnergyUI();
-    } else if (prop.actionType === 'arcade') {
-      quests.credits += 15;
-      updateQuestTrackerUI();
-    } else if (prop.actionType === 'bowling') {
-      world.triggerBowlingStrike();
-    } else if (prop.actionType === 'cinema') {
-      world.cycleCinemaReel();
-    } else if (prop.actionType === 'dj') {
-      world.triggerClubPulse();
+      audio.playValidatorBeep();
+      announcePA(`Enjoyed the ${prop.dishName}! Full Health & Sprint Energy restored.`);
+      return;
     }
-
-    switch (prop.sfx) {
-      case 'bell': audio.playServiceBell(); break;
-      case 'foghorn': audio.playFoghorn(); break;
-      case 'bowling': audio.playBowlingStrike(); break;
-      case 'splash': audio.playWaterSplash(); break;
-      case 'jazz': audio.playSynthChord('jazz'); break;
-      case 'synth': audio.playSynthChord('synth'); break;
-      case 'arcade': audio.playSynthChord('arcade'); break;
-      case 'dj': audio.playSynthChord('dj'); break;
-      case 'metal': audio.playMetalClank(); break;
-      case 'elevator': audio.playElevatorRide(); break;
-      default: audio.playValidatorBeep(); break;
-    }
-    announcePA(prop.message || prop.label);
+  } else if (prop.actionType === 'stocks') {
+    openStockTerminal();
+    return;
+  } else if (prop.actionType === 'beatpad') {
+    openBeatPadStudio();
+    return;
+  } else if (prop.actionType === 'arcade-game') {
+    openArcadeCabinet();
+    return;
+  } else if (prop.actionType === 'stars') {
+    const discoveries = ['Andromeda Spiral Core', 'Orion Alpine Nebula', 'Aurora Borealis Magnetosphere', 'Cygnus Pulsar Cluster', 'Vega Ice Halo'];
+    const pick = discoveries[Math.floor(Math.random() * discoveries.length)];
+    quests.credits += 40;
+    updateQuestTrackerUI();
+    audio.playSynthChord('synth');
+    announcePA(`Glacier Observatory Discovery: Charted ${pick}! (+40 CR)`);
+    return;
+  } else if (prop.actionType === 'boost') {
+    state.hp = 100;
+    state.energy = 100;
+    state.exhausted = false;
+    updateHealthUI();
+    updateEnergyUI();
+  } else if (prop.actionType === 'arcade') {
+    quests.credits += 15;
+    updateQuestTrackerUI();
+  } else if (prop.actionType === 'bowling') {
+    world.triggerBowlingStrike();
+  } else if (prop.actionType === 'cinema') {
+    world.cycleCinemaReel();
+  } else if (prop.actionType === 'dj') {
+    world.triggerClubPulse();
   }
+
+  switch (prop.sfx) {
+    case 'bell': audio.playServiceBell(); break;
+    case 'foghorn': audio.playFoghorn(); break;
+    case 'bowling': audio.playBowlingStrike(); break;
+    case 'splash': audio.playWaterSplash(); break;
+    case 'jazz': audio.playSynthChord('jazz'); break;
+    case 'synth': audio.playSynthChord('synth'); break;
+    case 'arcade': audio.playSynthChord('arcade'); break;
+    case 'dj': audio.playSynthChord('dj'); break;
+    case 'metal': audio.playMetalClank(); break;
+    case 'elevator': audio.playElevatorRide(); break;
+    default: audio.playValidatorBeep(); break;
+  }
+  announcePA(prop.message || prop.label);
+}
 
   /* ============================================================================
      VISUAL LOCKER, UNLOCKABLE CHARACTERS & CREDIT SHOP (KEYS U / B)
@@ -2219,47 +2225,47 @@ function exitCarRide(atAvenueEnd = false) {
     { id: 'coat-aurora-luxury', slot: 'coat', name: 'Aurora Iridescent Parka', color: '#0f766e', accent: '#2dd4bf', rarity: 'epic', price: 880, desc: 'High-tech polar weave shimmer shell.' },
     { id: 'coat-gilded', slot: 'coat', name: '24K Gilded Executive Coat', color: '#b45309', accent: '#fde047', rarity: 'legendary', price: 1150, desc: 'Gold-threaded VIP penthouse overcoat.' },
 
-    // --- SHIRTS / KNITS ---
-    { id: 'shirt-white', slot: 'shirt', name: 'Crisp Cotton Tee', color: '#f8fafc', accent: '#cbd5e1', rarity: 'common', price: 0, desc: 'Clean everyday commuter tee.' },
-    { id: 'shirt-silver', slot: 'shirt', name: 'Heather Grey Knit', color: '#d6dce5', accent: '#94a3b8', rarity: 'common', price: 0, desc: 'Soft brushed crewneck sweater.' },
-    { id: 'shirt-cream', slot: 'shirt', name: 'Warm Cream Oxford', color: '#fef3c7', accent: '#d97706', rarity: 'common', price: 0, desc: 'Button-down collared shirt.' },
-    { id: 'shirt-summit', slot: 'shirt', name: 'Alpine Thermal Knit', color: '#bfdbfe', accent: '#1d4ed8', rarity: 'rare', price: 180, questUnlock: 'summit-beacon', questName: 'Alpine Summit Beacon', desc: 'Heavy-gauge glacier wool knit.' },
-    { id: 'shirt-cyber', slot: 'shirt', name: 'Cyber Cyan Tech Tee', color: '#0ea5e9', accent: '#e0f2fe', rarity: 'rare', price: 150, desc: 'Breathable Northstar runner top.' },
-    { id: 'shirt-slate', slot: 'shirt', name: 'Midnight Slate Hoodie', color: '#334155', accent: '#94a3b8', rarity: 'rare', price: 165, desc: 'Structured French-terry pullover.' },
-    { id: 'shirt-onyx', slot: 'shirt', name: 'Onyx Turtleneck', color: '#18181b', accent: '#f59e0b', rarity: 'rare', price: 185, desc: 'Minimalist fine-ribbed mock neck.' },
+  // --- SHIRTS / KNITS ---
+  { id: 'shirt-white', slot: 'shirt', name: 'Crisp Cotton Tee', color: '#f8fafc', accent: '#cbd5e1', rarity: 'common', price: 0, desc: 'Clean everyday commuter tee.' },
+  { id: 'shirt-silver', slot: 'shirt', name: 'Heather Grey Knit', color: '#d6dce5', accent: '#94a3b8', rarity: 'common', price: 0, desc: 'Soft brushed crewneck sweater.' },
+  { id: 'shirt-cream', slot: 'shirt', name: 'Warm Cream Oxford', color: '#fef3c7', accent: '#d97706', rarity: 'common', price: 0, desc: 'Button-down collared shirt.' },
+  { id: 'shirt-summit', slot: 'shirt', name: 'Alpine Thermal Knit', color: '#bfdbfe', accent: '#1d4ed8', rarity: 'rare', price: 180, questUnlock: 'summit-beacon', questName: 'Alpine Summit Beacon', desc: 'Heavy-gauge glacier wool knit.' },
+  { id: 'shirt-cyber', slot: 'shirt', name: 'Cyber Cyan Tech Tee', color: '#0ea5e9', accent: '#e0f2fe', rarity: 'rare', price: 150, desc: 'Breathable Northstar runner top.' },
+  { id: 'shirt-slate', slot: 'shirt', name: 'Midnight Slate Hoodie', color: '#334155', accent: '#94a3b8', rarity: 'rare', price: 165, desc: 'Structured French-terry pullover.' },
+  { id: 'shirt-onyx', slot: 'shirt', name: 'Onyx Turtleneck', color: '#18181b', accent: '#f59e0b', rarity: 'rare', price: 185, desc: 'Minimalist fine-ribbed mock neck.' },
 
-    // --- SCARVES / COLLARS ---
-    { id: 'scarf-amber', slot: 'scarf', name: 'Amber Signal Scarf', color: '#c8722c', accent: '#fdba74', rarity: 'common', price: 0, desc: 'Signature Nowhere Line woven scarf.' },
-    { id: 'scarf-sky', slot: 'scarf', name: 'Skyline Knit Scarf', color: '#38bdf8', accent: '#bae6fd', rarity: 'common', price: 0, desc: 'Light breezy coastal wrap.' },
-    { id: 'scarf-olive', slot: 'scarf', name: 'Pinecrest Wool Wrap', color: '#4c5938', accent: '#a3b18a', rarity: 'common', price: 0, desc: 'Forest-green ribbed scarf.' },
-    { id: 'scarf-ramen', slot: 'scarf', name: 'Starlight Neon Scarf', color: '#ec4899', accent: '#22d3ee', rarity: 'epic', price: 220, questUnlock: 'midnight-ramen-token', questName: 'Midnight Ramen Token', desc: 'Vibrant magenta scarf from Starlight Bar.' },
-    { id: 'scarf-crimson', slot: 'scarf', name: 'Express Red Scarf', color: '#dc2626', accent: '#fecaca', rarity: 'rare', price: 135, desc: 'Bold scarlet cashmere commuter wrap.' },
-    { id: 'scarf-gold', slot: 'scarf', name: 'Solar Gold Silk Scarf', color: '#f59e0b', accent: '#fef08a', rarity: 'rare', price: 160, desc: 'Lustrous gilded evening scarf.' },
-    { id: 'scarf-navy', slot: 'scarf', name: 'Executive Navy Collar', color: '#1e293b', accent: '#64748b', rarity: 'rare', price: 130, desc: 'Low-profile dark tailored muffler.' },
+  // --- SCARVES / COLLARS ---
+  { id: 'scarf-amber', slot: 'scarf', name: 'Amber Signal Scarf', color: '#c8722c', accent: '#fdba74', rarity: 'common', price: 0, desc: 'Signature Nowhere Line woven scarf.' },
+  { id: 'scarf-sky', slot: 'scarf', name: 'Skyline Knit Scarf', color: '#38bdf8', accent: '#bae6fd', rarity: 'common', price: 0, desc: 'Light breezy coastal wrap.' },
+  { id: 'scarf-olive', slot: 'scarf', name: 'Pinecrest Wool Wrap', color: '#4c5938', accent: '#a3b18a', rarity: 'common', price: 0, desc: 'Forest-green ribbed scarf.' },
+  { id: 'scarf-ramen', slot: 'scarf', name: 'Starlight Neon Scarf', color: '#ec4899', accent: '#22d3ee', rarity: 'epic', price: 220, questUnlock: 'midnight-ramen-token', questName: 'Midnight Ramen Token', desc: 'Vibrant magenta scarf from Starlight Bar.' },
+  { id: 'scarf-crimson', slot: 'scarf', name: 'Express Red Scarf', color: '#dc2626', accent: '#fecaca', rarity: 'rare', price: 135, desc: 'Bold scarlet cashmere commuter wrap.' },
+  { id: 'scarf-gold', slot: 'scarf', name: 'Solar Gold Silk Scarf', color: '#f59e0b', accent: '#fef08a', rarity: 'rare', price: 160, desc: 'Lustrous gilded evening scarf.' },
+  { id: 'scarf-navy', slot: 'scarf', name: 'Executive Navy Collar', color: '#1e293b', accent: '#64748b', rarity: 'rare', price: 130, desc: 'Low-profile dark tailored muffler.' },
 
-    // --- TROUSERS / PANTS ---
-    { id: 'pants-charcoal', slot: 'pants', name: 'Charcoal Slacks', color: '#1a1e26', accent: '#475569', rarity: 'common', price: 0, desc: 'Tailored transit trousers.' },
-    { id: 'pants-navy', slot: 'pants', name: 'Midnight Navy Chinos', color: '#0f172a', accent: '#334155', rarity: 'common', price: 0, desc: 'Clean tapered commuter chinos.' },
-    { id: 'pants-stone', slot: 'pants', name: 'Espresso Utility Pants', color: '#44403c', accent: '#78716c', rarity: 'common', price: 0, desc: 'Durable brushed-twill trousers.' },
-    { id: 'pants-indigo', slot: 'pants', name: 'Indigo Selvedge Denim', color: '#1e3a5f', accent: '#93c5fd', rarity: 'rare', price: 170, desc: 'Raw Japanese selvedge jeans.' },
-    { id: 'pants-slate', slot: 'pants', name: 'Carbon Tech Cargos', color: '#334155', accent: '#38bdf8', rarity: 'rare', price: 200, desc: 'Articulated pocket street cargos.' },
-    { id: 'pants-noir', slot: 'pants', name: 'Jet Noir Trousers', color: '#18181b', accent: '#52525b', rarity: 'rare', price: 160, desc: 'Sharp monochrome dress pants.' },
+  // --- TROUSERS / PANTS ---
+  { id: 'pants-charcoal', slot: 'pants', name: 'Charcoal Slacks', color: '#1a1e26', accent: '#475569', rarity: 'common', price: 0, desc: 'Tailored transit trousers.' },
+  { id: 'pants-navy', slot: 'pants', name: 'Midnight Navy Chinos', color: '#0f172a', accent: '#334155', rarity: 'common', price: 0, desc: 'Clean tapered commuter chinos.' },
+  { id: 'pants-stone', slot: 'pants', name: 'Espresso Utility Pants', color: '#44403c', accent: '#78716c', rarity: 'common', price: 0, desc: 'Durable brushed-twill trousers.' },
+  { id: 'pants-indigo', slot: 'pants', name: 'Indigo Selvedge Denim', color: '#1e3a5f', accent: '#93c5fd', rarity: 'rare', price: 170, desc: 'Raw Japanese selvedge jeans.' },
+  { id: 'pants-slate', slot: 'pants', name: 'Carbon Tech Cargos', color: '#334155', accent: '#38bdf8', rarity: 'rare', price: 200, desc: 'Articulated pocket street cargos.' },
+  { id: 'pants-noir', slot: 'pants', name: 'Jet Noir Trousers', color: '#18181b', accent: '#52525b', rarity: 'rare', price: 160, desc: 'Sharp monochrome dress pants.' },
 
-    // --- FOOTWEAR ---
-    { id: 'shoes-leather', slot: 'shoes', name: 'Walnut Commuter Boots', color: '#523420', accent: '#a16207', rarity: 'common', price: 0, desc: 'Full-grain brown lace-up boots.' },
-    { id: 'shoes-white', slot: 'shoes', name: 'Cloud White Sneakers', color: '#e5e7eb', accent: '#94a3b8', rarity: 'common', price: 0, desc: 'Crisp minimalist low-tops.' },
-    { id: 'shoes-harbor', slot: 'shoes', name: 'Harbor Deck Boots', color: '#7c2d12', accent: '#fbbf24', rarity: 'rare', price: 195, questUnlock: 'harbor-bottle', questName: 'Message in a Bottle', desc: 'Waterproof brass-eyelet harbor boots.' },
-    { id: 'shoes-stealth', slot: 'shoes', name: 'Stealth Onyx Runners', color: '#18181b', accent: '#38bdf8', rarity: 'rare', price: 180, desc: 'Cushioned all-black sprint shoes.' },
-    { id: 'shoes-cobalt', slot: 'shoes', name: 'Cobalt Sprint Trainers', color: '#1d4ed8', accent: '#93c5fd', rarity: 'rare', price: 195, desc: 'High-traction transit runners.' },
-    { id: 'shoes-crimson', slot: 'shoes', name: 'Court Crimson High-Tops', color: '#dc2626', accent: '#ffffff', rarity: 'epic', price: 230, desc: 'Pro-grade basketball court kicks.' },
+  // --- FOOTWEAR ---
+  { id: 'shoes-leather', slot: 'shoes', name: 'Walnut Commuter Boots', color: '#523420', accent: '#a16207', rarity: 'common', price: 0, desc: 'Full-grain brown lace-up boots.' },
+  { id: 'shoes-white', slot: 'shoes', name: 'Cloud White Sneakers', color: '#e5e7eb', accent: '#94a3b8', rarity: 'common', price: 0, desc: 'Crisp minimalist low-tops.' },
+  { id: 'shoes-harbor', slot: 'shoes', name: 'Harbor Deck Boots', color: '#7c2d12', accent: '#fbbf24', rarity: 'rare', price: 195, questUnlock: 'harbor-bottle', questName: 'Message in a Bottle', desc: 'Waterproof brass-eyelet harbor boots.' },
+  { id: 'shoes-stealth', slot: 'shoes', name: 'Stealth Onyx Runners', color: '#18181b', accent: '#38bdf8', rarity: 'rare', price: 180, desc: 'Cushioned all-black sprint shoes.' },
+  { id: 'shoes-cobalt', slot: 'shoes', name: 'Cobalt Sprint Trainers', color: '#1d4ed8', accent: '#93c5fd', rarity: 'rare', price: 195, desc: 'High-traction transit runners.' },
+  { id: 'shoes-crimson', slot: 'shoes', name: 'Court Crimson High-Tops', color: '#dc2626', accent: '#ffffff', rarity: 'epic', price: 230, desc: 'Pro-grade basketball court kicks.' },
 
-    // --- BAGS / ACCESSORIES ---
-    { id: 'bag-leather', slot: 'bag', name: 'Heritage Leather Pack', color: '#633c22', accent: '#d97706', rarity: 'common', price: 0, desc: 'Classic stitched commuter backpack.' },
-    { id: 'bag-none', slot: 'bag', name: 'No Bag (Travel Light)', color: 'none', accent: '#64748b', rarity: 'common', price: 0, desc: 'Unequip your backpack or satchel.' },
-    { id: 'bag-clocktower', slot: 'bag', name: 'Clocktower Brass Satchel', color: '#92400e', accent: '#fbbf24', rarity: 'epic', price: 260, questUnlock: 'clocktower-relay', questName: 'Clocktower Relay', desc: 'Brass-buckled courier bag from Amber Crossing.' },
-    { id: 'bag-stealth', slot: 'bag', name: 'Obsidian Daypack', color: '#1a1d22', accent: '#94a3b8', rarity: 'rare', price: 185, desc: 'Waterproof matte-black commuter pack.' },
-    { id: 'bag-navy', slot: 'bag', name: 'Executive Navy Brief', color: '#1e3a5f', accent: '#60a5fa', rarity: 'rare', price: 220, desc: 'Structured Midtown portfolio pack.' },
-    { id: 'bag-cyber', slot: 'bag', name: 'Northstar Cyber Pack', color: '#4c1d95', accent: '#22d3ee', rarity: 'epic', price: 270, desc: 'Neon-trimmed Northstar tech sling.' },
+  // --- BAGS / ACCESSORIES ---
+  { id: 'bag-leather', slot: 'bag', name: 'Heritage Leather Pack', color: '#633c22', accent: '#d97706', rarity: 'common', price: 0, desc: 'Classic stitched commuter backpack.' },
+  { id: 'bag-none', slot: 'bag', name: 'No Bag (Travel Light)', color: 'none', accent: '#64748b', rarity: 'common', price: 0, desc: 'Unequip your backpack or satchel.' },
+  { id: 'bag-clocktower', slot: 'bag', name: 'Clocktower Brass Satchel', color: '#92400e', accent: '#fbbf24', rarity: 'epic', price: 260, questUnlock: 'clocktower-relay', questName: 'Clocktower Relay', desc: 'Brass-buckled courier bag from Amber Crossing.' },
+  { id: 'bag-stealth', slot: 'bag', name: 'Obsidian Daypack', color: '#1a1d22', accent: '#94a3b8', rarity: 'rare', price: 185, desc: 'Waterproof matte-black commuter pack.' },
+  { id: 'bag-navy', slot: 'bag', name: 'Executive Navy Brief', color: '#1e3a5f', accent: '#60a5fa', rarity: 'rare', price: 220, desc: 'Structured Midtown portfolio pack.' },
+  { id: 'bag-cyber', slot: 'bag', name: 'Northstar Cyber Pack', color: '#4c1d95', accent: '#22d3ee', rarity: 'epic', price: 270, desc: 'Neon-trimmed Northstar tech sling.' },
 
     // --- FULL OUTFIT SETS ---
     { id: 'preset-classic', slot: 'preset', name: 'Classic Commuter', coat: '#262b35', shirt: '#f1f5f9', scarf: '#c8722c', pants: '#1a1e26', shoes: '#523420', bag: '#633c22', rarity: 'common', price: 0, desc: 'Hit Avenue signature transit look.' },
@@ -2270,10 +2276,10 @@ function exitCarRide(atAvenueEnd = false) {
     { id: 'preset-sovereign', slot: 'preset', name: 'Sovereign Billionaire Set', coat: '#18181b', shirt: '#fef3c7', scarf: '#fbbf24', pants: '#0f172a', shoes: '#fbbf24', bag: 'none', hat: 'crown', hatColor: '#fbbf24', hatAccent: '#ef4444', glasses: 'aviators', backGear: 'cape', backColor: '#991b1b', backAccent: '#fbbf24', chain: 'gold-chain', rarity: 'legendary', price: 3800, desc: 'The ultimate luxury flex: 24K Crown, Aviators, Royal Cape & Gold Chain.' }
   ];
 
-  // Pre-unlock starter items
-  LOCKER_CATALOG.forEach((item) => {
-    if (item.price === 0 && !item.questUnlock) state.unlockedItems.add(item.id);
-  });
+// Pre-unlock starter items
+LOCKER_CATALOG.forEach((item) => {
+  if (item.price === 0 && !item.questUnlock) state.unlockedItems.add(item.id);
+});
 
   function renderItemSvg(item) {
     const c = item.color === 'none' ? '#334155' : (item.color || item.coat || '#334155');
@@ -2408,17 +2414,17 @@ function exitCarRide(atAvenueEnd = false) {
         <rect x="40" y="59" width="10" height="3.2" rx="1.2" fill="rgba(255,255,255,0.22)"/>
         <rect x="60" y="59" width="10" height="3.2" rx="1.2" fill="rgba(255,255,255,0.22)"/>
       </svg>`;
-    }
-    if (item.slot === 'shirt') {
-      return `<svg viewBox="0 0 110 92" aria-hidden="true">
+  }
+  if (item.slot === 'shirt') {
+    return `<svg viewBox="0 0 110 92" aria-hidden="true">
         <path d="M38 16 Q55 26 72 16 L90 28 L82 44 L73 40 L73 80 L37 80 L37 40 L28 44 L20 28 Z" fill="${c}" stroke="rgba(255,255,255,0.26)" stroke-width="1.4" stroke-linejoin="round"/>
         <path d="M42 17 Q55 27 68 17" fill="none" stroke="${a}" stroke-width="3.2" stroke-linecap="round"/>
         <rect x="44" y="34" width="22" height="3.5" rx="1.5" fill="${a}" opacity="0.65"/>
         <rect x="59" y="42" width="9" height="10" rx="1.5" fill="rgba(0,0,0,0.16)" stroke="${a}" stroke-width="1"/>
       </svg>`;
-    }
-    if (item.slot === 'scarf') {
-      return `<svg viewBox="0 0 110 92" aria-hidden="true">
+  }
+  if (item.slot === 'scarf') {
+    return `<svg viewBox="0 0 110 92" aria-hidden="true">
         <rect x="26" y="22" width="58" height="20" rx="10" fill="${c}" stroke="rgba(255,255,255,0.24)" stroke-width="1.4"/>
         <path d="M34 36 L52 36 L48 78 L30 78 Z" fill="${c}" stroke="rgba(255,255,255,0.2)" stroke-width="1.3"/>
         <path d="M58 34 L76 34 L78 70 L60 70 Z" fill="${c}" opacity="0.92" stroke="rgba(255,255,255,0.18)" stroke-width="1.3"/>
@@ -2427,18 +2433,18 @@ function exitCarRide(atAvenueEnd = false) {
         <line x1="39" y1="78" x2="39" y2="85" stroke="${a}" stroke-width="2" stroke-linecap="round"/>
         <line x1="45" y1="78" x2="45" y2="85" stroke="${a}" stroke-width="2" stroke-linecap="round"/>
       </svg>`;
-    }
-    if (item.slot === 'pants') {
-      return `<svg viewBox="0 0 110 92" aria-hidden="true">
+  }
+  if (item.slot === 'pants') {
+    return `<svg viewBox="0 0 110 92" aria-hidden="true">
         <path d="M34 14 L76 14 L80 82 L61 82 L55 42 L49 82 L30 82 Z" fill="${c}" stroke="rgba(255,255,255,0.24)" stroke-width="1.4" stroke-linejoin="round"/>
         <rect x="34" y="14" width="42" height="6" rx="1.5" fill="${a}" opacity="0.85"/>
         <line x1="55" y1="20" x2="55" y2="38" stroke="rgba(255,255,255,0.25)" stroke-width="1.4"/>
         <path d="M36 26 Q42 32 45 24" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="1.3"/>
         <path d="M74 26 Q68 32 65 24" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="1.3"/>
       </svg>`;
-    }
-    if (item.slot === 'shoes') {
-      return `<svg viewBox="0 0 110 92" aria-hidden="true">
+  }
+  if (item.slot === 'shoes') {
+    return `<svg viewBox="0 0 110 92" aria-hidden="true">
         <path d="M22 60 L26 30 L48 30 L56 48 L84 54 Q92 56 92 64 L92 70 L20 70 Z" fill="${c}" stroke="rgba(255,255,255,0.26)" stroke-width="1.5" stroke-linejoin="round"/>
         <rect x="19" y="67" width="74" height="7" rx="3" fill="${a}"/>
         <line x1="46" y1="36" x2="56" y2="38" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
@@ -2446,24 +2452,24 @@ function exitCarRide(atAvenueEnd = false) {
         <line x1="53" y1="48" x2="63" y2="50" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
         <path d="M26 56 L58 58 L74 64" fill="none" stroke="${a}" stroke-width="2.2" opacity="0.85"/>
       </svg>`;
-    }
-    if (item.slot === 'bag') {
-      if (item.color === 'none') {
-        return `<svg viewBox="0 0 110 92" aria-hidden="true">
+  }
+  if (item.slot === 'bag') {
+    if (item.color === 'none') {
+      return `<svg viewBox="0 0 110 92" aria-hidden="true">
           <circle cx="55" cy="46" r="26" fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.28)" stroke-width="1.8" stroke-dasharray="5 4"/>
           <line x1="38" y1="29" x2="72" y2="63" stroke="#94a3b8" stroke-width="2.4" stroke-linecap="round"/>
         </svg>`;
-      }
-      return `<svg viewBox="0 0 110 92" aria-hidden="true">
+    }
+    return `<svg viewBox="0 0 110 92" aria-hidden="true">
         <path d="M44 22 C44 12 66 12 66 22" fill="none" stroke="${a}" stroke-width="3.2" stroke-linecap="round"/>
         <rect x="30" y="22" width="50" height="58" rx="12" fill="${c}" stroke="rgba(255,255,255,0.24)" stroke-width="1.5"/>
         <rect x="36" y="48" width="38" height="24" rx="6" fill="rgba(0,0,0,0.25)" stroke="${a}" stroke-width="1.3"/>
         <line x1="38" y1="48" x2="72" y2="48" stroke="${a}" stroke-width="2.4"/>
         <rect x="51" y="34" width="8" height="10" rx="2" fill="${a}"/>
       </svg>`;
-    }
-    // Full Outfit Set silhouette
-    return `<svg viewBox="0 0 110 92" aria-hidden="true">
+  }
+  // Full Outfit Set silhouette
+  return `<svg viewBox="0 0 110 92" aria-hidden="true">
       <path d="M38 14 L55 21 L72 14 L85 24 L80 50 L70 48 L70 52 L40 52 L40 48 L30 50 L25 24 Z" fill="${item.coat}" stroke="rgba(255,255,255,0.22)" stroke-width="1.2"/>
       <polygon points="48,17 55,34 62,17" fill="${item.shirt}"/>
       <rect x="43" y="16" width="24" height="6" rx="3" fill="${item.scarf}"/>
@@ -2471,7 +2477,7 @@ function exitCarRide(atAvenueEnd = false) {
       <rect x="36" y="79" width="15" height="6" rx="2" fill="${item.shoes}"/>
       <rect x="59" y="79" width="15" height="6" rx="2" fill="${item.shoes}"/>
     </svg>`;
-  }
+}
 
   function renderCharacterSvg(profile, outfit = {}) {
     const coat = outfit.coat || profile.coat;
@@ -2544,44 +2550,30 @@ function exitCarRide(atAvenueEnd = false) {
       ${hatSvg}
       <rect x="38" y="114" width="44" height="18" fill="${pants}" opacity="0.88"/>
     </svg>`;
-  }
+}
 
-  function syncCharacterSwitcherHUD() {
-    const switcher = document.querySelector('.char-switcher');
-    if (!switcher) return;
-    const unlockedList = Object.values(PLAYER_PROFILES).filter((p) => state.unlockedChars.has(p.id));
-    switcher.innerHTML = '';
-    unlockedList.forEach((p, idx) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'char-btn' + (state.charId === p.id ? ' is-active' : '');
-      btn.dataset.char = p.id;
-      btn.textContent = `${idx + 1} ${p.name}`;
-      btn.addEventListener('click', () => selectCharacter(p.id));
-      switcher.appendChild(btn);
-    });
-  }
+function syncCharacterSwitcherHUD() {
+  const switcher = document.querySelector('.char-switcher');
+  if (!switcher) return;
+  const unlockedList = Object.values(PLAYER_PROFILES).filter((p) => state.unlockedChars.has(p.id));
+  switcher.innerHTML = '';
+  unlockedList.forEach((p, idx) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'char-btn' + (state.charId === p.id ? ' is-active' : '');
+    btn.dataset.char = p.id;
+    btn.textContent = `${idx + 1} ${p.name}`;
+    btn.addEventListener('click', () => selectCharacter(p.id));
+    switcher.appendChild(btn);
+  });
+}
 
-  function syncQuestUnlocks(silent = false) {
-    const newlyUnlocked = [];
-    Object.values(PLAYER_PROFILES).forEach((p) => {
-      if (p.questUnlock && !state.unlockedChars.has(p.id) && quests.state[p.questUnlock]?.status === 'completed') {
-        state.unlockedChars.add(p.id);
-        newlyUnlocked.push(`Character: ${p.name}`);
-      }
-    });
-    LOCKER_CATALOG.forEach((item) => {
-      if (item.questUnlock && !state.unlockedItems.has(item.id) && quests.state[item.questUnlock]?.status === 'completed') {
-        state.unlockedItems.add(item.id);
-        newlyUnlocked.push(item.name);
-      }
-    });
-    if (newlyUnlocked.length > 0) {
-      syncCharacterSwitcherHUD();
-      if (!silent) {
-        announcePA(`Quest Unlock Earned: ${newlyUnlocked.join(', ')}! Open Style Locker (U) to equip.`);
-      }
-      if (document.getElementById('wardrobeDialog')?.open) renderLockerUI();
+function syncQuestUnlocks(silent = false) {
+  const newlyUnlocked = [];
+  Object.values(PLAYER_PROFILES).forEach((p) => {
+    if (p.questUnlock && !state.unlockedChars.has(p.id) && quests.state[p.questUnlock]?.status === 'completed') {
+      state.unlockedChars.add(p.id);
+      newlyUnlocked.push(`Character: ${p.name}`);
     }
   }
 
@@ -2627,34 +2619,35 @@ function exitCarRide(atAvenueEnd = false) {
     saveGameProgress(false);
     if (document.getElementById('wardrobeDialog')?.open) renderLockerUI();
   }
+}
 
-  let pendingPurchaseConfirm = null;
+let pendingPurchaseConfirm = null;
 
-  function closePurchaseConfirm() {
-    pendingPurchaseConfirm = null;
-    const ov = document.getElementById('lockerConfirmOverlay');
-    if (ov) ov.hidden = true;
+function closePurchaseConfirm() {
+  pendingPurchaseConfirm = null;
+  const ov = document.getElementById('lockerConfirmOverlay');
+  if (ov) ov.hidden = true;
+}
+
+function openPurchaseConfirm({ title, desc, price, svgHtml, onConfirm }) {
+  if (quests.credits < price) {
+    announcePA(`Need ${price} CR for ${title} (you have ${quests.credits} CR). Complete quests to earn more!`);
+    return;
   }
-
-  function openPurchaseConfirm({ title, desc, price, svgHtml, onConfirm }) {
-    if (quests.credits < price) {
-      announcePA(`Need ${price} CR for ${title} (you have ${quests.credits} CR). Complete quests to earn more!`);
-      return;
-    }
-    pendingPurchaseConfirm = onConfirm;
-    const ov = document.getElementById('lockerConfirmOverlay');
-    const art = document.getElementById('lockerConfirmArt');
-    const ttl = document.getElementById('lockerConfirmTitle');
-    const dsc = document.getElementById('lockerConfirmDesc');
-    const prc = document.getElementById('lockerConfirmPrice');
-    const aft = document.getElementById('lockerConfirmAfter');
-    if (art) art.innerHTML = svgHtml;
-    if (ttl) ttl.textContent = title;
-    if (dsc) dsc.textContent = desc || '';
-    if (prc) prc.textContent = `-${price} CR`;
-    if (aft) aft.textContent = `${quests.credits - price} CR`;
-    if (ov) ov.hidden = false;
-  }
+  pendingPurchaseConfirm = onConfirm;
+  const ov = document.getElementById('lockerConfirmOverlay');
+  const art = document.getElementById('lockerConfirmArt');
+  const ttl = document.getElementById('lockerConfirmTitle');
+  const dsc = document.getElementById('lockerConfirmDesc');
+  const prc = document.getElementById('lockerConfirmPrice');
+  const aft = document.getElementById('lockerConfirmAfter');
+  if (art) art.innerHTML = svgHtml;
+  if (ttl) ttl.textContent = title;
+  if (dsc) dsc.textContent = desc || '';
+  if (prc) prc.textContent = `-${price} CR`;
+  if (aft) aft.textContent = `${quests.credits - price} CR`;
+  if (ov) ov.hidden = false;
+}
 
   function purchaseLockerItem(item) {
     if (state.unlockedItems.has(item.id)) return true;
@@ -2676,33 +2669,62 @@ function exitCarRide(atAvenueEnd = false) {
         renderLockerUI();
         saveGameProgress(false);
       }
-    });
-    return true;
-  }
+      announcePA(`Purchased & equipped ${item.name} for ${item.price} CR!`);
+      renderLockerUI();
+      saveGameProgress(false);
+    }
+  });
+  return true;
+}
+quests.credits -= item.price;
+state.unlockedItems.add(item.id);
+audio.playValidatorBeep();
+updateQuestTrackerUI();
+if (item.slot === 'preset') {
+  applyOutfitToActiveCharacter(item);
+} else {
+  applyOutfitToActiveCharacter({ [item.slot]: item.color });
+}
+announcePA(`Purchased & equipped ${item.name} for ${item.price} CR!`);
+renderLockerUI();
+saveGameProgress(false);
+return true;
+}
 
-  function purchaseCharacter(profile) {
-    if (state.unlockedChars.has(profile.id)) return true;
-    const price = profile.price || 750;
-    openPurchaseConfirm({
-      title: `Unlock ${profile.name}?`,
-      desc: `${profile.bio || profile.role} (Or unlock free by completing "${profile.questName}".)`,
-      price,
-      svgHtml: renderCharacterSvg(profile, state.outfits[profile.id] || {}),
-      onConfirm: () => {
-        if (state.unlockedChars.has(profile.id) || quests.credits < price) return;
-        quests.credits -= price;
-        state.unlockedChars.add(profile.id);
-        audio.playValidatorBeep();
-        syncCharacterSwitcherHUD();
-        selectCharacter(profile.id);
-        updateQuestTrackerUI();
-        announcePA(`Unlocked & selected ${profile.name} for ${price} CR!`);
-        renderLockerUI();
-        saveGameProgress(false);
-      }
-    });
-    return true;
-  }
+function purchaseCharacter(profile) {
+  if (state.unlockedChars.has(profile.id)) return true;
+  const price = profile.price || 750;
+  openPurchaseConfirm({
+    title: `Unlock ${profile.name}?`,
+    desc: `${profile.bio || profile.role} (Or unlock free by completing "${profile.questName}".)`,
+    price,
+    svgHtml: renderCharacterSvg(profile, state.outfits[profile.id] || {}),
+    onConfirm: () => {
+      if (state.unlockedChars.has(profile.id) || quests.credits < price) return;
+      quests.credits -= price;
+      state.unlockedChars.add(profile.id);
+      audio.playValidatorBeep();
+      syncCharacterSwitcherHUD();
+      selectCharacter(profile.id);
+      updateQuestTrackerUI();
+      announcePA(`Unlocked & selected ${profile.name} for ${price} CR!`);
+      renderLockerUI();
+      saveGameProgress(false);
+    }
+  });
+  return true;
+}
+quests.credits -= price;
+state.unlockedChars.add(profile.id);
+audio.playValidatorBeep();
+syncCharacterSwitcherHUD();
+selectCharacter(profile.id);
+updateQuestTrackerUI();
+announcePA(`Unlocked & selected ${profile.name} for ${price} CR!`);
+renderLockerUI();
+saveGameProgress(false);
+return true;
+}
 
   function isItemEquipped(item) {
     const profile = PLAYER_PROFILES[state.charId];
@@ -2719,43 +2741,44 @@ function exitCarRide(atAvenueEnd = false) {
     const cur = outfit[item.slot] !== undefined ? outfit[item.slot] : profile[item.slot];
     return cur === item.color;
   }
+  const cur = outfit[item.slot] !== undefined ? outfit[item.slot] : profile[item.slot];
+  return cur === item.color;
+}
 
-  function renderLockerUI() {
-    const profile = PLAYER_PROFILES[state.charId];
-    const outfit = state.outfits[state.charId] || {};
+function renderLockerUI() {
+  const profile = PLAYER_PROFILES[state.charId];
+  const outfit = state.outfits[state.charId] || {};
 
-    // Top mode tabs
-    document.querySelectorAll('.locker-mode-btn').forEach((btn) => {
-      btn.classList.toggle('is-active', btn.dataset.tab === state.lockerTab);
-    });
-    const credEl = document.getElementById('lockerCreditsVal');
-    if (credEl) credEl.textContent = `${quests.credits} CR`;
+  // Top mode tabs
+  document.querySelectorAll('.locker-mode-btn').forEach((btn) => {
+    btn.classList.toggle('is-active', btn.dataset.tab === state.lockerTab);
+  });
+  const credEl = document.getElementById('lockerCreditsVal');
+  if (credEl) credEl.textContent = `${quests.credits} CR`;
 
-    // Left preview stage
-    const previewEl = document.getElementById('lockerAvatarPreview');
-    if (previewEl) previewEl.innerHTML = renderCharacterSvg(profile, outfit);
-    const nameEl = document.getElementById('lockerCharName');
-    if (nameEl) nameEl.textContent = profile.name;
-    const roleEl = document.getElementById('lockerCharRole');
-    if (roleEl) roleEl.textContent = profile.role || 'Nowhere Line Commuter';
+  // Left preview stage
+  const previewEl = document.getElementById('lockerAvatarPreview');
+  if (previewEl) previewEl.innerHTML = renderCharacterSvg(profile, outfit);
+  const nameEl = document.getElementById('lockerCharName');
+  if (nameEl) nameEl.textContent = profile.name;
+  const roleEl = document.getElementById('lockerCharRole');
+  if (roleEl) roleEl.textContent = profile.role || 'Nowhere Line Commuter';
 
-    // Category sidebar
-    const catWrap = document.getElementById('lockerCatTabs');
-    if (catWrap) {
-      catWrap.innerHTML = '';
-      if (state.lockerTab === 'wardrobe') {
-        LOCKER_CATEGORIES.forEach((cat) => {
-          const itemsInCat = LOCKER_CATALOG.filter((i) => i.slot === cat.id);
-          const ownedCount = itemsInCat.filter((i) => state.unlockedItems.has(i.id)).length;
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'locker-cat-btn' + (state.lockerCategory === cat.id ? ' is-active' : '');
-          btn.innerHTML = `<span>${cat.label}</span><span class="cat-count">${ownedCount}/${itemsInCat.length}</span>`;
-          btn.addEventListener('click', () => {
-            state.lockerCategory = cat.id;
-            renderLockerUI();
-          });
-          catWrap.appendChild(btn);
+  // Category sidebar
+  const catWrap = document.getElementById('lockerCatTabs');
+  if (catWrap) {
+    catWrap.innerHTML = '';
+    if (state.lockerTab === 'wardrobe') {
+      LOCKER_CATEGORIES.forEach((cat) => {
+        const itemsInCat = LOCKER_CATALOG.filter((i) => i.slot === cat.id);
+        const ownedCount = itemsInCat.filter((i) => state.unlockedItems.has(i.id)).length;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'locker-cat-btn' + (state.lockerCategory === cat.id ? ' is-active' : '');
+        btn.innerHTML = `<span>${cat.label}</span><span class="cat-count">${ownedCount}/${itemsInCat.length}</span>`;
+        btn.addEventListener('click', () => {
+          state.lockerCategory = cat.id;
+          renderLockerUI();
         });
       } else if (state.lockerTab === 'characters') {
         const totalChars = Object.keys(PLAYER_PROFILES).length;
@@ -2785,41 +2808,43 @@ function exitCarRide(atAvenueEnd = false) {
           });
           catWrap.appendChild(btn);
         });
-      }
+        catWrap.appendChild(btn);
+      });
     }
+  }
 
-    const titleEl = document.getElementById('lockerSectionTitle');
-    const hintEl = document.getElementById('lockerSectionHint');
-    const grid = document.getElementById('lockerItemGrid');
-    if (!grid) return;
-    grid.innerHTML = '';
+  const titleEl = document.getElementById('lockerSectionTitle');
+  const hintEl = document.getElementById('lockerSectionHint');
+  const grid = document.getElementById('lockerItemGrid');
+  if (!grid) return;
+  grid.innerHTML = '';
 
-    // TAB 1: WARDROBE
-    if (state.lockerTab === 'wardrobe') {
-      const cat = LOCKER_CATEGORIES.find((c) => c.id === state.lockerCategory) || LOCKER_CATEGORIES[0];
-      titleEl.textContent = cat.label.toUpperCase();
-      hintEl.textContent = 'Click any owned garment to equip live in 3D, or unlock locked items via Quests or Credits.';
-      const items = LOCKER_CATALOG.filter((i) => i.slot === cat.id);
-      items.forEach((item) => {
-        const owned = state.unlockedItems.has(item.id);
-        const equipped = owned && isItemEquipped(item);
-        const card = document.createElement('button');
-        card.type = 'button';
-        card.className = `locker-card${equipped ? ' is-equipped' : ''}${!owned ? ' is-locked' : ''}`;
-        const badgeText = equipped
-          ? 'WEARING'
-          : owned
-            ? 'OWNED'
-            : (item.questUnlock ? 'QUEST / SHOP' : `${item.price} CR`);
-        const badgeClass = equipped
-          ? 'is-equipped'
-          : owned
-            ? 'is-owned'
-            : (item.questUnlock ? 'is-quest' : 'is-price');
-        const subLine = owned
-          ? item.desc
-          : (item.questUnlock ? `Free from "${item.questName}" or buy for ${item.price} CR` : `${item.desc} · ${item.price} CR`);
-        card.innerHTML = `
+  // TAB 1: WARDROBE
+  if (state.lockerTab === 'wardrobe') {
+    const cat = LOCKER_CATEGORIES.find((c) => c.id === state.lockerCategory) || LOCKER_CATEGORIES[0];
+    titleEl.textContent = cat.label.toUpperCase();
+    hintEl.textContent = 'Click any owned garment to equip live in 3D, or unlock locked items via Quests or Credits.';
+    const items = LOCKER_CATALOG.filter((i) => i.slot === cat.id);
+    items.forEach((item) => {
+      const owned = state.unlockedItems.has(item.id);
+      const equipped = owned && isItemEquipped(item);
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = `locker-card${equipped ? ' is-equipped' : ''}${!owned ? ' is-locked' : ''}`;
+      const badgeText = equipped
+        ? 'WEARING'
+        : owned
+          ? 'OWNED'
+          : (item.questUnlock ? 'QUEST / SHOP' : `${item.price} CR`);
+      const badgeClass = equipped
+        ? 'is-equipped'
+        : owned
+          ? 'is-owned'
+          : (item.questUnlock ? 'is-quest' : 'is-price');
+      const subLine = owned
+        ? item.desc
+        : (item.questUnlock ? `Free from "${item.questName}" or buy for ${item.price} CR` : `${item.desc} · ${item.price} CR`);
+      card.innerHTML = `
           <div class="locker-rarity-bar is-${item.rarity}"></div>
           <div class="locker-card-art">
             ${renderItemSvg(item)}
@@ -2835,30 +2860,34 @@ function exitCarRide(atAvenueEnd = false) {
             applyOutfitToActiveCharacter(buildOutfitPatchForItem(item));
             announcePA(`Equipped ${item.name}`);
           } else {
-            purchaseLockerItem(item);
+            applyOutfitToActiveCharacter({ [item.slot]: item.color });
+            announcePA(`Equipped ${item.name}`);
           }
-        });
-        grid.appendChild(card);
+        } else {
+          purchaseLockerItem(item);
+        }
       });
-      return;
-    }
+      grid.appendChild(card);
+    });
+    return;
+  }
 
-    // TAB 2: CHARACTERS
-    if (state.lockerTab === 'characters') {
-      titleEl.textContent = 'PLAYABLE COMMUTERS & UNLOCKABLES';
-      hintEl.textContent = 'Unlock special commuters by completing their signature quests or buying them with Credits.';
-      Object.values(PLAYER_PROFILES).forEach((p) => {
-        const owned = state.unlockedChars.has(p.id);
-        const active = state.charId === p.id;
-        const card = document.createElement('button');
-        card.type = 'button';
-        card.className = `locker-card is-char-card${active ? ' is-equipped' : ''}${!owned ? ' is-locked' : ''}`;
-        const badgeClass = active ? 'is-equipped' : (owned ? 'is-owned' : 'is-quest');
-        const badgeText = active ? 'ACTIVE' : (owned ? 'SELECT' : `${p.price} CR`);
-        const subText = owned
-          ? `${p.role || 'Commuter'} · Speed ${p.speed.toFixed(1)}`
-          : `Quest: "${p.questName}" OR Buy ${p.price} CR`;
-        card.innerHTML = `
+  // TAB 2: CHARACTERS
+  if (state.lockerTab === 'characters') {
+    titleEl.textContent = 'PLAYABLE COMMUTERS & UNLOCKABLES';
+    hintEl.textContent = 'Unlock special commuters by completing their signature quests or buying them with Credits.';
+    Object.values(PLAYER_PROFILES).forEach((p) => {
+      const owned = state.unlockedChars.has(p.id);
+      const active = state.charId === p.id;
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = `locker-card is-char-card${active ? ' is-equipped' : ''}${!owned ? ' is-locked' : ''}`;
+      const badgeClass = active ? 'is-equipped' : (owned ? 'is-owned' : 'is-quest');
+      const badgeText = active ? 'ACTIVE' : (owned ? 'SELECT' : `${p.price} CR`);
+      const subText = owned
+        ? `${p.role || 'Commuter'} · Speed ${p.speed.toFixed(1)}`
+        : `Quest: "${p.questName}" OR Buy ${p.price} CR`;
+      card.innerHTML = `
           <div class="locker-rarity-bar is-${owned ? 'rare' : 'legendary'}"></div>
           <div class="locker-card-art is-portrait">
             ${renderCharacterSvg(p, state.outfits[p.id] || {})}
@@ -2870,32 +2899,32 @@ function exitCarRide(atAvenueEnd = false) {
             <p class="locker-card-bio">${p.bio || ''}</p>
           </div>
         `;
-        card.addEventListener('click', () => {
-          if (owned) {
-            selectCharacter(p.id);
-            renderLockerUI();
-          } else {
-            purchaseCharacter(p);
-          }
-        });
-        grid.appendChild(card);
+      card.addEventListener('click', () => {
+        if (owned) {
+          selectCharacter(p.id);
+          renderLockerUI();
+        } else {
+          purchaseCharacter(p);
+        }
       });
-      return;
-    }
+      grid.appendChild(card);
+    });
+    return;
+  }
 
-    // TAB 3: CREDIT SHOP
-    titleEl.textContent = 'NOWHERE CREDIT SHOP';
-    hintEl.textContent = `Spend mission Credits (${quests.credits} CR available) on exclusive outfits, gear & playable characters.`;
+  // TAB 3: CREDIT SHOP
+  titleEl.textContent = 'NOWHERE CREDIT SHOP';
+  hintEl.textContent = `Spend mission Credits (${quests.credits} CR available) on exclusive outfits, gear & playable characters.`;
 
-    const showChars = state.shopFilter === 'all' || state.shopFilter === 'chars';
-    if (showChars) {
-      Object.values(PLAYER_PROFILES).filter((p) => p.unlockedByDefault === false).forEach((p) => {
-        const owned = state.unlockedChars.has(p.id);
-        const canAfford = quests.credits >= (p.price || 750);
-        const card = document.createElement('button');
-        card.type = 'button';
-        card.className = `locker-card is-char-card${owned ? ' is-equipped' : ' is-locked'}`;
-        card.innerHTML = `
+  const showChars = state.shopFilter === 'all' || state.shopFilter === 'chars';
+  if (showChars) {
+    Object.values(PLAYER_PROFILES).filter((p) => p.unlockedByDefault === false).forEach((p) => {
+      const owned = state.unlockedChars.has(p.id);
+      const canAfford = quests.credits >= (p.price || 750);
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = `locker-card is-char-card${owned ? ' is-equipped' : ' is-locked'}`;
+      card.innerHTML = `
           <div class="locker-rarity-bar is-legendary"></div>
           <div class="locker-card-art is-portrait">
             ${renderCharacterSvg(p, state.outfits[p.id] || {})}
@@ -2906,15 +2935,13 @@ function exitCarRide(atAvenueEnd = false) {
             <span>${owned ? 'Owned · Click to play as ' + p.name : `Buy for ${p.price} CR · Or finish "${p.questName}"`}</span>
           </div>
         `;
-        card.addEventListener('click', () => {
-          if (owned) {
-            selectCharacter(p.id);
-            renderLockerUI();
-          } else {
-            purchaseCharacter(p);
-          }
-        });
-        grid.appendChild(card);
+      card.addEventListener('click', () => {
+        if (owned) {
+          selectCharacter(p.id);
+          renderLockerUI();
+        } else {
+          purchaseCharacter(p);
+        }
       });
     }
 
@@ -2927,15 +2954,25 @@ function exitCarRide(atAvenueEnd = false) {
       if (state.shopFilter === 'gear') return ['shirt', 'scarf', 'pants', 'shoes', 'bag'].includes(item.slot);
       return true;
     });
+  }
 
-    shopItems.forEach((item) => {
-      const owned = state.unlockedItems.has(item.id);
-      const equipped = owned && isItemEquipped(item);
-      const canAfford = quests.credits >= item.price;
-      const card = document.createElement('button');
-      card.type = 'button';
-      card.className = `locker-card${equipped ? ' is-equipped' : ''}${!owned ? ' is-locked' : ''}`;
-      card.innerHTML = `
+  const shopItems = LOCKER_CATALOG.filter((item) => {
+    if (item.price <= 0) return false;
+    if (state.shopFilter === 'chars') return false;
+    if (state.shopFilter === 'coat') return item.slot === 'coat';
+    if (state.shopFilter === 'preset') return item.slot === 'preset';
+    if (state.shopFilter === 'gear') return ['shirt', 'scarf', 'pants', 'shoes', 'bag'].includes(item.slot);
+    return true;
+  });
+
+  shopItems.forEach((item) => {
+    const owned = state.unlockedItems.has(item.id);
+    const equipped = owned && isItemEquipped(item);
+    const canAfford = quests.credits >= item.price;
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = `locker-card${equipped ? ' is-equipped' : ''}${!owned ? ' is-locked' : ''}`;
+    card.innerHTML = `
         <div class="locker-rarity-bar is-${item.rarity}"></div>
         <div class="locker-card-art">
           ${renderItemSvg(item)}
@@ -2956,175 +2993,178 @@ function exitCarRide(atAvenueEnd = false) {
       });
       grid.appendChild(card);
     });
-  }
+    grid.appendChild(card);
+  });
+}
 
-  function initWardrobeUI() {
-    document.querySelectorAll('.locker-mode-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        closePurchaseConfirm();
-        state.lockerTab = btn.dataset.tab || 'wardrobe';
-        renderLockerUI();
-      });
+function initWardrobeUI() {
+  document.querySelectorAll('.locker-mode-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      closePurchaseConfirm();
+      state.lockerTab = btn.dataset.tab || 'wardrobe';
+      renderLockerUI();
     });
-    const confirmCancel = document.getElementById('lockerConfirmCancelBtn');
-    const confirmBuy = document.getElementById('lockerConfirmBuyBtn');
-    const confirmOverlay = document.getElementById('lockerConfirmOverlay');
-    if (confirmCancel) confirmCancel.addEventListener('click', closePurchaseConfirm);
-    if (confirmBuy) {
-      confirmBuy.addEventListener('click', () => {
-        const fn = pendingPurchaseConfirm;
-        closePurchaseConfirm();
-        if (fn) fn();
-      });
-    }
-    if (confirmOverlay) {
-      confirmOverlay.addEventListener('click', (e) => {
-        if (e.target === confirmOverlay) closePurchaseConfirm();
-      });
-    }
-    syncCharacterSwitcherHUD();
-    renderLockerUI();
+  });
+  const confirmCancel = document.getElementById('lockerConfirmCancelBtn');
+  const confirmBuy = document.getElementById('lockerConfirmBuyBtn');
+  const confirmOverlay = document.getElementById('lockerConfirmOverlay');
+  if (confirmCancel) confirmCancel.addEventListener('click', closePurchaseConfirm);
+  if (confirmBuy) {
+    confirmBuy.addEventListener('click', () => {
+      const fn = pendingPurchaseConfirm;
+      closePurchaseConfirm();
+      if (fn) fn();
+    });
   }
-
-  function openWardrobe(initialTab = 'wardrobe') {
-    if (state.dead) return;
-    clearHeldKeys();
-    closePurchaseConfirm();
-    syncQuestUnlocks(true);
-    state.lockerTab = typeof initialTab === 'string' ? initialTab : 'wardrobe';
-    renderLockerUI();
-    const dlg = document.getElementById('wardrobeDialog');
-    if (!dlg.open) dlg.showModal();
+  if (confirmOverlay) {
+    confirmOverlay.addEventListener('click', (e) => {
+      if (e.target === confirmOverlay) closePurchaseConfirm();
+    });
   }
+});
+syncCharacterSwitcherHUD();
+renderLockerUI();
+}
 
-  /* ============================================================================
-     HUD, DIALOGUE, QUESTS & INTERACTIVE SCHEMATIC MAP
-     ============================================================================ */
-  function announcePA(text) {
-    const el = document.getElementById('paBanner');
-    document.getElementById('paText').textContent = text;
-    el.hidden = false;
-    if (state.paTimer) clearTimeout(state.paTimer);
-    state.paTimer = setTimeout(() => { el.hidden = true; }, 4800);
+function openWardrobe(initialTab = 'wardrobe') {
+  if (state.dead) return;
+  clearHeldKeys();
+  closePurchaseConfirm();
+  syncQuestUnlocks(true);
+  state.lockerTab = typeof initialTab === 'string' ? initialTab : 'wardrobe';
+  renderLockerUI();
+  const dlg = document.getElementById('wardrobeDialog');
+  if (!dlg.open) dlg.showModal();
+}
+
+/* ============================================================================
+   HUD, DIALOGUE, QUESTS & INTERACTIVE SCHEMATIC MAP
+   ============================================================================ */
+function announcePA(text) {
+  const el = document.getElementById('paBanner');
+  document.getElementById('paText').textContent = text;
+  el.hidden = false;
+  if (state.paTimer) clearTimeout(state.paTimer);
+  state.paTimer = setTimeout(() => { el.hidden = true; }, 4800);
+}
+
+function updateQuestTrackerUI() {
+  syncQuestUnlocks(false);
+  const sum = quests.getTrackerSummary();
+  document.getElementById('questTitle').textContent = sum.title;
+  document.getElementById('questObjective').textContent = sum.objective;
+  document.getElementById('creditsBadge').textContent = `${sum.credits} CR`;
+  document.getElementById('questProgressCount').textContent = `${sum.completedCount}/${sum.totalCount}`;
+  const lockerCred = document.getElementById('lockerCreditsVal');
+  if (lockerCred) lockerCred.textContent = `${sum.credits} CR`;
+
+  const wp = quests.getActiveWaypoint();
+  const distEl = document.getElementById('questDistBadge');
+  if (wp && !state.activeInterior) {
+    const d = Math.round(Math.hypot(wp.x - state.player.pos.x, wp.z - state.player.pos.z));
+    distEl.textContent = d < 12 ? 'HERE' : `${d}m`;
+  } else {
+    distEl.textContent = '';
   }
+}
 
-  function updateQuestTrackerUI() {
-    syncQuestUnlocks(false);
-    const sum = quests.getTrackerSummary();
-    document.getElementById('questTitle').textContent = sum.title;
-    document.getElementById('questObjective').textContent = sum.objective;
-    document.getElementById('creditsBadge').textContent = `${sum.credits} CR`;
-    document.getElementById('questProgressCount').textContent = `${sum.completedCount}/${sum.totalCount}`;
-    const lockerCred = document.getElementById('lockerCreditsVal');
-    if (lockerCred) lockerCred.textContent = `${sum.credits} CR`;
-
-    const wp = quests.getActiveWaypoint();
-    const distEl = document.getElementById('questDistBadge');
-    if (wp && !state.activeInterior) {
-      const d = Math.round(Math.hypot(wp.x - state.player.pos.x, wp.z - state.player.pos.z));
-      distEl.textContent = d < 12 ? 'HERE' : `${d}m`;
-    } else {
-      distEl.textContent = '';
-    }
+function typeDialogueText(fullText) {
+  if (state.dialogueTypingTimer) {
+    clearInterval(state.dialogueTypingTimer);
+    state.dialogueTypingTimer = null;
   }
-
-  function typeDialogueText(fullText) {
-    if (state.dialogueTypingTimer) {
+  state.dialogueFullText = fullText;
+  const el = document.getElementById('dlgText');
+  el.textContent = '';
+  let idx = 0;
+  state.dialogueTypingTimer = setInterval(() => {
+    idx += 3;
+    if (idx >= fullText.length) {
+      el.textContent = fullText;
       clearInterval(state.dialogueTypingTimer);
       state.dialogueTypingTimer = null;
-    }
-    state.dialogueFullText = fullText;
-    const el = document.getElementById('dlgText');
-    el.textContent = '';
-    let idx = 0;
-    state.dialogueTypingTimer = setInterval(() => {
-      idx += 3;
-      if (idx >= fullText.length) {
-        el.textContent = fullText;
-        clearInterval(state.dialogueTypingTimer);
-        state.dialogueTypingTimer = null;
-      } else {
-        el.textContent = fullText.slice(0, idx);
-      }
-    }, 16);
-  }
-
-  function finishDialogueTyping() {
-    if (state.dialogueTypingTimer) {
-      clearInterval(state.dialogueTypingTimer);
-      state.dialogueTypingTimer = null;
-      document.getElementById('dlgText').textContent = state.dialogueFullText;
-      return true;
-    }
-    return false;
-  }
-
-  function openDialogue(npc, text, opts = {}) {
-    clearHeldKeys();
-    state.dialogueOpen = true;
-    state.dialoguePrimaryAction = opts.onPrimary || null;
-    state.dialogueTopicAction = opts.onTopic || null;
-
-    const avatar = document.getElementById('dlgAvatar');
-    avatar.textContent = npc.initials || npc.name.slice(0, 2).toUpperCase();
-    avatar.style.background = npc.accent || '#e5833b';
-    document.getElementById('dlgName').textContent = npc.name;
-    document.getElementById('dlgRole').textContent = npc.role;
-
-    const hintEl = document.getElementById('dlgHint');
-    if (opts.hint) {
-      hintEl.textContent = opts.hint;
-      hintEl.hidden = false;
     } else {
-      hintEl.hidden = true;
+      el.textContent = fullText.slice(0, idx);
     }
+  }, 16);
+}
 
-    const topicBtn = document.getElementById('dlgTopicBtn');
-    if (opts.topicLabel && opts.onTopic) {
-      topicBtn.textContent = opts.topicLabel;
-      topicBtn.hidden = false;
-    } else {
-      topicBtn.hidden = true;
-    }
+function finishDialogueTyping() {
+  if (state.dialogueTypingTimer) {
+    clearInterval(state.dialogueTypingTimer);
+    state.dialogueTypingTimer = null;
+    document.getElementById('dlgText').textContent = state.dialogueFullText;
+    return true;
+  }
+  return false;
+}
 
-    const pBtn = document.getElementById('dlgPrimaryBtn');
-    if (opts.primaryLabel && opts.onPrimary) {
-      pBtn.textContent = opts.primaryLabel;
-      pBtn.hidden = false;
-    } else {
-      pBtn.hidden = true;
-    }
+function openDialogue(npc, text, opts = {}) {
+  clearHeldKeys();
+  state.dialogueOpen = true;
+  state.dialoguePrimaryAction = opts.onPrimary || null;
+  state.dialogueTopicAction = opts.onTopic || null;
 
-    document.getElementById('dialogueCard').hidden = false;
-    typeDialogueText(text);
+  const avatar = document.getElementById('dlgAvatar');
+  avatar.textContent = npc.initials || npc.name.slice(0, 2).toUpperCase();
+  avatar.style.background = npc.accent || '#e5833b';
+  document.getElementById('dlgName').textContent = npc.name;
+  document.getElementById('dlgRole').textContent = npc.role;
+
+  const hintEl = document.getElementById('dlgHint');
+  if (opts.hint) {
+    hintEl.textContent = opts.hint;
+    hintEl.hidden = false;
+  } else {
+    hintEl.hidden = true;
   }
 
-  function closeDialogue() {
-    if (state.dialogueTypingTimer) {
-      clearInterval(state.dialogueTypingTimer);
-      state.dialogueTypingTimer = null;
-    }
-    state.dialogueOpen = false;
-    state.dialoguePrimaryAction = null;
-    state.dialogueTopicAction = null;
-    document.getElementById('dialogueCard').hidden = true;
+  const topicBtn = document.getElementById('dlgTopicBtn');
+  if (opts.topicLabel && opts.onTopic) {
+    topicBtn.textContent = opts.topicLabel;
+    topicBtn.hidden = false;
+  } else {
+    topicBtn.hidden = true;
   }
 
-  function openQuestJournal() {
-    const list = document.getElementById('questList');
-    list.innerHTML = '';
-    Object.values(QUEST_DEFS).forEach((def) => {
-      const q = quests.state[def.id];
-      const tracked = quests.trackedId === def.id;
-      const row = document.createElement('div');
-      row.className = 'q-item' + (tracked ? ' is-tracked' : '') + (q.status === 'completed' ? ' is-done' : '');
+  const pBtn = document.getElementById('dlgPrimaryBtn');
+  if (opts.primaryLabel && opts.onPrimary) {
+    pBtn.textContent = opts.primaryLabel;
+    pBtn.hidden = false;
+  } else {
+    pBtn.hidden = true;
+  }
 
-      let stepTxt = def.steps[q.stage] || 'Completed';
-      if (def.id === 'full-line-explorer' && q.status !== 'completed') {
-        stepTxt = `Discover all 8 stations (${quests.visitedStations.size} / 8 visited)`;
-      }
-      const statusLabel = q.status === 'completed' ? 'COMPLETE' : (q.status === 'active' ? 'IN PROGRESS' : 'AVAILABLE');
-      row.innerHTML = `
+  document.getElementById('dialogueCard').hidden = false;
+  typeDialogueText(text);
+}
+
+function closeDialogue() {
+  if (state.dialogueTypingTimer) {
+    clearInterval(state.dialogueTypingTimer);
+    state.dialogueTypingTimer = null;
+  }
+  state.dialogueOpen = false;
+  state.dialoguePrimaryAction = null;
+  state.dialogueTopicAction = null;
+  document.getElementById('dialogueCard').hidden = true;
+}
+
+function openQuestJournal() {
+  const list = document.getElementById('questList');
+  list.innerHTML = '';
+  Object.values(QUEST_DEFS).forEach((def) => {
+    const q = quests.state[def.id];
+    const tracked = quests.trackedId === def.id;
+    const row = document.createElement('div');
+    row.className = 'q-item' + (tracked ? ' is-tracked' : '') + (q.status === 'completed' ? ' is-done' : '');
+
+    let stepTxt = def.steps[q.stage] || 'Completed';
+    if (def.id === 'full-line-explorer' && q.status !== 'completed') {
+      stepTxt = `Discover all 8 stations (${quests.visitedStations.size} / 8 visited)`;
+    }
+    const statusLabel = q.status === 'completed' ? 'COMPLETE' : (q.status === 'active' ? 'IN PROGRESS' : 'AVAILABLE');
+    row.innerHTML = `
       <div>
         <div class="q-item-title">${def.title}</div>
         <div class="q-item-desc">${stepTxt}</div>
@@ -3133,752 +3173,752 @@ function exitCarRide(atAvenueEnd = false) {
         <span class="q-reward">+${def.reward} CR &middot; ${statusLabel}</span>
       </div>
     `;
-      if (q.status !== 'completed') {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'mini-action-btn' + (tracked ? ' is-accent' : '');
-        btn.textContent = tracked ? 'Tracking' : 'Track Quest';
-        btn.addEventListener('click', () => {
-          quests.trackedId = def.id;
-          updateQuestTrackerUI();
-          openQuestJournal();
-        });
-        row.querySelector('.q-item-right').appendChild(btn);
-      }
-      list.appendChild(row);
-    });
-    const dlg = document.getElementById('questDialog');
-    if (!dlg.open) dlg.showModal();
-  }
-
-  const MAP_NODES = [
-    { id: 'hit-avenue', x: 54, y: 388 },
-    { id: 'amber-crossing', x: 96, y: 342 },
-    { id: 'dream-alley', x: 146, y: 300 },
-    { id: 'harbor-pier', x: 204, y: 274 },
-    { id: 'downtown-central', x: 266, y: 238 },
-    { id: 'midtown-plaza', x: 304, y: 194 },
-    { id: 'pinecrest-ridge', x: 334, y: 148 },
-    { id: 'mountain-terrain', x: 368, y: 104 },
-    // 360m Alpine Mountain Tunnel runs from Mountain Terrain -> Northstar Gateway!
-    { id: 'northstar-gateway', x: 432, y: 138 },
-    { id: 'neon-arcade', x: 478, y: 192 },
-    { id: 'skybridge-central', x: 518, y: 126 },
-    { id: 'aurora-terminus', x: 558, y: 58 }
-  ];
-
-  function zToMapPoint(z) {
-    if (z <= STATION_SPECS[0].z) return { x: MAP_NODES[0].x, y: MAP_NODES[0].y };
-    for (let i = 0; i < STATION_SPECS.length - 1; i++) {
-      const zA = STATION_SPECS[i].z;
-      const zB = STATION_SPECS[i + 1].z;
-      if (z <= zB) {
-        const t = clamp((z - zA) / Math.max(1, zB - zA), 0, 1);
-        return { x: lerp(MAP_NODES[i].x, MAP_NODES[i + 1].x, t), y: lerp(MAP_NODES[i].y, MAP_NODES[i + 1].y, t) };
-      }
+    if (q.status !== 'completed') {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'mini-action-btn' + (tracked ? ' is-accent' : '');
+      btn.textContent = tracked ? 'Tracking' : 'Track Quest';
+      btn.addEventListener('click', () => {
+        quests.trackedId = def.id;
+        updateQuestTrackerUI();
+        openQuestJournal();
+      });
+      row.querySelector('.q-item-right').appendChild(btn);
     }
-    const last = MAP_NODES[MAP_NODES.length - 1];
-    return { x: last.x, y: last.y };
+    list.appendChild(row);
+  });
+  const dlg = document.getElementById('questDialog');
+  if (!dlg.open) dlg.showModal();
+}
+
+const MAP_NODES = [
+  { id: 'hit-avenue', x: 54, y: 388 },
+  { id: 'amber-crossing', x: 96, y: 342 },
+  { id: 'dream-alley', x: 146, y: 300 },
+  { id: 'harbor-pier', x: 204, y: 274 },
+  { id: 'downtown-central', x: 266, y: 238 },
+  { id: 'midtown-plaza', x: 304, y: 194 },
+  { id: 'pinecrest-ridge', x: 334, y: 148 },
+  { id: 'mountain-terrain', x: 368, y: 104 },
+  // 360m Alpine Mountain Tunnel runs from Mountain Terrain -> Northstar Gateway!
+  { id: 'northstar-gateway', x: 432, y: 138 },
+  { id: 'neon-arcade', x: 478, y: 192 },
+  { id: 'skybridge-central', x: 518, y: 126 },
+  { id: 'aurora-terminus', x: 558, y: 58 }
+];
+
+function zToMapPoint(z) {
+  if (z <= STATION_SPECS[0].z) return { x: MAP_NODES[0].x, y: MAP_NODES[0].y };
+  for (let i = 0; i < STATION_SPECS.length - 1; i++) {
+    const zA = STATION_SPECS[i].z;
+    const zB = STATION_SPECS[i + 1].z;
+    if (z <= zB) {
+      const t = clamp((z - zA) / Math.max(1, zB - zA), 0, 1);
+      return { x: lerp(MAP_NODES[i].x, MAP_NODES[i + 1].x, t), y: lerp(MAP_NODES[i].y, MAP_NODES[i + 1].y, t) };
+    }
+  }
+  const last = MAP_NODES[MAP_NODES.length - 1];
+  return { x: last.x, y: last.y };
+}
+
+function worldToMapPoint(wx, wz) {
+  const base = zToMapPoint(wz);
+  const ahead = zToMapPoint(Math.min(STATION_SPECS[STATION_SPECS.length - 1].z, wz + 45));
+  const behind = zToMapPoint(Math.max(STATION_SPECS[0].z, wz - 45));
+  let tx = ahead.x - behind.x;
+  let ty = ahead.y - behind.y;
+  const len = Math.hypot(tx, ty) || 1;
+  tx /= len; ty /= len;
+  // East (+X in world) maps to the right/south-east perpendicular of the rail corridor on the schematic!
+  const nx = -ty;
+  const ny = tx;
+  const scale = 0.56;
+  return {
+    x: clamp(base.x + nx * wx * scale, 14, 606),
+    y: clamp(base.y + ny * wx * scale, 14, 426)
+  };
+}
+
+const WORLD_MAP_LANDMARKS = [
+  { id: 'lm-cider', name: 'Maple Press Cider Mill', short: 'Cider Mill', x: 24, z: -3, zone: 'HIT AVENUE', desc: 'Rustic autumn orchard press serving 3D spiced apple cider & warm cinnamon donuts.' },
+  { id: 'lm-clock', name: 'Amber Crossing Clocktower', short: 'Clocktower', x: -11, z: 359, zone: 'AMBER CROSSING', desc: 'Historic stone clocktower with a 5-floor walk-in elevator up to the tollable bronze belfry.' },
+  { id: 'lm-capy', name: "Uma's Capybara Sanctuary", short: 'Capybara Zoo', x: 24, z: 720, zone: 'DREAM ALLEY', desc: "Uma's real-life capybara petting zoo featuring Gort soaking in the yuzu citrus hot spring." },
+  { id: 'lm-light', name: 'Harbor Bay Lighthouse', short: 'Lighthouse', x: 45, z: 1055, zone: 'HARBOR PIER', desc: 'Walk across the wooden footbridge to tour the keeper quarters and ride up to the foghorn lantern.' },
+  { id: 'lm-court', name: 'Nowhere Park Basketball Court', short: 'Hoops Court', x: 52, z: 1370, zone: 'NOWHERE CITY', desc: 'Full 3D streetball pickup court — challenge Devon in a smooth first-to-7 NBA 2K-style match.' },
+  { id: 'lm-jail', name: 'Nowhere County Jail', short: 'County Jail', x: 89, z: 1365, zone: 'EAST AVENUE', desc: 'Maximum-security transit holding cellblock with a full stealth escape route.' },
+  { id: 'lm-cabin', name: 'Pinecrest Fire Lookout Cabin', short: 'Lookout Cabin', x: 24, z: 2156, zone: 'PINECREST RIDGE', desc: 'Timber ranger cabin perched above the pine valley with emergency trail radio gear.' },
+  { id: 'lm-lodge', name: 'Summit Alpine Ski Lodge', short: 'Ski Lodge', x: -20, z: 2520, zone: 'MOUNTAIN TERRAIN', desc: 'Snow-capped mountain lodge with roaring fireplace, served 3D Hot Cocoa, Bonfire & Snowball Target Range.' },
+  { id: 'lm-obs', name: 'Glacier Observatory', short: 'Observatory', x: 20, z: 2520, zone: 'MOUNTAIN TERRAIN', desc: 'Alpine research dome with an interactive star & nebula telescope (+40 CR per discovery).' },
+  { id: 'lm-tunnel', name: 'Northstar Mountain Tunnel', short: 'Alpine Tunnel', x: 0, z: 2780, zone: 'ALPINE MASSIF', desc: '360-meter lit concrete tunnel carved straight through the snow-capped mountains into Northstar City.' }
+];
+
+function getBuildingCategory(interiorId) {
+  if (['hotel-lobby', 'cyber-hotel-lobby', 'apt-lobby'].includes(interiorId)) return { tag: 'HOTEL / TOWER (5F LIFT)', color: '#a855f7' };
+  if (['ramen', 'diner', 'coffee', 'cider-mill', 'club'].includes(interiorId)) return { tag: 'FOOD & NIGHTLIFE', color: '#f472b6' };
+  if (['arcade', 'cinema', 'bowling', 'studio', 'museum', 'gallery', 'gym'].includes(interiorId)) return { tag: 'ENTERTAINMENT & CULTURE', color: '#22d3ee' };
+  return { tag: 'LANDMARK / COMMERCE', color: '#f59e0b' };
+}
+
+function drawSystemMapCanvas() {
+  const c = sysMapCtx;
+  const w = sysMapCanvas.width;
+  const h = sysMapCanvas.height;
+
+  c.fillStyle = '#0b1019';
+  c.fillRect(0, 0, w, h);
+  c.strokeStyle = 'rgba(255,255,255,0.035)';
+  c.lineWidth = 1;
+  for (let gx = 0; gx < w; gx += 32) { c.beginPath(); c.moveTo(gx, 0); c.lineTo(gx, h); c.stroke(); }
+  for (let gy = 0; gy < h; gy += 32) { c.beginPath(); c.moveTo(0, gy); c.lineTo(w, gy); c.stroke(); }
+
+  c.fillStyle = 'rgba(229, 131, 59, 0.12)';
+  c.beginPath(); c.ellipse(84, 368, 72, 54, -0.25, 0, Math.PI * 2); c.fill();
+  c.fillStyle = 'rgba(229, 131, 59, 0.52)';
+  c.font = '700 9px ui-monospace, Menlo, monospace';
+  c.fillText('AUTUMN WOODS', 22, 422);
+
+  c.fillStyle = 'rgba(14, 116, 178, 0.22)';
+  c.beginPath(); c.moveTo(185, 290); c.quadraticCurveTo(280, 322, 360, 400); c.lineTo(420, 440); c.lineTo(175, 440); c.closePath(); c.fill();
+  c.fillStyle = 'rgba(56, 189, 248, 0.55)';
+  c.fillText('HARBOR BAY', 240, 365);
+
+  c.fillStyle = 'rgba(251, 146, 60, 0.10)';
+  c.fillRect(262, 168, 92, 92);
+  c.fillStyle = 'rgba(255, 210, 145, 0.72)';
+  c.fillText('NOWHERE CITY', 268, 274);
+
+  // Alpine Peaks & Mountain Tunnel Massif
+  c.fillStyle = 'rgba(148, 163, 184, 0.16)';
+  c.beginPath(); c.moveTo(318, 140); c.lineTo(392, 42); c.lineTo(454, 140); c.closePath(); c.fill();
+  c.fillStyle = 'rgba(186, 210, 238, 0.68)';
+  c.fillText('MOUNTAIN TUNNEL', 344, 52);
+
+  // Whole New Second City: Northstar City & Aurora Bay!
+  c.fillStyle = 'rgba(236, 72, 153, 0.10)';
+  c.fillRect(438, 108, 118, 116);
+  c.strokeStyle = 'rgba(34, 211, 238, 0.24)';
+  c.lineWidth = 1;
+  for (let cx = 454; cx <= 546; cx += 22) { c.beginPath(); c.moveTo(cx, 110); c.lineTo(cx, 222); c.stroke(); }
+  for (let cy = 124; cy <= 212; cy += 22) { c.beginPath(); c.moveTo(440, cy); c.lineTo(554, cy); c.stroke(); }
+  c.fillStyle = 'rgba(125, 211, 252, 0.8)';
+  c.fillText('NORTHSTAR CITY', 452, 238);
+
+  c.fillStyle = 'rgba(52, 211, 153, 0.18)';
+  c.beginPath(); c.ellipse(558, 52, 54, 34, -0.2, 0, Math.PI * 2); c.fill();
+  c.fillStyle = 'rgba(110, 231, 183, 0.75)';
+  c.fillText('AURORA BAY', 518, 22);
+
+  // Southern + Mountain Corridor Track Line (Stops 0..7)
+  const lineGrad = c.createLinearGradient(50, 388, 370, 100);
+  lineGrad.addColorStop(0, '#e5833b');
+  lineGrad.addColorStop(0.4, '#38bdf8');
+  lineGrad.addColorStop(0.7, '#fb923c');
+  lineGrad.addColorStop(1, '#7aa2d4');
+  c.strokeStyle = lineGrad;
+  c.lineWidth = 5.5;
+  c.lineCap = 'round';
+  c.lineJoin = 'round';
+  c.beginPath();
+  for (let i = 0; i <= 7; i++) (i === 0 ? c.moveTo(MAP_NODES[i].x, MAP_NODES[i].y) : c.lineTo(MAP_NODES[i].x, MAP_NODES[i].y));
+  c.stroke();
+
+  // Dashed Glowing Mountain Tunnel Segment (Stop 7 Mountain Terrain -> Stop 8 Northstar Gateway)
+  c.save();
+  c.strokeStyle = '#ffcf7a';
+  c.lineWidth = 5;
+  c.setLineDash([7, 5]);
+  c.beginPath();
+  c.moveTo(MAP_NODES[7].x, MAP_NODES[7].y);
+  c.lineTo(MAP_NODES[8].x, MAP_NODES[8].y);
+  c.stroke();
+  c.restore();
+
+  // Northstar City & Aurora Bay Neon Corridor (Stops 8..11)
+  const northGrad = c.createLinearGradient(430, 140, 560, 56);
+  northGrad.addColorStop(0, '#22d3ee');
+  northGrad.addColorStop(0.38, '#ec4899');
+  northGrad.addColorStop(0.72, '#a855f7');
+  northGrad.addColorStop(1, '#34d399');
+  c.strokeStyle = northGrad;
+  c.lineWidth = 5.5;
+  c.beginPath();
+  for (let i = 8; i < MAP_NODES.length; i++) (i === 8 ? c.moveTo(MAP_NODES[i].x, MAP_NODES[i].y) : c.lineTo(MAP_NODES[i].x, MAP_NODES[i].y));
+  c.stroke();
+
+  // Dashed Glowing Loop Mountain Tunnel curving from Aurora Terminus (11) all the way back to Hit Avenue (0)!
+  c.save();
+  c.strokeStyle = 'rgba(255, 196, 108, 0.72)';
+  c.lineWidth = 3.2;
+  c.setLineDash([6, 5]);
+  c.beginPath();
+  c.moveTo(MAP_NODES[11].x, MAP_NODES[11].y);
+  c.bezierCurveTo(320, 8, 48, 86, MAP_NODES[0].x, MAP_NODES[0].y);
+  c.stroke();
+  c.fillStyle = 'rgba(255, 212, 138, 0.78)';
+  c.font = '700 8.5px ui-monospace, Menlo, monospace';
+  c.fillText('HIT AVE LOOP TUNNEL', 142, 46);
+  c.restore();
+
+  const wp = quests.getActiveWaypoint();
+  const isWorldMap = state.mapMode === 'world';
+
+  // In MAIN WORLD MAP mode: plot ALL 49 enterable buildings & ALL major landmarks!
+  // In TRAIN-STATION KIOSK mode: show ONLY the 12 train stations!
+  if (isWorldMap) {
+    // 1. All 49 Enterable Buildings (color-coded city squares)
+    for (const d of world.buildingDoors) {
+      const pt = worldToMapPoint(d.doorX, d.doorZ);
+      const cat = getBuildingCategory(d.interiorId);
+      const isSel = state.selectedMapPoi && state.selectedMapPoi.id === d.id;
+      if (isSel) {
+        c.strokeStyle = '#ffffff'; c.lineWidth = 2;
+        c.beginPath(); c.arc(pt.x, pt.y, 7.5, 0, Math.PI * 2); c.stroke();
+      }
+      c.fillStyle = cat.color;
+      c.strokeStyle = '#090d14';
+      c.lineWidth = 1.2;
+      c.fillRect(pt.x - 3.1, pt.y - 3.1, 6.2, 6.2);
+      c.strokeRect(pt.x - 3.1, pt.y - 3.1, 6.2, 6.2);
+    }
+
+    // 2. All Major World Landmarks (gold diamonds + crisp map labels)
+    for (const lm of WORLD_MAP_LANDMARKS) {
+      const pt = worldToMapPoint(lm.x, lm.z);
+      const isSel = state.selectedMapPoi && state.selectedMapPoi.id === lm.id;
+      c.save();
+      c.translate(pt.x, pt.y);
+      if (isSel) {
+        c.strokeStyle = '#ffffff'; c.lineWidth = 2;
+        c.beginPath(); c.arc(0, 0, 9, 0, Math.PI * 2); c.stroke();
+      }
+      c.rotate(Math.PI * 0.25);
+      c.fillStyle = '#f59e0b';
+      c.strokeStyle = '#0b1019';
+      c.lineWidth = 1.6;
+      c.fillRect(-4.2, -4.2, 8.4, 8.4);
+      c.strokeRect(-4.2, -4.2, 8.4, 8.4);
+      c.restore();
+
+      c.fillStyle = isSel ? '#ffffff' : '#fde68a';
+      c.font = '700 8.5px ui-monospace, Menlo, monospace';
+      c.textAlign = 'left';
+      c.fillText(lm.short, pt.x + 7, pt.y + 3);
+    }
   }
 
-  function worldToMapPoint(wx, wz) {
-    const base = zToMapPoint(wz);
-    const ahead = zToMapPoint(Math.min(STATION_SPECS[STATION_SPECS.length - 1].z, wz + 45));
-    const behind = zToMapPoint(Math.max(STATION_SPECS[0].z, wz - 45));
-    let tx = ahead.x - behind.x;
-    let ty = ahead.y - behind.y;
-    const len = Math.hypot(tx, ty) || 1;
-    tx /= len; ty /= len;
-    // East (+X in world) maps to the right/south-east perpendicular of the rail corridor on the schematic!
-    const nx = -ty;
-    const ny = tx;
-    const scale = 0.56;
-    return {
-      x: clamp(base.x + nx * wx * scale, 14, 606),
-      y: clamp(base.y + ny * wx * scale, 14, 426)
-    };
-  }
-
-  const WORLD_MAP_LANDMARKS = [
-    { id: 'lm-cider', name: 'Maple Press Cider Mill', short: 'Cider Mill', x: 24, z: -3, zone: 'HIT AVENUE', desc: 'Rustic autumn orchard press serving 3D spiced apple cider & warm cinnamon donuts.' },
-    { id: 'lm-clock', name: 'Amber Crossing Clocktower', short: 'Clocktower', x: -11, z: 359, zone: 'AMBER CROSSING', desc: 'Historic stone clocktower with a 5-floor walk-in elevator up to the tollable bronze belfry.' },
-    { id: 'lm-capy', name: "Uma's Capybara Sanctuary", short: 'Capybara Zoo', x: 24, z: 720, zone: 'DREAM ALLEY', desc: "Uma's real-life capybara petting zoo featuring Gort soaking in the yuzu citrus hot spring." },
-    { id: 'lm-light', name: 'Harbor Bay Lighthouse', short: 'Lighthouse', x: 45, z: 1055, zone: 'HARBOR PIER', desc: 'Walk across the wooden footbridge to tour the keeper quarters and ride up to the foghorn lantern.' },
-    { id: 'lm-court', name: 'Nowhere Park Basketball Court', short: 'Hoops Court', x: 52, z: 1370, zone: 'NOWHERE CITY', desc: 'Full 3D streetball pickup court — challenge Devon in a smooth first-to-7 NBA 2K-style match.' },
-    { id: 'lm-jail', name: 'Nowhere County Jail', short: 'County Jail', x: 89, z: 1365, zone: 'EAST AVENUE', desc: 'Maximum-security transit holding cellblock with a full stealth escape route.' },
-    { id: 'lm-cabin', name: 'Pinecrest Fire Lookout Cabin', short: 'Lookout Cabin', x: 24, z: 2156, zone: 'PINECREST RIDGE', desc: 'Timber ranger cabin perched above the pine valley with emergency trail radio gear.' },
-    { id: 'lm-lodge', name: 'Summit Alpine Ski Lodge', short: 'Ski Lodge', x: -20, z: 2520, zone: 'MOUNTAIN TERRAIN', desc: 'Snow-capped mountain lodge with roaring fireplace, served 3D Hot Cocoa, Bonfire & Snowball Target Range.' },
-    { id: 'lm-obs', name: 'Glacier Observatory', short: 'Observatory', x: 20, z: 2520, zone: 'MOUNTAIN TERRAIN', desc: 'Alpine research dome with an interactive star & nebula telescope (+40 CR per discovery).' },
-    { id: 'lm-tunnel', name: 'Northstar Mountain Tunnel', short: 'Alpine Tunnel', x: 0, z: 2780, zone: 'ALPINE MASSIF', desc: '360-meter lit concrete tunnel carved straight through the snow-capped mountains into Northstar City.' }
-  ];
-
-  function getBuildingCategory(interiorId) {
-    if (['hotel-lobby', 'cyber-hotel-lobby', 'apt-lobby'].includes(interiorId)) return { tag: 'HOTEL / TOWER (5F LIFT)', color: '#a855f7' };
-    if (['ramen', 'diner', 'coffee', 'cider-mill', 'club'].includes(interiorId)) return { tag: 'FOOD & NIGHTLIFE', color: '#f472b6' };
-    if (['arcade', 'cinema', 'bowling', 'studio', 'museum', 'gallery', 'gym'].includes(interiorId)) return { tag: 'ENTERTAINMENT & CULTURE', color: '#22d3ee' };
-    return { tag: 'LANDMARK / COMMERCE', color: '#f59e0b' };
-  }
-
-  function drawSystemMapCanvas() {
-    const c = sysMapCtx;
-    const w = sysMapCanvas.width;
-    const h = sysMapCanvas.height;
-
+  MAP_NODES.forEach((n, idx) => {
+    const st = STATION_SPECS[idx];
+    const isSelected = !state.selectedMapPoi && st.id === state.selectedMapStationId;
+    if (isSelected) {
+      c.strokeStyle = '#ffffff'; c.lineWidth = 2.4;
+      c.beginPath(); c.arc(n.x, n.y, 11.5, 0, Math.PI * 2); c.stroke();
+    }
     c.fillStyle = '#0b1019';
-    c.fillRect(0, 0, w, h);
-    c.strokeStyle = 'rgba(255,255,255,0.035)';
-    c.lineWidth = 1;
-    for (let gx = 0; gx < w; gx += 32) { c.beginPath(); c.moveTo(gx, 0); c.lineTo(gx, h); c.stroke(); }
-    for (let gy = 0; gy < h; gy += 32) { c.beginPath(); c.moveTo(0, gy); c.lineTo(w, gy); c.stroke(); }
+    c.beginPath(); c.arc(n.x, n.y, 6.8, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = st.accent; c.lineWidth = 3; c.stroke();
 
-    c.fillStyle = 'rgba(229, 131, 59, 0.12)';
-    c.beginPath(); c.ellipse(84, 368, 72, 54, -0.25, 0, Math.PI * 2); c.fill();
-    c.fillStyle = 'rgba(229, 131, 59, 0.52)';
-    c.font = '700 9px ui-monospace, Menlo, monospace';
-    c.fillText('AUTUMN WOODS', 22, 422);
-
-    c.fillStyle = 'rgba(14, 116, 178, 0.22)';
-    c.beginPath(); c.moveTo(185, 290); c.quadraticCurveTo(280, 322, 360, 400); c.lineTo(420, 440); c.lineTo(175, 440); c.closePath(); c.fill();
-    c.fillStyle = 'rgba(56, 189, 248, 0.55)';
-    c.fillText('HARBOR BAY', 240, 365);
-
-    c.fillStyle = 'rgba(251, 146, 60, 0.10)';
-    c.fillRect(262, 168, 92, 92);
-    c.fillStyle = 'rgba(255, 210, 145, 0.72)';
-    c.fillText('NOWHERE CITY', 268, 274);
-
-    // Alpine Peaks & Mountain Tunnel Massif
-    c.fillStyle = 'rgba(148, 163, 184, 0.16)';
-    c.beginPath(); c.moveTo(318, 140); c.lineTo(392, 42); c.lineTo(454, 140); c.closePath(); c.fill();
-    c.fillStyle = 'rgba(186, 210, 238, 0.68)';
-    c.fillText('MOUNTAIN TUNNEL', 344, 52);
-
-    // Whole New Second City: Northstar City & Aurora Bay!
-    c.fillStyle = 'rgba(236, 72, 153, 0.10)';
-    c.fillRect(438, 108, 118, 116);
-    c.strokeStyle = 'rgba(34, 211, 238, 0.24)';
-    c.lineWidth = 1;
-    for (let cx = 454; cx <= 546; cx += 22) { c.beginPath(); c.moveTo(cx, 110); c.lineTo(cx, 222); c.stroke(); }
-    for (let cy = 124; cy <= 212; cy += 22) { c.beginPath(); c.moveTo(440, cy); c.lineTo(554, cy); c.stroke(); }
-    c.fillStyle = 'rgba(125, 211, 252, 0.8)';
-    c.fillText('NORTHSTAR CITY', 452, 238);
-
-    c.fillStyle = 'rgba(52, 211, 153, 0.18)';
-    c.beginPath(); c.ellipse(558, 52, 54, 34, -0.2, 0, Math.PI * 2); c.fill();
-    c.fillStyle = 'rgba(110, 231, 183, 0.75)';
-    c.fillText('AURORA BAY', 518, 22);
-
-    // Southern + Mountain Corridor Track Line (Stops 0..7)
-    const lineGrad = c.createLinearGradient(50, 388, 370, 100);
-    lineGrad.addColorStop(0, '#e5833b');
-    lineGrad.addColorStop(0.4, '#38bdf8');
-    lineGrad.addColorStop(0.7, '#fb923c');
-    lineGrad.addColorStop(1, '#7aa2d4');
-    c.strokeStyle = lineGrad;
-    c.lineWidth = 5.5;
-    c.lineCap = 'round';
-    c.lineJoin = 'round';
-    c.beginPath();
-    for (let i = 0; i <= 7; i++) (i === 0 ? c.moveTo(MAP_NODES[i].x, MAP_NODES[i].y) : c.lineTo(MAP_NODES[i].x, MAP_NODES[i].y));
-    c.stroke();
-
-    // Dashed Glowing Mountain Tunnel Segment (Stop 7 Mountain Terrain -> Stop 8 Northstar Gateway)
-    c.save();
-    c.strokeStyle = '#ffcf7a';
-    c.lineWidth = 5;
-    c.setLineDash([7, 5]);
-    c.beginPath();
-    c.moveTo(MAP_NODES[7].x, MAP_NODES[7].y);
-    c.lineTo(MAP_NODES[8].x, MAP_NODES[8].y);
-    c.stroke();
-    c.restore();
-
-    // Northstar City & Aurora Bay Neon Corridor (Stops 8..11)
-    const northGrad = c.createLinearGradient(430, 140, 560, 56);
-    northGrad.addColorStop(0, '#22d3ee');
-    northGrad.addColorStop(0.38, '#ec4899');
-    northGrad.addColorStop(0.72, '#a855f7');
-    northGrad.addColorStop(1, '#34d399');
-    c.strokeStyle = northGrad;
-    c.lineWidth = 5.5;
-    c.beginPath();
-    for (let i = 8; i < MAP_NODES.length; i++) (i === 8 ? c.moveTo(MAP_NODES[i].x, MAP_NODES[i].y) : c.lineTo(MAP_NODES[i].x, MAP_NODES[i].y));
-    c.stroke();
-
-    // Dashed Glowing Loop Mountain Tunnel curving from Aurora Terminus (11) all the way back to Hit Avenue (0)!
-    c.save();
-    c.strokeStyle = 'rgba(255, 196, 108, 0.72)';
-    c.lineWidth = 3.2;
-    c.setLineDash([6, 5]);
-    c.beginPath();
-    c.moveTo(MAP_NODES[11].x, MAP_NODES[11].y);
-    c.bezierCurveTo(320, 8, 48, 86, MAP_NODES[0].x, MAP_NODES[0].y);
-    c.stroke();
-    c.fillStyle = 'rgba(255, 212, 138, 0.78)';
-    c.font = '700 8.5px ui-monospace, Menlo, monospace';
-    c.fillText('HIT AVE LOOP TUNNEL', 142, 46);
-    c.restore();
-
-    const wp = quests.getActiveWaypoint();
-    const isWorldMap = state.mapMode === 'world';
-
-    // In MAIN WORLD MAP mode: plot ALL 49 enterable buildings & ALL major landmarks!
-    // In TRAIN-STATION KIOSK mode: show ONLY the 12 train stations!
-    if (isWorldMap) {
-      // 1. All 49 Enterable Buildings (color-coded city squares)
-      for (const d of world.buildingDoors) {
-        const pt = worldToMapPoint(d.doorX, d.doorZ);
-        const cat = getBuildingCategory(d.interiorId);
-        const isSel = state.selectedMapPoi && state.selectedMapPoi.id === d.id;
-        if (isSel) {
-          c.strokeStyle = '#ffffff'; c.lineWidth = 2;
-          c.beginPath(); c.arc(pt.x, pt.y, 7.5, 0, Math.PI * 2); c.stroke();
-        }
-        c.fillStyle = cat.color;
-        c.strokeStyle = '#090d14';
-        c.lineWidth = 1.2;
-        c.fillRect(pt.x - 3.1, pt.y - 3.1, 6.2, 6.2);
-        c.strokeRect(pt.x - 3.1, pt.y - 3.1, 6.2, 6.2);
-      }
-
-      // 2. All Major World Landmarks (gold diamonds + crisp map labels)
-      for (const lm of WORLD_MAP_LANDMARKS) {
-        const pt = worldToMapPoint(lm.x, lm.z);
-        const isSel = state.selectedMapPoi && state.selectedMapPoi.id === lm.id;
-        c.save();
-        c.translate(pt.x, pt.y);
-        if (isSel) {
-          c.strokeStyle = '#ffffff'; c.lineWidth = 2;
-          c.beginPath(); c.arc(0, 0, 9, 0, Math.PI * 2); c.stroke();
-        }
-        c.rotate(Math.PI * 0.25);
-        c.fillStyle = '#f59e0b';
-        c.strokeStyle = '#0b1019';
-        c.lineWidth = 1.6;
-        c.fillRect(-4.2, -4.2, 8.4, 8.4);
-        c.strokeRect(-4.2, -4.2, 8.4, 8.4);
-        c.restore();
-
-        c.fillStyle = isSel ? '#ffffff' : '#fde68a';
-        c.font = '700 8.5px ui-monospace, Menlo, monospace';
-        c.textAlign = 'left';
-        c.fillText(lm.short, pt.x + 7, pt.y + 3);
-      }
+    if (wp && wp.stationId === st.id) {
+      c.fillStyle = '#ffae34';
+      c.beginPath(); c.arc(n.x, n.y - 14, 4, 0, Math.PI * 2); c.fill();
     }
+    c.fillStyle = isSelected ? '#ffffff' : '#cbd5e1';
+    c.font = `${isSelected ? '700' : '600'} 10px -apple-system, BlinkMacSystemFont, sans-serif`;
+    const flipLabel = idx === 3 || idx === 4 || idx === 5 || idx === 6 || idx === 7 || idx === 11;
+    c.textAlign = flipLabel ? 'right' : 'left';
+    c.fillText(st.name, flipLabel ? n.x - 11 : n.x + 11, flipLabel ? n.y - 7 : n.y + 4);
+  });
+  c.textAlign = 'left';
 
-    MAP_NODES.forEach((n, idx) => {
-      const st = STATION_SPECS[idx];
-      const isSelected = !state.selectedMapPoi && st.id === state.selectedMapStationId;
-      if (isSelected) {
-        c.strokeStyle = '#ffffff'; c.lineWidth = 2.4;
-        c.beginPath(); c.arc(n.x, n.y, 11.5, 0, Math.PI * 2); c.stroke();
-      }
-      c.fillStyle = '#0b1019';
-      c.beginPath(); c.arc(n.x, n.y, 6.8, 0, Math.PI * 2); c.fill();
-      c.strokeStyle = st.accent; c.lineWidth = 3; c.stroke();
+  const tPt = zToMapPoint(train.z);
+  c.fillStyle = '#38bdf8'; c.strokeStyle = '#ffffff'; c.lineWidth = 2;
+  c.beginPath(); c.arc(tPt.x, tPt.y, 6.5, 0, Math.PI * 2); c.fill(); c.stroke();
+  c.fillStyle = '#7dd3fc'; c.font = '700 9px ui-monospace, Menlo, monospace';
+  c.fillText('2066A', tPt.x + 9, tPt.y + 14);
 
-      if (wp && wp.stationId === st.id) {
-        c.fillStyle = '#ffae34';
-        c.beginPath(); c.arc(n.x, n.y - 14, 4, 0, Math.PI * 2); c.fill();
-      }
-      c.fillStyle = isSelected ? '#ffffff' : '#cbd5e1';
-      c.font = `${isSelected ? '700' : '600'} 10px -apple-system, BlinkMacSystemFont, sans-serif`;
-      const flipLabel = idx === 3 || idx === 4 || idx === 5 || idx === 6 || idx === 7 || idx === 11;
-      c.textAlign = flipLabel ? 'right' : 'left';
-      c.fillText(st.name, flipLabel ? n.x - 11 : n.x + 11, flipLabel ? n.y - 7 : n.y + 4);
-    });
-    c.textAlign = 'left';
+  const refZ = state.activeInterior ? state.activeInterior.returnZ : state.player.pos.z;
+  const refX = state.activeInterior ? state.activeInterior.returnX : state.player.pos.x;
+  const pPt = isWorldMap ? worldToMapPoint(refX, refZ) : zToMapPoint(refZ);
+  c.fillStyle = '#32d583'; c.strokeStyle = '#080c12'; c.lineWidth = 2;
+  c.beginPath(); c.arc(pPt.x, pPt.y, 5.5, 0, Math.PI * 2); c.fill(); c.stroke();
+}
 
-    const tPt = zToMapPoint(train.z);
-    c.fillStyle = '#38bdf8'; c.strokeStyle = '#ffffff'; c.lineWidth = 2;
-    c.beginPath(); c.arc(tPt.x, tPt.y, 6.5, 0, Math.PI * 2); c.fill(); c.stroke();
-    c.fillStyle = '#7dd3fc'; c.font = '700 9px ui-monospace, Menlo, monospace';
-    c.fillText('2066A', tPt.x + 9, tPt.y + 14);
+function isInCountyJail() {
+  return Boolean(state.activeInterior && state.activeInterior.interiorId === 'jail');
+}
 
-    const refZ = state.activeInterior ? state.activeInterior.returnZ : state.player.pos.z;
-    const refX = state.activeInterior ? state.activeInterior.returnX : state.player.pos.x;
-    const pPt = isWorldMap ? worldToMapPoint(refX, refZ) : zToMapPoint(refZ);
-    c.fillStyle = '#32d583'; c.strokeStyle = '#080c12'; c.lineWidth = 2;
-    c.beginPath(); c.arc(pPt.x, pPt.y, 5.5, 0, Math.PI * 2); c.fill(); c.stroke();
+function updatePoiDossier(poi) {
+  state.selectedMapPoi = poi;
+  const nearSt = getNearestStation(poi.z);
+  state.selectedMapStationId = nearSt.id;
+  document.getElementById('dossierThumb').style.backgroundImage = `url('${nearSt.image}')`;
+  document.getElementById('dossierZone').textContent = poi.zone;
+  document.getElementById('dossierWeather').textContent = poi.badge;
+  document.getElementById('dossierTitle').textContent = poi.name;
+  document.getElementById('dossierDesc').textContent = poi.desc;
+  document.getElementById('dossierMarker').textContent = `X:${Math.round(poi.x)} Z:${Math.round(poi.z)}`;
+  const refX = state.activeInterior ? state.activeInterior.returnX : state.player.pos.x;
+  const refZ = state.activeInterior ? state.activeInterior.returnZ : state.player.pos.z;
+  document.getElementById('dossierDist').textContent = `${Math.round(Math.hypot(poi.x - refX, poi.z - refZ))}m`;
+  const rideBtn = document.getElementById('dossierRideBtn');
+  if (rideBtn) {
+    const inJail = isInCountyJail();
+    rideBtn.disabled = inJail;
+    rideBtn.style.opacity = inJail ? '0.45' : '';
+    const lbl = rideBtn.querySelector('.ticket-label');
+    if (lbl) lbl.textContent = inJail ? 'Locked in County Jail' : `Ride 2066A to ${nearSt.name}`;
   }
+  drawSystemMapCanvas();
+}
 
-  function isInCountyJail() {
-    return Boolean(state.activeInterior && state.activeInterior.interiorId === 'jail');
+function updateStationDossier(stationId) {
+  state.selectedMapPoi = null;
+  state.selectedMapStationId = stationId;
+  const st = getStationById(stationId);
+  document.getElementById('dossierThumb').style.backgroundImage = `url('${st.image}')`;
+  document.getElementById('dossierZone').textContent = st.zoneTag;
+  document.getElementById('dossierWeather').textContent = st.weatherLabel;
+  document.getElementById('dossierTitle').textContent = st.name;
+  document.getElementById('dossierDesc').textContent = st.description;
+  document.getElementById('dossierMarker').textContent = `${st.z}m`;
+  document.getElementById('dossierDist').textContent = `${Math.round(Math.abs(st.z - train.z))}m`;
+  const rideBtn = document.getElementById('dossierRideBtn');
+  if (rideBtn) {
+    const inJail = isInCountyJail();
+    rideBtn.disabled = inJail;
+    rideBtn.style.opacity = inJail ? '0.45' : '';
+    const lbl = rideBtn.querySelector('.ticket-label');
+    if (lbl) lbl.textContent = inJail ? 'Locked in County Jail' : 'Board & Ride Here';
   }
+  drawSystemMapCanvas();
+}
 
-  function updatePoiDossier(poi) {
-    state.selectedMapPoi = poi;
-    const nearSt = getNearestStation(poi.z);
-    state.selectedMapStationId = nearSt.id;
-    document.getElementById('dossierThumb').style.backgroundImage = `url('${nearSt.image}')`;
-    document.getElementById('dossierZone').textContent = poi.zone;
-    document.getElementById('dossierWeather').textContent = poi.badge;
-    document.getElementById('dossierTitle').textContent = poi.name;
-    document.getElementById('dossierDesc').textContent = poi.desc;
-    document.getElementById('dossierMarker').textContent = `X:${Math.round(poi.x)} Z:${Math.round(poi.z)}`;
-    const refX = state.activeInterior ? state.activeInterior.returnX : state.player.pos.x;
-    const refZ = state.activeInterior ? state.activeInterior.returnZ : state.player.pos.z;
-    document.getElementById('dossierDist').textContent = `${Math.round(Math.hypot(poi.x - refX, poi.z - refZ))}m`;
-    const rideBtn = document.getElementById('dossierRideBtn');
-    if (rideBtn) {
-      const inJail = isInCountyJail();
-      rideBtn.disabled = inJail;
-      rideBtn.style.opacity = inJail ? '0.45' : '';
-      const lbl = rideBtn.querySelector('.ticket-label');
-      if (lbl) lbl.textContent = inJail ? 'Locked in County Jail' : `Ride 2066A to ${nearSt.name}`;
-    }
-    drawSystemMapCanvas();
+function openSystemMap(focusStationId = null, mode = 'world') {
+  clearHeldKeys();
+  state.mapMode = mode === 'stations' ? 'stations' : 'world';
+  const isStationsOnly = state.mapMode === 'stations';
+  const kicker = document.getElementById('mapDialogKicker');
+  const title = document.getElementById('mapDialogTitle');
+  const lgBld = document.getElementById('legendBuildings');
+  const lgLm = document.getElementById('legendLandmarks');
+  const lgHint = document.getElementById('mapLegendHint');
+  if (kicker) kicker.textContent = isStationsOnly
+    ? 'NOWHERE TRANSPORTATION · STATION PLATFORM RAIL MAP'
+    : 'NOWHERE LINE · FULL WORLD ATLAS (49 BUILDINGS & LANDMARKS)';
+  if (title) title.textContent = isStationsOnly
+    ? 'Train-Station System Map'
+    : 'World Map, Buildings & Landmarks';
+  if (lgBld) lgBld.hidden = isStationsOnly;
+  if (lgLm) lgLm.hidden = isStationsOnly;
+  if (lgHint) lgHint.textContent = isStationsOnly
+    ? 'Click any train station node to inspect or travel'
+    : 'Click any station, building, or landmark to inspect';
+  const refZ = state.activeInterior ? state.activeInterior.returnZ : state.player.pos.z;
+  updateStationDossier(focusStationId || getNearestStation(refZ).id);
+  const dlg = document.getElementById('mapDialog');
+  if (!dlg.open) dlg.showModal();
+}
+
+function updateDriveButtonUI() {
+  const btn = document.getElementById('driveToggleBtn');
+  btn.classList.toggle('is-active', train.manualDrive);
+  btn.textContent = train.manualDrive ? 'Exit Cab (F)' : 'Drive 2066A (F)';
+}
+
+function setCameraMode(mode, silent = false) {
+  if (!CAM_MODES.includes(mode)) return;
+  state.cameraMode = mode;
+  document.querySelectorAll('.cam-btn').forEach((b) => b.classList.toggle('is-active', b.dataset.cam === mode));
+
+  if (!silent) {
+    announcePA(mode === 'first' ? 'Camera: 1st-Person POV' : 'Camera: 3rd-Person Free Orbit');
   }
+  document.getElementById('povReticle').hidden = mode !== 'first';
+}
 
-  function updateStationDossier(stationId) {
-    state.selectedMapPoi = null;
-    state.selectedMapStationId = stationId;
-    const st = getStationById(stationId);
-    document.getElementById('dossierThumb').style.backgroundImage = `url('${st.image}')`;
-    document.getElementById('dossierZone').textContent = st.zoneTag;
-    document.getElementById('dossierWeather').textContent = st.weatherLabel;
-    document.getElementById('dossierTitle').textContent = st.name;
-    document.getElementById('dossierDesc').textContent = st.description;
-    document.getElementById('dossierMarker').textContent = `${st.z}m`;
-    document.getElementById('dossierDist').textContent = `${Math.round(Math.abs(st.z - train.z))}m`;
-    const rideBtn = document.getElementById('dossierRideBtn');
-    if (rideBtn) {
-      const inJail = isInCountyJail();
-      rideBtn.disabled = inJail;
-      rideBtn.style.opacity = inJail ? '0.45' : '';
-      const lbl = rideBtn.querySelector('.ticket-label');
-      if (lbl) lbl.textContent = inJail ? 'Locked in County Jail' : 'Board & Ride Here';
-    }
-    drawSystemMapCanvas();
+function boardTrainCabin() {
+  if (isInCountyJail()) {
+    announcePA('You cannot board Train 2066A from inside Nowhere County Jail — escape first!');
+    return false;
   }
+  if (!checkInspectorBeforeBoarding()) return false;
+  state.activeInterior = null;
+  train.manualDrive = false;
+  updateDriveButtonUI();
+  state.player.aboardTrain = true;
+  state.player.seated = false;
+  state.player.pos.x = 0;
+  state.player.pos.y = PLATFORM_Y;
+  state.player.pos.z = train.z - 5.2;
+  state.cam.yaw = 0;
+  state.cam.pitch = 0.08;
+  setCameraMode('third', true);
+  snapCameraNow();
+  announcePA('Aboard Nowhere Transportation 2066A. Walk with WASD/Arrows, press C to sit in a seat, or F to drive.');
+  return true;
+}
 
-  function openSystemMap(focusStationId = null, mode = 'world') {
-    clearHeldKeys();
-    state.mapMode = mode === 'stations' ? 'stations' : 'world';
-    const isStationsOnly = state.mapMode === 'stations';
-    const kicker = document.getElementById('mapDialogKicker');
-    const title = document.getElementById('mapDialogTitle');
-    const lgBld = document.getElementById('legendBuildings');
-    const lgLm = document.getElementById('legendLandmarks');
-    const lgHint = document.getElementById('mapLegendHint');
-    if (kicker) kicker.textContent = isStationsOnly
-      ? 'NOWHERE TRANSPORTATION · STATION PLATFORM RAIL MAP'
-      : 'NOWHERE LINE · FULL WORLD ATLAS (49 BUILDINGS & LANDMARKS)';
-    if (title) title.textContent = isStationsOnly
-      ? 'Train-Station System Map'
-      : 'World Map, Buildings & Landmarks';
-    if (lgBld) lgBld.hidden = isStationsOnly;
-    if (lgLm) lgLm.hidden = isStationsOnly;
-    if (lgHint) lgHint.textContent = isStationsOnly
-      ? 'Click any train station node to inspect or travel'
-      : 'Click any station, building, or landmark to inspect';
-    const refZ = state.activeInterior ? state.activeInterior.returnZ : state.player.pos.z;
-    updateStationDossier(focusStationId || getNearestStation(refZ).id);
-    const dlg = document.getElementById('mapDialog');
-    if (!dlg.open) dlg.showModal();
+function sitInNearestSeat() {
+  if (!state.player.aboardTrain || state.activeInterior || train.manualDrive) return false;
+  const seat = train.findNearestSeat(state.player.pos.x, state.player.pos.z, crowd.npcs);
+  if (!seat) {
+    announcePA('All nearby passenger seats are occupied.');
+    return false;
   }
+  state.player.seated = true;
+  state.player.seatLocalX = seat.localX;
+  state.player.seatLocalZ = seat.localZ;
+  state.player.seatSide = seat.side;
+  state.player.pos.x = seat.localX;
+  state.player.pos.y = PLATFORM_Y;
+  state.player.pos.z = train.z + seat.localZ;
+  state.player.yaw = seat.yaw;
+  state.cam.yaw = seat.yaw;
+  state.cam.pitch = 0.02;
+  setCameraMode('first', true);
+  announcePA('Seated aboard Nowhere Transportation 2066A — recovering energy. Press C or move to stand up.');
+  return true;
+}
 
-  function updateDriveButtonUI() {
-    const btn = document.getElementById('driveToggleBtn');
-    btn.classList.toggle('is-active', train.manualDrive);
-    btn.textContent = train.manualDrive ? 'Exit Cab (F)' : 'Drive 2066A (F)';
+function standUpFromSeat(silent = false) {
+  if (!state.player.seated) return;
+  state.player.seated = false;
+  state.player.pos.x = state.player.seatSide * 0.36;
+  state.player.pos.y = PLATFORM_Y;
+  state.player.pos.z = train.z + state.player.seatLocalZ;
+  setCameraMode('third', true);
+  if (!silent) announcePA('Stood up in the 2066A aisle.');
+}
+
+function toggleSeatInTrain() {
+  if (!state.player.aboardTrain || state.activeInterior || train.manualDrive) {
+    announcePA('Step aboard Nowhere Transportation 2066A to take a passenger seat.');
+    return;
   }
+  if (state.player.seated) standUpFromSeat();
+  else sitInNearestSeat();
+}
 
-  function setCameraMode(mode, silent = false) {
-    if (!CAM_MODES.includes(mode)) return;
-    state.cameraMode = mode;
-    document.querySelectorAll('.cam-btn').forEach((b) => b.classList.toggle('is-active', b.dataset.cam === mode));
-
-    if (!silent) {
-      announcePA(mode === 'first' ? 'Camera: 1st-Person POV' : 'Camera: 3rd-Person Free Orbit');
-    }
-    document.getElementById('povReticle').hidden = mode !== 'first';
+function toggleManualDrive() {
+  if (state.dead) return;
+  if (isInCountyJail()) {
+    announcePA('Train controls are unavailable inside Nowhere County Jail — escape the cellblock first!');
+    return;
   }
-
-  function boardTrainCabin() {
-    if (isInCountyJail()) {
-      announcePA('You cannot board Train 2066A from inside Nowhere County Jail — escape first!');
-      return false;
-    }
-    if (!checkInspectorBeforeBoarding()) return false;
-    state.activeInterior = null;
+  if (!train.manualDrive && (!state.player.aboardTrain || state.activeInterior)) {
+    announcePA('Step aboard Nowhere Transportation 2066A first to take the operator cab controls.');
+    return;
+  }
+  if (state.activeInterior) state.activeInterior = null;
+  if (train.manualDrive) {
     train.manualDrive = false;
-    updateDriveButtonUI();
+    state.player.seated = false;
+    state.player.pos.z = train.z + 9.2;
+    setCameraMode('third', true);
+    announcePA('Released operator controls. Walk freely inside the cabin, press C to sit, or step out with Arrow Keys.');
+  } else {
+    train.autoTargetStation = null;
+    train.manualDrive = true;
     state.player.aboardTrain = true;
     state.player.seated = false;
     state.player.pos.x = 0;
     state.player.pos.y = PLATFORM_Y;
-    state.player.pos.z = train.z - 5.2;
+    state.player.pos.z = train.z + 10.6;
     state.cam.yaw = 0;
-    state.cam.pitch = 0.08;
-    setCameraMode('third', true);
-    snapCameraNow();
-    announcePA('Aboard Nowhere Transportation 2066A. Walk with WASD/Arrows, press C to sit in a seat, or F to drive.');
-    return true;
-  }
-
-  function sitInNearestSeat() {
-    if (!state.player.aboardTrain || state.activeInterior || train.manualDrive) return false;
-    const seat = train.findNearestSeat(state.player.pos.x, state.player.pos.z, crowd.npcs);
-    if (!seat) {
-      announcePA('All nearby passenger seats are occupied.');
-      return false;
-    }
-    state.player.seated = true;
-    state.player.seatLocalX = seat.localX;
-    state.player.seatLocalZ = seat.localZ;
-    state.player.seatSide = seat.side;
-    state.player.pos.x = seat.localX;
-    state.player.pos.y = PLATFORM_Y;
-    state.player.pos.z = train.z + seat.localZ;
-    state.player.yaw = seat.yaw;
-    state.cam.yaw = seat.yaw;
     state.cam.pitch = 0.02;
     setCameraMode('first', true);
-    announcePA('Seated aboard Nowhere Transportation 2066A — recovering energy. Press C or move to stand up.');
-    return true;
+    audio.playHorn();
+    announcePA('Manual Drive Engaged — W/S Throttle & Brake, O Doors, Space Horn, F to exit cab.');
+  }
+  updateDriveButtonUI();
+}
+
+function selectCharacter(charId) {
+  if (!playerRigs[charId]) return;
+  if (!state.unlockedChars.has(charId)) {
+    const p = PLAYER_PROFILES[charId];
+    announcePA(`${p.name} is locked! Complete "${p.questName}" or unlock in Credit Shop (B) for ${p.price} CR.`);
+    return;
+  }
+  state.charId = charId;
+  Object.entries(playerRigs).forEach(([id, rig]) => { rig.root.visible = id === charId; });
+  syncCharacterSwitcherHUD();
+  announcePA(`Now controlling ${PLAYER_PROFILES[charId].name}.`);
+}
+
+/* ============================================================================
+   CONTEXTUAL INTERACTABLES (BUILDINGS, PEOPLE, COLLECTIBLES, KIOSKS, BOARDING)
+   ============================================================================ */
+function detectInteractables() {
+  const promptEl = document.getElementById('interactPrompt');
+  const inspectorModalOpen = state.encounter.mode === 'prompt' || !document.getElementById('inspectorModal').hidden;
+  if (!state.started || state.dead || state.hudHidden || state.dialogueOpen || state.doorTransition || state.elevatorOpen || state.elevatorRide.active || state.activityOpen || state.carRide.active || inspectorModalOpen || state.encounter.mode === 'fight' || state.hoops.active) {
+    promptEl.hidden = true;
+    state.activeAction = null;
+    return;
   }
 
-  function standUpFromSeat(silent = false) {
-    if (!state.player.seated) return;
-    state.player.seated = false;
-    state.player.pos.x = state.player.seatSide * 0.36;
-    state.player.pos.y = PLATFORM_Y;
-    state.player.pos.z = train.z + state.player.seatLocalZ;
-    setCameraMode('third', true);
-    if (!silent) announcePA('Stood up in the 2066A aisle.');
-  }
+  let found = null;
+  const px = state.player.pos.x;
+  const pz = state.player.pos.z;
 
-  function toggleSeatInTrain() {
-    if (!state.player.aboardTrain || state.activeInterior || train.manualDrive) {
-      announcePA('Step aboard Nowhere Transportation 2066A to take a passenger seat.');
-      return;
-    }
-    if (state.player.seated) standUpFromSeat();
-    else sitInNearestSeat();
-  }
-
-  function toggleManualDrive() {
-    if (state.dead) return;
-    if (isInCountyJail()) {
-      announcePA('Train controls are unavailable inside Nowhere County Jail — escape the cellblock first!');
-      return;
-    }
-    if (!train.manualDrive && (!state.player.aboardTrain || state.activeInterior)) {
-      announcePA('Step aboard Nowhere Transportation 2066A first to take the operator cab controls.');
-      return;
-    }
-    if (state.activeInterior) state.activeInterior = null;
-    if (train.manualDrive) {
-      train.manualDrive = false;
-      state.player.seated = false;
-      state.player.pos.z = train.z + 9.2;
-      setCameraMode('third', true);
-      announcePA('Released operator controls. Walk freely inside the cabin, press C to sit, or step out with Arrow Keys.');
-    } else {
-      train.autoTargetStation = null;
-      train.manualDrive = true;
-      state.player.aboardTrain = true;
-      state.player.seated = false;
-      state.player.pos.x = 0;
-      state.player.pos.y = PLATFORM_Y;
-      state.player.pos.z = train.z + 10.6;
-      state.cam.yaw = 0;
-      state.cam.pitch = 0.02;
-      setCameraMode('first', true);
-      audio.playHorn();
-      announcePA('Manual Drive Engaged — W/S Throttle & Brake, O Doors, Space Horn, F to exit cab.');
-    }
-    updateDriveButtonUI();
-  }
-
-  function selectCharacter(charId) {
-    if (!playerRigs[charId]) return;
-    if (!state.unlockedChars.has(charId)) {
-      const p = PLAYER_PROFILES[charId];
-      announcePA(`${p.name} is locked! Complete "${p.questName}" or unlock in Credit Shop (B) for ${p.price} CR.`);
-      return;
-    }
-    state.charId = charId;
-    Object.entries(playerRigs).forEach(([id, rig]) => { rig.root.visible = id === charId; });
-    syncCharacterSwitcherHUD();
-    announcePA(`Now controlling ${PLAYER_PROFILES[charId].name}.`);
-  }
-
-  /* ============================================================================
-     CONTEXTUAL INTERACTABLES (BUILDINGS, PEOPLE, COLLECTIBLES, KIOSKS, BOARDING)
-     ============================================================================ */
-  function detectInteractables() {
-    const promptEl = document.getElementById('interactPrompt');
-    const inspectorModalOpen = state.encounter.mode === 'prompt' || !document.getElementById('inspectorModal').hidden;
-    if (!state.started || state.dead || state.hudHidden || state.dialogueOpen || state.doorTransition || state.elevatorOpen || state.elevatorRide.active || state.activityOpen || state.carRide.active || inspectorModalOpen || state.encounter.mode === 'fight' || state.hoops.active) {
-      promptEl.hidden = true;
-      state.activeAction = null;
-      return;
-    }
-
-    let found = null;
-    const px = state.player.pos.x;
-    const pz = state.player.pos.z;
-
-    // 1. Inside a Building: Exit Door, County Jail Escape Chain, OR Boutique Fitting Station!
-    if (state.activeInterior) {
-      const room = world.interiors[state.activeInterior.interiorId];
-      if (state.activeInterior.interiorId === 'jail') {
-        const jail = room;
-        if (state.jail.imprisoned && !state.jail.hasShiv && Math.hypot(px - jail.shivPos.x, pz - jail.shivPos.z) < 2.2) {
-          found = {
-            key: 'E',
-            mood: 'is-quest',
-            label: 'Pick Up Bent Steel Shiv (Bunk)',
-            action: () => {
-              state.jail.hasShiv = true;
-              jail.shivMesh.visible = false;
-              audio.playMetalClank();
-              quests.onJailStage('vent');
-              updateQuestTrackerUI();
-              announcePA('Picked up bent steel shiv! Pry open the rusty air-vent grate in your back cell wall.');
-            }
-          };
-        } else if (state.jail.imprisoned && !state.jail.ventOpen && Math.hypot(px - jail.ventPos.x, pz - jail.ventPos.z) < 2.1) {
-          found = {
-            key: 'E',
-            mood: state.jail.hasShiv ? 'is-seat' : 'is-door',
-            label: state.jail.hasShiv ? 'Pry Open Rear Air-Vent Grate' : 'Vent Grate Locked (Search Bunk First)',
-            action: () => {
-              if (!state.jail.hasShiv) {
-                announcePA('The vent bolts are rusted shut — grab the bent metal shiv on your cell bunk first!');
-                return;
-              }
-              state.jail.ventOpen = true;
-              jail.ventMesh.visible = false;
-              jail.ventCollider.active = false;
-              audio.playMetalClank();
-              quests.onJailStage('override');
-              updateQuestTrackerUI();
-              announcePA('Air-vent pried open! Slip through the rear maintenance tunnel to the Guard Control Desk!');
-            }
-          };
-        } else if (state.jail.imprisoned && !state.jail.overrideFlipped && Math.hypot(px - jail.overridePos.x, pz - jail.overridePos.z) < 2.6) {
-          found = {
-            key: 'E',
-            mood: 'is-kiosk',
-            label: 'Flip Sallyport Security Override',
-            action: () => {
-              state.jail.overrideFlipped = true;
-              jail.cellGateCollider.active = false;
-              jail.overrideMat.color = [0.2, 0.84, 0.51];
-              jail.overrideMat.emissive = [0.2, 0.84, 0.51];
-              jail.sallyportDoorMat.color = [0.2, 0.84, 0.51];
-              jail.sallyportDoorMat.emissive = [0.2, 0.84, 0.51];
-              audio.playMetalClank();
-              audio.playValidatorBeep();
-              quests.onJailStage('escape');
-              updateQuestTrackerUI();
-              announcePA('SALLYPORT UNLOCKED! Sprint to the green South Exit Door to break out onto East Ave!');
-            }
-          };
-        } else if (state.jail.imprisoned && crowd.jailGuard.stunTimer <= 0 && Math.hypot(px - crowd.jailGuard.x, pz - crowd.jailGuard.z) < 2.8) {
-          found = {
-            key: 'E',
-            mood: 'is-door',
-            label: 'Stun Officer Briggs',
-            action: throwPlayerPunch
-          };
-        } else if (Math.hypot(px - jail.exitPos.x, pz - jail.exitPos.z) < 2.8) {
-          if (state.jail.imprisoned && !state.jail.overrideFlipped) {
-            found = {
-              key: 'E',
-              mood: 'is-door',
-              label: 'Sallyport Locked — Flip Guard Override',
-              action: () => announcePA('Sallyport sealed! Reach the Guard Control Desk (East Wing) and flip the override switch.')
-            };
-          } else {
-            found = {
-              key: 'E',
-              mood: 'is-seat',
-              label: state.jail.imprisoned ? 'Escape Jail onto East Avenue!' : 'Exit Nowhere County Jail',
-              action: () => {
-                const wasInmate = state.jail.imprisoned;
-                state.jail.imprisoned = false;
-                exitBuilding();
-                if (wasInmate) {
-                  quests.onJailStage('escaped');
-                  updateQuestTrackerUI();
-                  announcePA('JAILBREAK COMPLETE! You escaped Nowhere County Jail onto East Avenue!');
-                }
-              }
-            };
+  // 1. Inside a Building: Exit Door, County Jail Escape Chain, OR Boutique Fitting Station!
+  if (state.activeInterior) {
+    const room = world.interiors[state.activeInterior.interiorId];
+    if (state.activeInterior.interiorId === 'jail') {
+      const jail = room;
+      if (state.jail.imprisoned && !state.jail.hasShiv && Math.hypot(px - jail.shivPos.x, pz - jail.shivPos.z) < 2.2) {
+        found = {
+          key: 'E',
+          mood: 'is-quest',
+          label: 'Pick Up Bent Steel Shiv (Bunk)',
+          action: () => {
+            state.jail.hasShiv = true;
+            jail.shivMesh.visible = false;
+            audio.playMetalClank();
+            quests.onJailStage('vent');
+            updateQuestTrackerUI();
+            announcePA('Picked up bent steel shiv! Pry open the rusty air-vent grate in your back cell wall.');
           }
-        }
-      } else if (room.elevator && (Math.hypot(px - room.elevator.x, pz - room.elevator.z) < 2.65 || Math.hypot(px - room.elevator.cabCenterX, pz - room.elevator.cabCenterZ) < 2.25)) {
-        const insideCab = px < room.bounds.minX - 0.05;
-        const curFloors = state.activeInterior.elevatorFloors || room.elevator.floors;
-        const curFlObj = curFloors.find((f) => f.interiorId === room.id);
-        const flTag = curFlObj ? `FLOOR ${curFlObj.floorNum}` : room.elevator.floorLabel;
+        };
+      } else if (state.jail.imprisoned && !state.jail.ventOpen && Math.hypot(px - jail.ventPos.x, pz - jail.ventPos.z) < 2.1) {
+        found = {
+          key: 'E',
+          mood: state.jail.hasShiv ? 'is-seat' : 'is-door',
+          label: state.jail.hasShiv ? 'Pry Open Rear Air-Vent Grate' : 'Vent Grate Locked (Search Bunk First)',
+          action: () => {
+            if (!state.jail.hasShiv) {
+              announcePA('The vent bolts are rusted shut — grab the bent metal shiv on your cell bunk first!');
+              return;
+            }
+            state.jail.ventOpen = true;
+            jail.ventMesh.visible = false;
+            jail.ventCollider.active = false;
+            audio.playMetalClank();
+            quests.onJailStage('override');
+            updateQuestTrackerUI();
+            announcePA('Air-vent pried open! Slip through the rear maintenance tunnel to the Guard Control Desk!');
+          }
+        };
+      } else if (state.jail.imprisoned && !state.jail.overrideFlipped && Math.hypot(px - jail.overridePos.x, pz - jail.overridePos.z) < 2.6) {
         found = {
           key: 'E',
           mood: 'is-kiosk',
-          label: insideCab
-            ? `Inside Elevator (${flTag}) — Select Floor 1–5`
-            : `Walk Into Elevator / Select Floor 1–5`,
-          action: () => openElevatorPanel(room)
-        };
-      } else if ((!state.activeInterior.entryInteriorId ? !room.noStreetExit : state.activeInterior.interiorId === state.activeInterior.entryInteriorId) && Math.hypot(px - room.exitPos.x, pz - room.exitPos.z) < 2.6) {
-        found = { key: 'E', mood: 'is-door', label: `Exit ${state.activeInterior.buildingName || state.activeInterior.name}`, action: exitBuilding };
-      } else if (state.activeInterior.interiorId === 'boutique' && Math.hypot(px - 500, pz - 160.6) < 2.6) {
-        found = { key: 'U', mood: 'is-wardrobe', label: 'Open Commuter Wardrobe', action: openWardrobe };
-      } else if (room.props && room.props.length) {
-        for (const prop of room.props) {
-          if (Math.hypot(px - prop.x, pz - prop.z) < (prop.radius || 2.3)) {
-            let propLabel = prop.label;
-            if (prop.actionType === 'food' && prop.foodId && world.servedFoods[prop.foodId] && world.servedFoods[prop.foodId].served) {
-              propLabel = `Eat ${prop.dishName} (Served on Counter)`;
-            }
-            found = {
-              key: 'E',
-              mood: prop.mood || 'is-kiosk',
-              label: propLabel,
-              action: () => triggerInteriorProp(prop)
-            };
-            break;
+          label: 'Flip Sallyport Security Override',
+          action: () => {
+            state.jail.overrideFlipped = true;
+            jail.cellGateCollider.active = false;
+            jail.overrideMat.color = [0.2, 0.84, 0.51];
+            jail.overrideMat.emissive = [0.2, 0.84, 0.51];
+            jail.sallyportDoorMat.color = [0.2, 0.84, 0.51];
+            jail.sallyportDoorMat.emissive = [0.2, 0.84, 0.51];
+            audio.playMetalClank();
+            audio.playValidatorBeep();
+            quests.onJailStage('escape');
+            updateQuestTrackerUI();
+            announcePA('SALLYPORT UNLOCKED! Sprint to the green South Exit Door to break out onto East Ave!');
           }
-        }
-      }
-    }
-
-    // 1a. Play Pickup Basketball at Nowhere Park Court!
-    if (!found && !state.activeInterior && !state.hoops.active) {
-      const c = world.basketballCourt;
-      if (Math.hypot(px - c.centerX, pz - c.centerZ) < 4.5) {
-        found = { key: 'E', mood: 'is-seat', label: 'Play Pickup Basketball (First to 7)', action: startPickupBasketball };
-      }
-    }
-
-    // 1b. Seated on Train 2066A: Stand Up prompt
-    if (!found && state.player.seated && state.player.aboardTrain && !train.manualDrive) {
-      found = { key: 'C', mood: 'is-seat', label: 'Stand Up from Seat', action: () => standUpFromSeat() };
-    }
-
-    // 2. Active 3D Quest Collectible Props
-    if (!found && !state.activeInterior) {
-      for (const [propId, node] of Object.entries(world.questProps)) {
-        if (!node.visible) continue;
-        if (Math.hypot(px - node.position.x, pz - node.position.z) < 3.4) {
-          const labels = {
-            'vinyl-crate': 'Pick Up Rare Vinyl Crate',
-            'coffee-order': 'Pick Up Apex Espresso Order',
-            'alpine-beacon': 'Download Alpine Weather Beacon Log',
-            'clocktower-relay': 'Reset Clocktower Signal Relay',
-            'vinnie-stash': 'Pick Up Vinnie’s Hidden Stash Box',
-            'orchard-cider': 'Pick Up Golden Maple Cider Jug',
-            'brass-pendulum': 'Pick Up Antique Brass Pendulum',
-            'yuzu-crate': 'Pick Up Fresh Yuzu Fruit Crate',
-            'harbor-bottle': 'Pick Up Sea-Glass Message Bottle',
-            'ranger-radio': 'Pick Up Emergency Trail Radio',
-            'tunnel-sensor': 'Pick Up Optical Fiber Sensor Core',
-            'arcade-token': 'Pick Up Golden Arcade Token',
-            'aurora-prism': 'Pick Up Aurora Compass Prism'
-          };
+        };
+      } else if (state.jail.imprisoned && crowd.jailGuard.stunTimer <= 0 && Math.hypot(px - crowd.jailGuard.x, pz - crowd.jailGuard.z) < 2.8) {
+        found = {
+          key: 'E',
+          mood: 'is-door',
+          label: 'Stun Officer Briggs',
+          action: throwPlayerPunch
+        };
+      } else if (Math.hypot(px - jail.exitPos.x, pz - jail.exitPos.z) < 2.8) {
+        if (state.jail.imprisoned && !state.jail.overrideFlipped) {
           found = {
             key: 'E',
-            mood: 'is-quest',
-            label: labels[propId] || 'Collect Item',
-            action: () => { quests.onCollectProp(propId); updateQuestTrackerUI(); }
+            mood: 'is-door',
+            label: 'Sallyport Locked — Flip Guard Override',
+            action: () => announcePA('Sallyport sealed! Reach the Guard Control Desk (East Wing) and flip the override switch.')
+          };
+        } else {
+          found = {
+            key: 'E',
+            mood: 'is-seat',
+            label: state.jail.imprisoned ? 'Escape Jail onto East Avenue!' : 'Exit Nowhere County Jail',
+            action: () => {
+              const wasInmate = state.jail.imprisoned;
+              state.jail.imprisoned = false;
+              exitBuilding();
+              if (wasInmate) {
+                quests.onJailStage('escaped');
+                updateQuestTrackerUI();
+                announcePA('JAILBREAK COMPLETE! You escaped Nowhere County Jail onto East Avenue!');
+              }
+            }
+          };
+        }
+      }
+    } else if (room.elevator && (Math.hypot(px - room.elevator.x, pz - room.elevator.z) < 2.65 || Math.hypot(px - room.elevator.cabCenterX, pz - room.elevator.cabCenterZ) < 2.25)) {
+      const insideCab = px < room.bounds.minX - 0.05;
+      const curFloors = state.activeInterior.elevatorFloors || room.elevator.floors;
+      const curFlObj = curFloors.find((f) => f.interiorId === room.id);
+      const flTag = curFlObj ? `FLOOR ${curFlObj.floorNum}` : room.elevator.floorLabel;
+      found = {
+        key: 'E',
+        mood: 'is-kiosk',
+        label: insideCab
+          ? `Inside Elevator (${flTag}) — Select Floor 1–5`
+          : `Walk Into Elevator / Select Floor 1–5`,
+        action: () => openElevatorPanel(room)
+      };
+    } else if ((!state.activeInterior.entryInteriorId ? !room.noStreetExit : state.activeInterior.interiorId === state.activeInterior.entryInteriorId) && Math.hypot(px - room.exitPos.x, pz - room.exitPos.z) < 2.6) {
+      found = { key: 'E', mood: 'is-door', label: `Exit ${state.activeInterior.buildingName || state.activeInterior.name}`, action: exitBuilding };
+    } else if (state.activeInterior.interiorId === 'boutique' && Math.hypot(px - 500, pz - 160.6) < 2.6) {
+      found = { key: 'U', mood: 'is-wardrobe', label: 'Open Commuter Wardrobe', action: openWardrobe };
+    } else if (room.props && room.props.length) {
+      for (const prop of room.props) {
+        if (Math.hypot(px - prop.x, pz - prop.z) < (prop.radius || 2.3)) {
+          let propLabel = prop.label;
+          if (prop.actionType === 'food' && prop.foodId && world.servedFoods[prop.foodId] && world.servedFoods[prop.foodId].served) {
+            propLabel = `Eat ${prop.dishName} (Served on Counter)`;
+          }
+          found = {
+            key: 'E',
+            mood: prop.mood || 'is-kiosk',
+            label: propLabel,
+            action: () => triggerInteriorProp(prop)
           };
           break;
         }
       }
     }
+  }
 
-    // 2b. Pet & Befriend Real-Life Capybaras in the Dream Alley Capybara Sanctuary & Petting Zoo!
-    if (!found && !state.activeInterior && world.capybaras && pz >= 690 && pz <= 750) {
-      let bestCapy = null;
-      let bestD = 3.8;
-      for (const capy of world.capybaras) {
-        const reach = capy.inBath ? 4.4 : 2.6;
-        const d = Math.hypot(px - capy.x, pz - capy.z);
-        if (d < reach && d < bestD) { bestD = d; bestCapy = capy; }
-      }
-      if (bestCapy) {
+  // 1a. Play Pickup Basketball at Nowhere Park Court!
+  if (!found && !state.activeInterior && !state.hoops.active) {
+    const c = world.basketballCourt;
+    if (Math.hypot(px - c.centerX, pz - c.centerZ) < 4.5) {
+      found = { key: 'E', mood: 'is-seat', label: 'Play Pickup Basketball (First to 7)', action: startPickupBasketball };
+    }
+  }
+
+  // 1b. Seated on Train 2066A: Stand Up prompt
+  if (!found && state.player.seated && state.player.aboardTrain && !train.manualDrive) {
+    found = { key: 'C', mood: 'is-seat', label: 'Stand Up from Seat', action: () => standUpFromSeat() };
+  }
+
+  // 2. Active 3D Quest Collectible Props
+  if (!found && !state.activeInterior) {
+    for (const [propId, node] of Object.entries(world.questProps)) {
+      if (!node.visible) continue;
+      if (Math.hypot(px - node.position.x, pz - node.position.z) < 3.4) {
+        const labels = {
+          'vinyl-crate': 'Pick Up Rare Vinyl Crate',
+          'coffee-order': 'Pick Up Apex Espresso Order',
+          'alpine-beacon': 'Download Alpine Weather Beacon Log',
+          'clocktower-relay': 'Reset Clocktower Signal Relay',
+          'vinnie-stash': 'Pick Up Vinnie’s Hidden Stash Box',
+          'orchard-cider': 'Pick Up Golden Maple Cider Jug',
+          'brass-pendulum': 'Pick Up Antique Brass Pendulum',
+          'yuzu-crate': 'Pick Up Fresh Yuzu Fruit Crate',
+          'harbor-bottle': 'Pick Up Sea-Glass Message Bottle',
+          'ranger-radio': 'Pick Up Emergency Trail Radio',
+          'tunnel-sensor': 'Pick Up Optical Fiber Sensor Core',
+          'arcade-token': 'Pick Up Golden Arcade Token',
+          'aurora-prism': 'Pick Up Aurora Compass Prism'
+        };
         found = {
           key: 'E',
-          mood: 'is-seat',
-          label: `Pet ${bestCapy.name} the Capybara${bestCapy.inBath ? ' (Yuzu Bath)' : ''}`,
-          action: () => {
-            bestCapy.happyTimer = 1.65;
-            bestCapy.petted = true;
-            audio.playCapybaraChirp();
-            quests.onPetCapybara(bestCapy.id, bestCapy.name);
-            updateQuestTrackerUI();
-            announcePA(bestCapy.fact);
-          }
+          mood: 'is-quest',
+          label: labels[propId] || 'Collect Item',
+          action: () => { quests.onCollectProp(propId); updateQuestTrackerUI(); }
         };
+        break;
       }
     }
+  }
 
-    // 3. Talk to ANY Named Quest NPC, Interior NPC, or Ambient Person!
-    if (!found) {
-      let bestNpc = null;
-      let bestD = state.activeInterior ? 4.2 : 3.2;
-      for (const npc of crowd.npcs) {
-        const d = Math.hypot(px - npc.x, pz - npc.z);
-        if (d < bestD) { bestD = d; bestNpc = npc; }
-      }
-      if (bestNpc) {
-        found = {
-          key: 'E',
-          mood: bestNpc.isNamed ? 'is-quest' : 'is-npc',
-          label: `Talk to ${bestNpc.name}`,
-          action: () => {
-            if (bestNpc.isNamed) {
-              const res = quests.onTalkToNamedNpc(bestNpc, state.passValidated);
-              const isDevon = bestNpc.id === 'devon';
-              openDialogue(bestNpc, res.text, {
-                hint: res.hint,
-                topicLabel: isDevon ? 'Start Pickup Basketball (First to 7)' : bestNpc.topicLabel,
-                onTopic: isDevon
-                  ? () => {
-                    if (quests.state['king-of-court'].status === 'available') {
-                      quests.acceptQuest('king-of-court', state.passValidated);
-                      updateQuestTrackerUI();
-                    }
-                    startPickupBasketball();
-                  }
-                  : (bestNpc.topicText ? () => {
-                    typeDialogueText(bestNpc.topicText);
-                    document.getElementById('dlgTopicBtn').hidden = true;
-                  } : null),
-                primaryLabel: res.actionLabel,
-                onPrimary: res.onAction ? () => {
-                  res.onAction();
-                  updateQuestTrackerUI();
-                  closeDialogue();
-                } : null
-              });
-            } else {
-              const pool = bestNpc.dialoguePool || ['Beautiful evening along the Nowhere Line.'];
-              const line = pool[bestNpc.dialogueIdx % pool.length];
-              bestNpc.dialogueIdx = (bestNpc.dialogueIdx + 1) % pool.length;
-              openDialogue(bestNpc, line);
-            }
-          }
-        };
-      }
+  // 2b. Pet & Befriend Real-Life Capybaras in the Dream Alley Capybara Sanctuary & Petting Zoo!
+  if (!found && !state.activeInterior && world.capybaras && pz >= 690 && pz <= 750) {
+    let bestCapy = null;
+    let bestD = 3.8;
+    for (const capy of world.capybaras) {
+      const reach = capy.inBath ? 4.4 : 2.6;
+      const d = Math.hypot(px - capy.x, pz - capy.z);
+      if (d < reach && d < bestD) { bestD = d; bestCapy = capy; }
     }
-
-    // 4. Enter ANY City Building Doorway!
-    if (!found && !state.activeInterior && !state.player.aboardTrain) {
-      for (const door of world.buildingDoors) {
-        if (Math.hypot(px - door.doorX, pz - door.doorZ) < 3.2) {
-          const mood = door.interiorId === 'boutique' ? 'is-wardrobe' : (door.interiorId === 'hq' ? 'is-kiosk' : 'is-door');
-          found = { key: 'E', mood, label: `Enter ${door.name}`, action: () => enterBuilding(door) };
-          break;
+    if (bestCapy) {
+      found = {
+        key: 'E',
+        mood: 'is-seat',
+        label: `Pet ${bestCapy.name} the Capybara${bestCapy.inBath ? ' (Yuzu Bath)' : ''}`,
+        action: () => {
+          bestCapy.happyTimer = 1.65;
+          bestCapy.petted = true;
+          audio.playCapybaraChirp();
+          quests.onPetCapybara(bestCapy.id, bestCapy.name);
+          updateQuestTrackerUI();
+          announcePA(bestCapy.fact);
         }
+      };
+    }
+  }
+
+  // 3. Talk to ANY Named Quest NPC, Interior NPC, or Ambient Person!
+  if (!found) {
+    let bestNpc = null;
+    let bestD = state.activeInterior ? 4.2 : 3.2;
+    for (const npc of crowd.npcs) {
+      const d = Math.hypot(px - npc.x, pz - npc.z);
+      if (d < bestD) { bestD = d; bestNpc = npc; }
+    }
+    if (bestNpc) {
+      found = {
+        key: 'E',
+        mood: bestNpc.isNamed ? 'is-quest' : 'is-npc',
+        label: `Talk to ${bestNpc.name}`,
+        action: () => {
+          if (bestNpc.isNamed) {
+            const res = quests.onTalkToNamedNpc(bestNpc, state.passValidated);
+            const isDevon = bestNpc.id === 'devon';
+            openDialogue(bestNpc, res.text, {
+              hint: res.hint,
+              topicLabel: isDevon ? 'Start Pickup Basketball (First to 7)' : bestNpc.topicLabel,
+              onTopic: isDevon
+                ? () => {
+                  if (quests.state['king-of-court'].status === 'available') {
+                    quests.acceptQuest('king-of-court', state.passValidated);
+                    updateQuestTrackerUI();
+                  }
+                  startPickupBasketball();
+                }
+                : (bestNpc.topicText ? () => {
+                  typeDialogueText(bestNpc.topicText);
+                  document.getElementById('dlgTopicBtn').hidden = true;
+                } : null),
+              primaryLabel: res.actionLabel,
+              onPrimary: res.onAction ? () => {
+                res.onAction();
+                updateQuestTrackerUI();
+                closeDialogue();
+              } : null
+            });
+          } else {
+            const pool = bestNpc.dialoguePool || ['Beautiful evening along the Nowhere Line.'];
+            const line = pool[bestNpc.dialogueIdx % pool.length];
+            bestNpc.dialogueIdx = (bestNpc.dialogueIdx + 1) % pool.length;
+            openDialogue(bestNpc, line);
+          }
+        }
+      };
+    }
+  }
+
+  // 4. Enter ANY City Building Doorway!
+  if (!found && !state.activeInterior && !state.player.aboardTrain) {
+    for (const door of world.buildingDoors) {
+      if (Math.hypot(px - door.doorX, pz - door.doorZ) < 3.2) {
+        const mood = door.interiorId === 'boutique' ? 'is-wardrobe' : (door.interiorId === 'hq' ? 'is-kiosk' : 'is-door');
+        found = { key: 'E', mood, label: `Enter ${door.name}`, action: () => enterBuilding(door) };
+        break;
       }
     }
+  }
 
-    // 4b. Outdoor Scenic Activities (Fishing Piers, Mountain Bonfire, Snowball Target Range, Pinecrest Campfire!)
+  // 4b. Outdoor Scenic Activities (Fishing Piers, Mountain Bonfire, Snowball Target Range, Pinecrest Campfire!)
   if (!found && !state.activeInterior && !state.player.aboardTrain && !state.carRide.active && world.outdoorActivities) {
     for (const act of world.outdoorActivities) {
       if (Math.hypot(px - act.x, pz - act.z) < act.radius) {
@@ -3909,17 +3949,17 @@ function exitCarRide(atAvenueEnd = false) {
             } else if (act.kind === 'fish-harbor' || act.kind === 'fish-aurora') {
               const catches = act.kind === 'fish-aurora'
                 ? [
-                    { name: 'Luminous Aurora Trout', cr: 75 },
-                    { name: 'Arctic Silver Salmon', cr: 55 },
-                    { name: 'Iridescent Glacial Koi', cr: 110 },
-                    { name: 'Sunken Compass Relic', cr: 140 }
-                  ]
+                  { name: 'Luminous Aurora Trout', cr: 75 },
+                  { name: 'Arctic Silver Salmon', cr: 55 },
+                  { name: 'Iridescent Glacial Koi', cr: 110 },
+                  { name: 'Sunken Compass Relic', cr: 140 }
+                ]
                 : [
-                    { name: 'Harbor Striped Bass', cr: 45 },
-                    { name: 'Atlantic Silver Salmon', cr: 60 },
-                    { name: 'Golden Pier Snapper', cr: 85 },
-                    { name: 'Antique Sea-Glass Bottle', cr: 115 }
-                  ];
+                  { name: 'Harbor Striped Bass', cr: 45 },
+                  { name: 'Atlantic Silver Salmon', cr: 60 },
+                  { name: 'Golden Pier Snapper', cr: 85 },
+                  { name: 'Antique Sea-Glass Bottle', cr: 115 }
+                ];
               const caught = catches[Math.floor(Math.random() * catches.length)];
               quests.credits += caught.cr;
               updateQuestTrackerUI();
@@ -3935,40 +3975,43 @@ function exitCarRide(atAvenueEnd = false) {
   }
 
   // 5. Station System Map & Ticket Validator Kiosks
-    if (!found && !state.activeInterior && !state.player.aboardTrain) {
-      for (const item of world.interactables) {
-        if (Math.hypot(px - item.position.x, pz - item.position.z) < item.radius) {
-          found = {
-            key: 'E',
-            mood: item.type === 'validator' ? 'is-seat' : 'is-kiosk',
-            label: item.label,
-            action: () => {
-              if (item.type === 'validator') {
-                state.passValidated = true;
-                audio.playValidatorBeep();
-                document.getElementById('passPill').classList.add('is-valid');
-                document.getElementById('passStatusText').textContent = 'PASS OK';
-                quests.onValidatePass();
-                updateQuestTrackerUI();
-                announcePA('Transit pass validated. Cleared for all 8 Nowhere Line stops.');
-              } else {
-                openSystemMap(item.stationId, 'stations');
-              }
+  if (!found && !state.activeInterior && !state.player.aboardTrain) {
+    for (const item of world.interactables) {
+      if (Math.hypot(px - item.position.x, pz - item.position.z) < item.radius) {
+        found = {
+          key: 'E',
+          mood: item.type === 'validator' ? 'is-seat' : 'is-kiosk',
+          label: item.label,
+          action: () => {
+            if (item.type === 'validator') {
+              state.passValidated = true;
+              audio.playValidatorBeep();
+              document.getElementById('passPill').classList.add('is-valid');
+              document.getElementById('passStatusText').textContent = 'PASS OK';
+              quests.onValidatePass();
+              updateQuestTrackerUI();
+              announcePA('Transit pass validated. Cleared for all 8 Nowhere Line stops.');
+            } else {
+              openSystemMap(item.stationId, 'stations');
             }
-          };
-          break;
-        }
+          }
+        };
+        break;
       }
     }
+  }
 
-    // 6. Hail & Stop Passing City Cars (OR Watch/Mediate Live Fender-Bender Info Exchange!)
-    if (!found && !state.activeInterior && !state.player.aboardTrain && !state.carRide.active) {
-      let bestCar = null;
-      let bestD = 5.8;
-      for (const car of world.trafficCars) {
-        const d = Math.hypot(px - car.x, pz - car.z);
-        if (d < bestD) { bestD = d; bestCar = car; }
-      }
+  // 6. Hail & Stop Passing City Cars (Talk to Driver & Ride Inside!)
+  // 6. Hail & Stop Passing City Cars (OR Watch/Mediate Live Fender-Bender Info Exchange!)
+  if (!found && !state.activeInterior && !state.player.aboardTrain && !state.carRide.active) {
+    let bestCar = null;
+    let bestD = 5.4;
+    let bestD = 5.8;
+    for (const car of world.trafficCars) {
+      const d = Math.hypot(px - car.x, pz - car.z);
+      if (d < bestD) { bestD = d; bestCar = car; }
+    }
+    if (bestCar) {
       if (bestCar && bestCar.phase === 'accident') {
         const partnerName = bestCar.accidentPartner?.driver?.name || 'Other Driver';
         found = {
@@ -5186,256 +5229,476 @@ function exitCarRide(atAvenueEnd = false) {
       };
     }
 
-  // Dynamic Biome Accent + Contextual Button Colors!
-  document.documentElement.style.setProperty('--zone-accent', nearestSt.accent);
+    // Dynamic Biome Accent + Contextual Button Colors!
+    document.documentElement.style.setProperty('--zone-accent', nearestSt.accent);
 
-  // Update Top-Left Plaque & Speedometer (includes all Mountain Tunnels & Northstar City!)
-  const inAlpineTunnel = !state.activeInterior && focusZ >= TUNNEL_Z_START && focusZ <= TUNNEL_Z_END;
-  const inLoopTunnel = !state.activeInterior && ((focusZ >= NORTH_LOOP_TUNNEL_START && focusZ <= NORTH_LOOP_TUNNEL_END) || (focusZ >= SOUTH_LOOP_TUNNEL_START && focusZ <= SOUTH_LOOP_TUNNEL_END));
-  const inMountainTunnel = inAlpineTunnel || inLoopTunnel;
-  const inDowntownCity = !state.activeInterior && state.player.pos.x > 11 && state.player.pos.z >= 1320 && state.player.pos.z <= 1890;
-  const inNorthstarCity = !state.activeInterior && state.player.pos.x > 11 && state.player.pos.z >= 3060 && state.player.pos.z <= 3960;
-  const inCapybaraSanctuary = !state.activeInterior && state.player.pos.x > 11 && state.player.pos.z >= 692 && state.player.pos.z <= 748;
-  document.getElementById('stationName').textContent = state.activeInterior
-    ? state.activeInterior.name
-    : (inCapybaraSanctuary ? 'Capybara Sanctuary' : (inLoopTunnel ? 'Hit Ave Loop Tunnel' : (inAlpineTunnel ? 'Northstar Tunnel' : (inNorthstarCity ? 'Northstar City' : (inDowntownCity ? 'Nowhere City' : nearestSt.name)))));
-  document.getElementById('lineTag').textContent = state.activeInterior
-    ? 'INDOOR BUILDING INTERIOR'
-    : (inCapybaraSanctuary ? 'PETTING ZOO & YUZU HOT SPRING · DREAM ALLEY' : (inLoopTunnel ? 'NORTHERN LOOP BORE · TO HIT AVENUE' : (inAlpineTunnel ? '360M ALPINE BORE · TO NORTHSTAR CITY' : (inNorthstarCity ? 'STARLIGHT AVE · NORTHSTAR CITY' : (inDowntownCity ? 'NOWHERE BLVD · DOWNTOWN' : nearestSt.subtitle.toUpperCase())))));
-  document.getElementById('weatherTag').textContent = state.activeInterior ? 'INDOORS' : (inMountainTunnel ? 'TUNNEL' : nearestSt.weatherLabel);
-  document.getElementById('plaqueStripe').style.backgroundColor = inMountainTunnel ? '#ffcf7a' : nearestSt.accent;
+    // Update Top-Left Plaque & Speedometer (includes all Mountain Tunnels & Northstar City!)
+    const inAlpineTunnel = !state.activeInterior && focusZ >= TUNNEL_Z_START && focusZ <= TUNNEL_Z_END;
+    const inLoopTunnel = !state.activeInterior && ((focusZ >= NORTH_LOOP_TUNNEL_START && focusZ <= NORTH_LOOP_TUNNEL_END) || (focusZ >= SOUTH_LOOP_TUNNEL_START && focusZ <= SOUTH_LOOP_TUNNEL_END));
+    const inMountainTunnel = inAlpineTunnel || inLoopTunnel;
+    const inDowntownCity = !state.activeInterior && state.player.pos.x > 11 && state.player.pos.z >= 1320 && state.player.pos.z <= 1890;
+    const inNorthstarCity = !state.activeInterior && state.player.pos.x > 11 && state.player.pos.z >= 3060 && state.player.pos.z <= 3960;
+    const inCapybaraSanctuary = !state.activeInterior && state.player.pos.x > 11 && state.player.pos.z >= 692 && state.player.pos.z <= 748;
+    document.getElementById('stationName').textContent = state.activeInterior
+      ? state.activeInterior.name
+      : (inCapybaraSanctuary ? 'Capybara Sanctuary' : (inLoopTunnel ? 'Hit Ave Loop Tunnel' : (inAlpineTunnel ? 'Northstar Tunnel' : (inNorthstarCity ? 'Northstar City' : (inDowntownCity ? 'Nowhere City' : nearestSt.name)))));
+    document.getElementById('lineTag').textContent = state.activeInterior
+      ? 'INDOOR BUILDING INTERIOR'
+      : (inCapybaraSanctuary ? 'PETTING ZOO & YUZU HOT SPRING · DREAM ALLEY' : (inLoopTunnel ? 'NORTHERN LOOP BORE · TO HIT AVENUE' : (inAlpineTunnel ? '360M ALPINE BORE · TO NORTHSTAR CITY' : (inNorthstarCity ? 'STARLIGHT AVE · NORTHSTAR CITY' : (inDowntownCity ? 'NOWHERE BLVD · DOWNTOWN' : nearestSt.subtitle.toUpperCase())))));
+    document.getElementById('weatherTag').textContent = state.activeInterior ? 'INDOORS' : (inMountainTunnel ? 'TUNNEL' : nearestSt.weatherLabel);
+    document.getElementById('plaqueStripe').style.backgroundColor = inMountainTunnel ? '#ffcf7a' : nearestSt.accent;
 
-  // Hide bottom-right Train Telemetry & Controls completely while inside Nowhere County Jail!
-  const telemetryEl = document.getElementById('trainTelemetry');
-  if (telemetryEl) telemetryEl.hidden = isInCountyJail();
+    // Hide bottom-right Train Telemetry & Controls completely while inside Nowhere County Jail!
+    const telemetryEl = document.getElementById('trainTelemetry');
+    if (telemetryEl) telemetryEl.hidden = isInCountyJail();
 
-  const mph = Math.abs(train.getSpeedMph());
-  document.getElementById('speedoVal').textContent = String(Math.round(mph));
-  document.getElementById('speedoBarFill').style.width = `${Math.min(100, (mph / 110) * 100)}%`;
+    const mph = Math.abs(train.getSpeedMph());
+    document.getElementById('speedoVal').textContent = String(Math.round(mph));
+    document.getElementById('speedoBarFill').style.width = `${Math.min(100, (mph / 110) * 100)}%`;
 
-  const doorBadge = document.getElementById('doorBadge');
-  doorBadge.textContent = train.doorsOpen ? 'DOORS OPEN' : 'DOORS SHUT';
-  doorBadge.classList.toggle('is-open', train.doorsOpen);
+    const doorBadge = document.getElementById('doorBadge');
+    doorBadge.textContent = train.doorsOpen ? 'DOORS OPEN' : 'DOORS SHUT';
+    doorBadge.classList.toggle('is-open', train.doorsOpen);
 
-  // Contextual Cab Buttons: Drive / Sit / Doors / Depart ONLY appear while inside Train 2066A!
-  // When outside the train, the ONLY button shown is Call Train 2066A (G)!
-  const inTrainNow = Boolean(!state.activeInterior && (state.player.aboardTrain || train.manualDrive));
-  const driveBtn = document.getElementById('driveToggleBtn');
-  const doorsBtn = document.getElementById('doorsToggleBtn');
-  const sitBtn = document.getElementById('sitToggleBtn');
-  const departBtn = document.getElementById('departNextBtn');
+    // Contextual Cab Buttons: Drive / Sit / Doors / Depart ONLY appear while inside Train 2066A!
+    // When outside the train, the ONLY button shown is Call Train 2066A (G)!
+    const inTrainNow = Boolean(!state.activeInterior && (state.player.aboardTrain || train.manualDrive));
+    const driveBtn = document.getElementById('driveToggleBtn');
+    const doorsBtn = document.getElementById('doorsToggleBtn');
+    const sitBtn = document.getElementById('sitToggleBtn');
+    const departBtn = document.getElementById('departNextBtn');
 
-  driveBtn.hidden = !inTrainNow;
-  doorsBtn.hidden = !inTrainNow;
+    driveBtn.hidden = !inTrainNow;
+    doorsBtn.hidden = !inTrainNow;
 
-  const movingFast = Math.abs(train.velocity) > 1.2;
-  if (inTrainNow) {
-    doorsBtn.classList.toggle('is-doors-open', train.doorsOpen);
-    doorsBtn.classList.toggle('is-doors-locked', !train.doorsOpen && movingFast);
-    doorsBtn.classList.toggle('is-doors-closed', !train.doorsOpen && !movingFast);
-    doorsBtn.textContent = train.doorsOpen ? 'Close Doors (O)' : (movingFast ? 'Doors Locked' : 'Open Doors (O)');
-  }
-
-  const canSitNow = inTrainNow && !train.manualDrive;
-  sitBtn.hidden = !canSitNow;
-  if (canSitNow) {
-    sitBtn.classList.toggle('is-seated', state.player.seated);
-    sitBtn.textContent = state.player.seated ? 'Stand Up (C)' : 'Sit Down (C)';
-  }
-
-  if (inTrainNow) {
-    departBtn.textContent = train.autoTargetStation ? 'En Route (G)' : 'Depart Next (G)';
-    departBtn.classList.remove('is-call');
-    departBtn.classList.toggle('is-transit', Boolean(train.autoTargetStation));
-  } else {
-    const trainAtPlatform = Math.abs(train.z - nearestSt.z) < 22 && Math.abs(train.velocity) < 0.8;
-    const callingHere = Boolean(train.autoTargetStation && train.autoTargetStation.id === nearestSt.id);
-    departBtn.textContent = callingHere
-      ? 'Calling 2066A...'
-      : (trainAtPlatform ? 'Call 2066A · Here (G)' : 'Call Train 2066A (G)');
-    departBtn.classList.add('is-call');
-    departBtn.classList.toggle('is-transit', callingHere);
-  }
-
-  const ledEta = document.getElementById('ledEta');
-  const ledDot = document.getElementById('ledDot');
-  if (train.autoTargetStation) {
-    document.getElementById('ledTrainName').textContent = `2066A → ${train.autoTargetStation.name.toUpperCase()}`;
-    ledEta.textContent = `${Math.round(mph)} MPH`;
-    ledDot.classList.remove('is-boarding');
-  } else if (train.manualDrive) {
-    document.getElementById('ledTrainName').textContent = '2066A · MANUAL CAB';
-    ledEta.textContent = `${Math.round(mph)} MPH`;
-    ledDot.classList.remove('is-boarding');
-  } else {
-    document.getElementById('ledTrainName').textContent = `2066A · ${nearestSt.short}`;
-    ledEta.textContent = train.doorsOpen ? 'BOARDING' : 'READY';
-    ledDot.classList.toggle('is-boarding', train.doorsOpen);
-  }
-
-  // Dynamic Music Crossfade: Gray Room (Jail Escape) / Jersey Club (Basketball) / Back At U (Northstar City) / Main World Loop!
-  const inJailEscape = Boolean(state.activeInterior && state.activeInterior.interiorId === 'jail' && state.jail.imprisoned);
-  const inNorthstarRegion = focusZ >= TUNNEL_Z_END - 12 && focusZ <= NORTH_LOOP_TUNNEL_END;
-  const targetTrack = inJailEscape
-    ? 'jail'
-    : (state.hoops.active ? 'hoops' : (inNorthstarRegion ? 'northstar' : 'main'));
-  audio.setMusicTrack(targetTrack);
-  const trackTag = document.getElementById('mixerTrackTag');
-  if (trackTag) {
-    trackTag.textContent = targetTrack === 'jail'
-      ? 'GRAY ROOM · JAIL'
-      : (targetTrack === 'hoops'
-        ? 'JERSEY CLUB · COURT'
-        : (targetTrack === 'northstar' ? 'BACK AT U · NORTHSTAR' : 'MAIN LOOP'));
-    trackTag.classList.toggle('is-jail', targetTrack === 'jail');
-    trackTag.classList.toggle('is-hoops', targetTrack === 'hoops');
-    trackTag.classList.toggle('is-northstar', targetTrack === 'northstar');
-  }
-
-  audio.updateContinuous(
-    dt,
-    train.getSpeedMph(),
-    Math.abs(focusZ - train.z),
-    nearestSt.id,
-    Boolean(state.activeInterior) || state.player.aboardTrain || train.manualDrive
-  );
-
-  // Smooth dynamic FOV kick while sprinting OR cruising at high rail speeds!
-  const trainSpeedFov = train.manualDrive ? clamp((mph / 110) * 11, 0, 11) : 0;
-  const carCockpitFov = (state.carRide.active && state.cameraMode === 'first') ? 73.0 : null;
-  const targetFov = carCockpitFov !== null
-    ? carCockpitFov
-    : (train.manualDrive ? (62 + trainSpeedFov) : (sprinting ? 68.5 : (state.player.seated ? 58.0 : 62.0)));
-  state.sprintFov = lerp(state.sprintFov, targetFov, Math.min(1, dt * 8));
-
-  if (state.started && !state.dead && now - lastAutoSaveAt > 20000) {
-    saveGameProgress(false);
-  }
-
-  detectInteractables();
-  drawRadar();
-  renderer.render(root, state.cam.eye, camTarget, state.sprintFov);
-}
-
-/* ============================================================================
-   INPUT & UI EVENT WIRING
-   ============================================================================ */
-function dispatchOrCallTrain() {
-  if (isInCountyJail()) {
-    announcePA('You cannot call Train 2066A while inside Nowhere County Jail.');
-    return;
-  }
-  const inTrainNow = Boolean(!state.activeInterior && (state.player.aboardTrain || train.manualDrive));
-  if (inTrainNow) {
-    const next = train.departNextStation(audio);
-    updateDriveButtonUI();
-    announcePA(`Nowhere Transportation 2066A departing for ${next.name}.`);
-    return;
-  }
-  // Outside the train: ALWAYS call Train 2066A to your nearest station!
-  const nearest = getNearestStation(state.activeInterior ? state.activeInterior.returnZ : state.player.pos.z);
-  if (Math.abs(train.z - nearest.z) < 22 && Math.abs(train.velocity) < 0.8) {
-    if (!train.doorsOpen) train.setDoors(true, audio);
-    announcePA(`Nowhere Transportation 2066A is already waiting at ${nearest.name} platform — doors open for boarding!`);
-  } else {
-    train.dispatchToStation(nearest.id, audio);
-    updateDriveButtonUI();
-    announcePA(`Called Nowhere Transportation 2066A express to ${nearest.name}.`);
-  }
-}
-
-window.addEventListener('resize', () => renderer.resize(window.innerWidth, window.innerHeight));
-window.addEventListener('blur', clearHeldKeys);
-document.addEventListener('visibilitychange', () => { if (document.hidden) clearHeldKeys(); });
-
-window.addEventListener('keydown', (e) => {
-  if ((e.ctrlKey || e.metaKey) && e.code === 'KeyS') {
-    e.preventDefault();
-    if (state.started && !state.dead) saveGameProgress(true);
-    return;
-  }
-  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
-  state.keys[e.code] = true;
-  if (!state.started) return;
-  if (state.dead) {
-    if (e.code === 'KeyR' || e.code === 'Enter') respawnPlayer(false);
-    return;
-  }
-
-  if (e.code === 'Escape' && state.activityOpen) { closeAllActivities(); return; }
-  if (e.code === 'Escape' && state.elevatorOpen) { closeElevatorPanel(); return; }
-  if (e.code === 'Escape' && state.hoops.active) { endPickupBasketball(); return; }
-  if (e.code === 'Escape' && state.dialogueOpen) { closeDialogue(); return; }
-  if (state.activityOpen === 'arcade') {
-    if (e.code === 'Space' && !e.repeat) hitArcadeReflex();
-    return;
-  }
-  if (state.activityOpen === 'beatpad') {
-    const m = /^Digit([1-8])$/.exec(e.code);
-    if (m) triggerBeatPad(parseInt(m[1], 10) - 1);
-    return;
-  }
-  if (state.activityOpen) return;
-  if (state.dialogueOpen) {
-    if (e.code === 'KeyE' || e.code === 'Enter' || e.code === 'Space') {
-      if (finishDialogueTyping()) return;
-      if (state.dialoguePrimaryAction) state.dialoguePrimaryAction();
-      else closeDialogue();
+    const movingFast = Math.abs(train.velocity) > 1.2;
+    if (inTrainNow) {
+      doorsBtn.classList.toggle('is-doors-open', train.doorsOpen);
+      doorsBtn.classList.toggle('is-doors-locked', !train.doorsOpen && movingFast);
+      doorsBtn.classList.toggle('is-doors-closed', !train.doorsOpen && !movingFast);
+      doorsBtn.textContent = train.doorsOpen ? 'Close Doors (O)' : (movingFast ? 'Doors Locked' : 'Open Doors (O)');
     }
-    return;
+
+    const canSitNow = inTrainNow && !train.manualDrive;
+    sitBtn.hidden = !canSitNow;
+    if (canSitNow) {
+      sitBtn.classList.toggle('is-seated', state.player.seated);
+      sitBtn.textContent = state.player.seated ? 'Stand Up (C)' : 'Sit Down (C)';
+    }
+
+    if (inTrainNow) {
+      departBtn.textContent = train.autoTargetStation ? 'En Route (G)' : 'Depart Next (G)';
+      departBtn.classList.remove('is-call');
+      departBtn.classList.toggle('is-transit', Boolean(train.autoTargetStation));
+    } else {
+      const trainAtPlatform = Math.abs(train.z - nearestSt.z) < 22 && Math.abs(train.velocity) < 0.8;
+      const callingHere = Boolean(train.autoTargetStation && train.autoTargetStation.id === nearestSt.id);
+      departBtn.textContent = callingHere
+        ? 'Calling 2066A...'
+        : (trainAtPlatform ? 'Call 2066A · Here (G)' : 'Call Train 2066A (G)');
+      departBtn.classList.add('is-call');
+      departBtn.classList.toggle('is-transit', callingHere);
+    }
+
+    const ledEta = document.getElementById('ledEta');
+    const ledDot = document.getElementById('ledDot');
+    if (train.autoTargetStation) {
+      document.getElementById('ledTrainName').textContent = `2066A → ${train.autoTargetStation.name.toUpperCase()}`;
+      ledEta.textContent = `${Math.round(mph)} MPH`;
+      ledDot.classList.remove('is-boarding');
+    } else if (train.manualDrive) {
+      document.getElementById('ledTrainName').textContent = '2066A · MANUAL CAB';
+      ledEta.textContent = `${Math.round(mph)} MPH`;
+      ledDot.classList.remove('is-boarding');
+    } else {
+      document.getElementById('ledTrainName').textContent = `2066A · ${nearestSt.short}`;
+      ledEta.textContent = train.doorsOpen ? 'BOARDING' : 'READY';
+      ledDot.classList.toggle('is-boarding', train.doorsOpen);
+    }
+
+    // Dynamic Music Crossfade: Gray Room (Jail Escape) / Jersey Club (Basketball) / Back At U (Northstar City) / Main World Loop!
+    const inJailEscape = Boolean(state.activeInterior && state.activeInterior.interiorId === 'jail' && state.jail.imprisoned);
+    const inNorthstarRegion = focusZ >= TUNNEL_Z_END - 12 && focusZ <= NORTH_LOOP_TUNNEL_END;
+    const targetTrack = inJailEscape
+      ? 'jail'
+      : (state.hoops.active ? 'hoops' : (inNorthstarRegion ? 'northstar' : 'main'));
+    audio.setMusicTrack(targetTrack);
+    const trackTag = document.getElementById('mixerTrackTag');
+    if (trackTag) {
+      trackTag.textContent = targetTrack === 'jail'
+        ? 'GRAY ROOM · JAIL'
+        : (targetTrack === 'hoops'
+          ? 'JERSEY CLUB · COURT'
+          : (targetTrack === 'northstar' ? 'BACK AT U · NORTHSTAR' : 'MAIN LOOP'));
+      trackTag.classList.toggle('is-jail', targetTrack === 'jail');
+      trackTag.classList.toggle('is-hoops', targetTrack === 'hoops');
+      trackTag.classList.toggle('is-northstar', targetTrack === 'northstar');
+    }
+
+    audio.updateContinuous(
+      dt,
+      train.getSpeedMph(),
+      Math.abs(focusZ - train.z),
+      nearestSt.id,
+      Boolean(state.activeInterior) || state.player.aboardTrain || train.manualDrive
+    );
+
+    // Smooth dynamic FOV kick while sprinting OR cruising at high rail speeds!
+    const trainSpeedFov = train.manualDrive ? clamp((mph / 110) * 11, 0, 11) : 0;
+    const carCockpitFov = (state.carRide.active && state.cameraMode === 'first') ? 73.0 : null;
+    const targetFov = carCockpitFov !== null
+      ? carCockpitFov
+      : (train.manualDrive ? (62 + trainSpeedFov) : (sprinting ? 68.5 : (state.player.seated ? 58.0 : 62.0)));
+    state.sprintFov = lerp(state.sprintFov, targetFov, Math.min(1, dt * 8));
+
+    if (state.started && !state.dead && now - lastAutoSaveAt > 20000) {
+      saveGameProgress(false);
+    }
+
+    detectInteractables();
+    drawRadar();
+    renderer.render(root, state.cam.eye, camTarget, state.sprintFov);
   }
 
-  // Riding inside a City Car: E to exit onto sidewalk, T to chat with the driver!
-  if (state.carRide.active) {
-    if (e.code === 'KeyE') { exitCarRide(false); return; }
-    if (e.code === 'KeyT') { chatWithCarDriver(state.carRide.car, true); return; }
-    return;
+  /* ============================================================================
+     INPUT & UI EVENT WIRING
+     ============================================================================ */
+  function dispatchOrCallTrain() {
+    if (isInCountyJail()) {
+      announcePA('You cannot call Train 2066A while inside Nowhere County Jail.');
+      return;
+    }
+    const inTrainNow = Boolean(!state.activeInterior && (state.player.aboardTrain || train.manualDrive));
+    if (inTrainNow) {
+      const next = train.departNextStation(audio);
+      updateDriveButtonUI();
+      announcePA(`Nowhere Transportation 2066A departing for ${next.name}.`);
+      return;
+    }
+    // Outside the train: ALWAYS call Train 2066A to your nearest station!
+    const nearest = getNearestStation(state.activeInterior ? state.activeInterior.returnZ : state.player.pos.z);
+    if (Math.abs(train.z - nearest.z) < 22 && Math.abs(train.velocity) < 0.8) {
+      if (!train.doorsOpen) train.setDoors(true, audio);
+      announcePA(`Nowhere Transportation 2066A is already waiting at ${nearest.name} platform — doors open for boarding!`);
+    } else {
+      train.dispatchToStation(nearest.id, audio);
+      updateDriveButtonUI();
+      announcePA(`Called Nowhere Transportation 2066A express to ${nearest.name}.`);
+    }
   }
 
-  // Live 2K26 Pickup Basketball Controls (ONLY Space shoots/blocks, C Crossover, E Steal!)
-  if (state.hoops.active) {
-    if (e.code === 'Space' && !e.repeat) {
-      if (state.hoops.possession === 'player' && !state.hoops.charging) {
-        startBasketballShot();
-      } else if (state.hoops.possession === 'npc') {
-        tryBlockJump();
+  window.addEventListener('resize', () => renderer.resize(window.innerWidth, window.innerHeight));
+  window.addEventListener('blur', clearHeldKeys);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) clearHeldKeys(); });
+
+  window.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.code === 'KeyS') {
+      e.preventDefault();
+      if (state.started && !state.dead) saveGameProgress(true);
+      return;
+    }
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+    state.keys[e.code] = true;
+    if (!state.started) return;
+    if (state.dead) {
+      if (e.code === 'KeyR' || e.code === 'Enter') respawnPlayer(false);
+      return;
+    }
+
+    if (e.code === 'Escape' && state.activityOpen) { closeAllActivities(); return; }
+    if (e.code === 'Escape' && state.elevatorOpen) { closeElevatorPanel(); return; }
+    if (e.code === 'Escape' && state.hoops.active) { endPickupBasketball(); return; }
+    if (e.code === 'Escape' && state.dialogueOpen) { closeDialogue(); return; }
+    if (state.activityOpen === 'arcade') {
+      if (e.code === 'Space' && !e.repeat) hitArcadeReflex();
+      return;
+    }
+    if (state.activityOpen === 'beatpad') {
+      const m = /^Digit([1-8])$/.exec(e.code);
+      if (m) triggerBeatPad(parseInt(m[1], 10) - 1);
+      return;
+    }
+    if (state.activityOpen) return;
+    if (state.dialogueOpen) {
+      if (e.code === 'KeyE' || e.code === 'Enter' || e.code === 'Space') {
+        if (finishDialogueTyping()) return;
+        if (state.dialoguePrimaryAction) state.dialoguePrimaryAction();
+        else closeDialogue();
       }
       return;
     }
-    if (e.code === 'KeyC' && state.hoops.possession === 'player') {
-      triggerCrossoverMove();
+
+    // Riding inside a City Car: E to exit onto sidewalk, T to chat with the driver!
+    if (state.carRide.active) {
+      if (e.code === 'KeyE') { exitCarRide(false); return; }
+      if (e.code === 'KeyT') { chatWithCarDriver(state.carRide.car, true); return; }
       return;
     }
-    if (e.code === 'KeyE' && state.hoops.possession === 'npc') {
-      tryStealBasketball();
+
+    // Live 2K26 Pickup Basketball Controls (ONLY Space shoots/blocks, C Crossover, E Steal!)
+    if (state.hoops.active) {
+      if (e.code === 'Space' && !e.repeat) {
+        if (state.hoops.possession === 'player' && !state.hoops.charging) {
+          startBasketballShot();
+        } else if (state.hoops.possession === 'npc') {
+          tryBlockJump();
+        }
+        return;
+      }
+      if (e.code === 'KeyC' && state.hoops.possession === 'player') {
+        triggerCrossoverMove();
+        return;
+      }
+      if (e.code === 'KeyE' && state.hoops.possession === 'npc') {
+        tryStealBasketball();
+        return;
+      }
+    }
+
+    // Riding inside a City Car: E to exit onto sidewalk, T to chat with the driver!
+    if (state.carRide.active) {
+      if (e.code === 'KeyE') { exitCarRide(false); return; }
+      if (e.code === 'KeyT') { chatWithCarDriver(state.carRide.car, true); return; }
       return;
     }
+
+    if (e.code === 'KeyE') {
+      if (state.activeAction) state.activeAction.action();
+    } else if (e.code === 'KeyC') {
+      toggleSeatInTrain();
+    } else if (e.code === 'KeyU') {
+      const dlg = document.getElementById('wardrobeDialog');
+      if (dlg.open && state.lockerTab === 'wardrobe') dlg.close();
+      else openWardrobe('wardrobe');
+    } else if (e.code === 'KeyB') {
+      const dlg = document.getElementById('wardrobeDialog');
+      if (dlg.open && state.lockerTab === 'shop') dlg.close();
+      else openWardrobe('shop');
+    } else if (e.code === 'KeyF') {
+      toggleManualDrive();
+    } else if (e.code === 'KeyG') {
+      dispatchOrCallTrain();
+    } else if (e.code === 'KeyO') {
+      if (isInCountyJail()) {
+        announcePA('Train door controls are unavailable inside Nowhere County Jail.');
+        return;
+      }
+      if (state.activeInterior || (!state.player.aboardTrain && !train.manualDrive)) {
+        announcePA('Step aboard Nowhere Transportation 2066A to operate the sliding doors.');
+        return;
+      }
+      const ok = train.setDoors(!train.doorsOpen, audio);
+      if (!ok) announcePA('Bring Train 2066A to a stop before opening doors.');
+    } else if (e.code === 'KeyL') {
+      if (isInCountyJail() || state.activeInterior || (!state.player.aboardTrain && !train.manualDrive)) return;
+      train.toggleHeadlights();
+      announcePA(`Train 2066A headlights ${train.headlightsOn ? 'ON' : 'OFF'}.`);
+    } else if (e.code === 'Space' && train.manualDrive) {
+      audio.playHorn();
+    } else if (e.code === 'KeyM') {
+      const dlg = document.getElementById('mapDialog');
+      if (dlg.open) dlg.close();
+      else openSystemMap();
+    } else if (e.code === 'KeyQ') {
+      const dlg = document.getElementById('questDialog');
+      if (dlg.open) dlg.close();
+      else openQuestJournal();
+    } else if (e.code === 'KeyH') {
+      togglePhotoMode();
+    } else if (e.code === 'Digit1') {
+      selectCharacter('noah');
+    } else if (e.code === 'Digit2') {
+      selectCharacter('maya');
+    } else if (e.code === 'Digit3') {
+      selectCharacter('kai');
+    } else if (e.code === 'Digit4') {
+      selectCharacter('zara');
+    } else if (e.code === 'Digit5') {
+      selectCharacter('devon');
+    } else if (e.code === 'Digit6') {
+      selectCharacter('astrid');
+    }
+  });
+
+  window.addEventListener('keyup', (e) => {
+    state.keys[e.code] = false;
+    if (e.code === 'Space' && state.hoops.active && state.hoops.charging) {
+      releaseBasketballShot();
+    }
+  });
+
+  let pointerDownAt = 0;
+  let pointerMoved = 0;
+  mountEl.addEventListener('pointerdown', (e) => {
+    if (!state.started) return;
+    state.drag.active = true;
+    state.drag.x = e.clientX;
+    state.drag.y = e.clientY;
+    pointerDownAt = performance.now();
+    pointerMoved = 0;
+  });
+
+  window.addEventListener('pointermove', (e) => {
+    if (!state.drag.active) return;
+    const dx = e.clientX - state.drag.x;
+    const dy = e.clientY - state.drag.y;
+    pointerMoved += Math.abs(dx) + Math.abs(dy);
+    state.drag.x = e.clientX;
+    state.drag.y = e.clientY;
+    state.cam.yaw -= dx * 0.0055;
+    const pitchMin = state.cameraMode === 'third' ? -0.18 : -0.75;
+    const pitchMax = state.cameraMode === 'third' ? 1.05 : 0.75;
+    state.cam.pitch = clamp(state.cam.pitch + dy * 0.0045, pitchMin, pitchMax);
+  });
+
+  window.addEventListener('pointerup', () => {
+    state.drag.active = false;
+    const quickClick = pointerMoved < 8 && (performance.now() - pointerDownAt) < 280;
+    if (quickClick) {
+      if (state.hoops.active) return; // Spacebar-only shooting & E to steal; mouse never interferes!
+      if (state.encounter.mode === 'fight' || state.encounter.mode === 'chase' || (state.activeInterior && state.activeInterior.interiorId === 'jail')) {
+        throwPlayerPunch();
+      }
+    }
+  });
+
+  document.getElementById('inspRunBtn').addEventListener('click', startInspectorChase);
+  document.getElementById('inspFightBtn').addEventListener('click', startInspectorFight);
+  document.getElementById('inspBackBtn').addEventListener('click', () => {
+    closeEncounterUI();
+    announcePA('Stepped back from 2066A. Tap the silver Ticket Validator kiosk (E) to stamp your pass.');
+  });
+  document.getElementById('leaveCourtBtn').addEventListener('click', () => endPickupBasketball());
+
+  mountEl.addEventListener('wheel', (e) => {
+    if (!state.started || state.cameraMode !== 'third') return;
+    state.cam.dist = clamp(state.cam.dist + e.deltaY * 0.005, 2.4, 14.0);
+  }, { passive: true });
+
+  sysMapCanvas.addEventListener('click', (e) => {
+    const rect = sysMapCanvas.getBoundingClientRect();
+    const mx = (e.clientX - rect.left) * (sysMapCanvas.width / rect.width);
+    const my = (e.clientY - rect.top) * (sysMapCanvas.height / rect.height);
+
+    // In World Map mode, let players click ANY landmark or building as well as stations!
+    if (state.mapMode === 'world') {
+      let bestLm = null, bestLmD = 15;
+      for (const lm of WORLD_MAP_LANDMARKS) {
+        const pt = worldToMapPoint(lm.x, lm.z);
+        const d = Math.hypot(mx - pt.x, my - pt.y);
+        if (d < bestLmD) { bestLmD = d; bestLm = lm; }
+      }
+      if (bestLm) {
+        updatePoiDossier({ id: bestLm.id, name: bestLm.name, x: bestLm.x, z: bestLm.z, zone: bestLm.zone, badge: 'LANDMARK', desc: bestLm.desc });
+        return;
+      }
+
+      let bestBld = null, bestBldD = 11;
+      for (const b of world.buildingDoors) {
+        const pt = worldToMapPoint(b.doorX, b.doorZ);
+        const d = Math.hypot(mx - pt.x, my - pt.y);
+        if (d < bestBldD) { bestBldD = d; bestBld = b; }
+      }
+      if (bestBld) {
+        const cat = getBuildingCategory(bestBld.interiorId);
+        const nearSt = getNearestStation(bestBld.doorZ);
+        updatePoiDossier({
+          id: bestBld.id,
+          name: bestBld.name,
+          x: bestBld.doorX,
+          z: bestBld.doorZ,
+          zone: nearSt.name.toUpperCase(),
+          badge: cat.tag,
+          desc: `Enterable building near ${nearSt.name}. Step through the street doors to explore its interior, interact with props & NPCs, or ride the 5-floor elevator.`
+        });
+        return;
+      }
+    }
+
+    let best = null, bestD = 34;
+    for (const n of MAP_NODES) {
+      const d = Math.hypot(mx - n.x, my - n.y);
+      if (d < bestD) { bestD = d; best = n; }
+    }
+    if (best) updateStationDossier(best.id);
+  });
+
+  document.getElementById('dossierRideBtn').addEventListener('click', () => {
+    if (isInCountyJail()) {
+      announcePA('Cannot board Train 2066A from inside Nowhere County Jail — escape first!');
+      return;
+    }
+    const st = getStationById(state.selectedMapStationId);
+    document.getElementById('mapDialog').close();
+    if (!boardTrainCabin()) return;
+    train.dispatchToStation(st.id, audio);
+    updateDriveButtonUI();
+    announcePA(`Nowhere Transportation 2066A departing express for ${st.name}.`);
+  });
+
+  const initialSave = readSavedGame();
+  if (initialSave) {
+    const doneCount = initialSave.quests && initialSave.quests.state
+      ? Object.values(initialSave.quests.state).filter((q) => q.status === 'completed').length
+      : 0;
+    const cr = initialSave.quests ? (initialSave.quests.credits || 0) : 0;
+    const totalQ = Object.keys(QUEST_DEFS).length;
+    document.getElementById('enterTicketKicker').textContent = `SAVED AT ${(initialSave.locationName || 'HIT AVENUE').toUpperCase()} · ${cr} CR · ${doneCount}/${totalQ} QUESTS`;
+    document.getElementById('enterTicketLabel').textContent = 'Continue Saved Journey';
+    document.getElementById('newGameBtn').hidden = false;
   }
 
-  // Riding inside a City Car: E to exit onto sidewalk, T to chat with the driver!
-  if (state.carRide.active) {
-    if (e.code === 'KeyE') { exitCarRide(false); return; }
-    if (e.code === 'KeyT') { chatWithCarDriver(state.carRide.car, true); return; }
-    return;
-  }
+  document.getElementById('enterStationBtn').addEventListener('click', () => {
+    const saved = readSavedGame();
+    if (saved) applySavedGame(saved);
+    state.started = true;
+    document.getElementById('titleOverlay').hidden = true;
+    if (state.activeInterior && state.activeInterior.interiorId === 'jail' && state.jail.imprisoned) {
+      audio.setMusicTrack('jail');
+    } else if ((state.activeInterior ? state.activeInterior.returnZ : state.player.pos.z) >= TUNNEL_Z_END - 12) {
+      audio.setMusicTrack('northstar');
+    } else {
+      audio.setMusicTrack('main');
+    }
+    audio.start();
+    audio.playDoorChime(true);
+    updateQuestTrackerUI();
+    updateHealthUI();
+    updateEnergyUI();
+    announcePA(saved
+      ? `Welcome back to ${saved.locationName || 'the Nowhere Line'}! Progress restored.`
+      : 'Welcome to Hit Avenue. Talk to Elena (E), customize outfits (U), or press M for the 8-stop Map.');
+  });
 
-  if (e.code === 'KeyE') {
-    if (state.activeAction) state.activeAction.action();
-  } else if (e.code === 'KeyC') {
-    toggleSeatInTrain();
-  } else if (e.code === 'KeyU') {
-    const dlg = document.getElementById('wardrobeDialog');
-    if (dlg.open && state.lockerTab === 'wardrobe') dlg.close();
-    else openWardrobe('wardrobe');
-  } else if (e.code === 'KeyB') {
-    const dlg = document.getElementById('wardrobeDialog');
-    if (dlg.open && state.lockerTab === 'shop') dlg.close();
-    else openWardrobe('shop');
-  } else if (e.code === 'KeyF') {
-    toggleManualDrive();
-  } else if (e.code === 'KeyG') {
-    dispatchOrCallTrain();
-  } else if (e.code === 'KeyO') {
+  document.getElementById('newGameBtn').addEventListener('click', () => {
+    clearSavedGame();
+    state.started = true;
+    document.getElementById('titleOverlay').hidden = true;
+    audio.start();
+    audio.playDoorChime(true);
+    updateQuestTrackerUI();
+    updateHealthUI();
+    updateEnergyUI();
+    updateSaveStatusUI(null);
+    announcePA('Started a fresh journey at Hit Avenue. Talk to Elena (E) or press M for the Map.');
+  });
+
+  document.querySelectorAll('.char-btn').forEach((b) => b.addEventListener('click', () => selectCharacter(b.dataset.char)));
+  document.getElementById('interactBtn').addEventListener('click', () => { if (state.activeAction) state.activeAction.action(); });
+
+  document.getElementById('dlgTopicBtn').addEventListener('click', () => { if (state.dialogueTopicAction) state.dialogueTopicAction(); });
+  document.getElementById('dlgPrimaryBtn').addEventListener('click', () => { if (state.dialoguePrimaryAction) state.dialoguePrimaryAction(); });
+  document.getElementById('dlgText').addEventListener('click', finishDialogueTyping);
+  document.getElementById('dlgDismissBtn').addEventListener('click', closeDialogue);
+  document.getElementById('dlgCloseBtn').addEventListener('click', closeDialogue);
+
+  document.querySelectorAll('.cam-btn').forEach((b) => b.addEventListener('click', () => setCameraMode(b.dataset.cam)));
+  document.querySelectorAll('.char-btn').forEach((b) => b.addEventListener('click', () => selectCharacter(b.dataset.char)));
+  document.getElementById('interactBtn').addEventListener('click', () => { if (state.activeAction) state.activeAction.action(); });
+
+  document.getElementById('driveToggleBtn').addEventListener('click', toggleManualDrive);
+  document.getElementById('sitToggleBtn').addEventListener('click', toggleSeatInTrain);
+  document.getElementById('doorsToggleBtn').addEventListener('click', () => {
     if (isInCountyJail()) {
       announcePA('Train door controls are unavailable inside Nowhere County Jail.');
       return;
@@ -5445,407 +5708,187 @@ window.addEventListener('keydown', (e) => {
       return;
     }
     const ok = train.setDoors(!train.doorsOpen, audio);
-    if (!ok) announcePA('Bring Train 2066A to a stop before opening doors.');
-  } else if (e.code === 'KeyL') {
-    if (isInCountyJail() || state.activeInterior || (!state.player.aboardTrain && !train.manualDrive)) return;
-    train.toggleHeadlights();
-    announcePA(`Train 2066A headlights ${train.headlightsOn ? 'ON' : 'OFF'}.`);
-  } else if (e.code === 'Space' && train.manualDrive) {
-    audio.playHorn();
-  } else if (e.code === 'KeyM') {
-    const dlg = document.getElementById('mapDialog');
-    if (dlg.open) dlg.close();
-    else openSystemMap();
-  } else if (e.code === 'KeyQ') {
-    const dlg = document.getElementById('questDialog');
-    if (dlg.open) dlg.close();
-    else openQuestJournal();
-  } else if (e.code === 'KeyH') {
-    togglePhotoMode();
-  } else if (e.code === 'Digit1') {
-    selectCharacter('noah');
-  } else if (e.code === 'Digit2') {
-    selectCharacter('maya');
-  } else if (e.code === 'Digit3') {
-    selectCharacter('kai');
-  } else if (e.code === 'Digit4') {
-    selectCharacter('zara');
-  } else if (e.code === 'Digit5') {
-    selectCharacter('devon');
-  } else if (e.code === 'Digit6') {
-    selectCharacter('astrid');
+    if (!ok) announcePA('Stop Train 2066A before opening the sliding doors.');
+  });
+  document.getElementById('departNextBtn').addEventListener('click', dispatchOrCallTrain);
+
+  document.getElementById('openMapBtn').addEventListener('click', () => openSystemMap());
+  document.getElementById('closeMapBtn').addEventListener('click', () => document.getElementById('mapDialog').close());
+  document.getElementById('mapDialog').addEventListener('click', (e) => {
+    if (e.target === document.getElementById('mapDialog')) document.getElementById('mapDialog').close();
+  });
+
+  document.getElementById('openQuestsBtn').addEventListener('click', openQuestJournal);
+  document.getElementById('questTrackerBtn').addEventListener('click', openQuestJournal);
+  document.getElementById('closeQuestBtn').addEventListener('click', () => document.getElementById('questDialog').close());
+  document.getElementById('questDialog').addEventListener('click', (e) => {
+    if (e.target === document.getElementById('questDialog')) document.getElementById('questDialog').close();
+  });
+
+  document.getElementById('openWardrobeBtn').addEventListener('click', () => openWardrobe('wardrobe'));
+  document.getElementById('openShopBtn').addEventListener('click', () => openWardrobe('shop'));
+  document.getElementById('closeWardrobeBtn').addEventListener('click', () => document.getElementById('wardrobeDialog').close());
+  document.getElementById('wardrobeDialog').addEventListener('click', (e) => {
+    if (e.target === document.getElementById('wardrobeDialog')) document.getElementById('wardrobeDialog').close();
+  });
+
+  function togglePhotoMode() {
+    state.hudHidden = !state.hudHidden;
+    document.getElementById('hudLayer').classList.toggle('is-hidden', state.hudHidden);
+    document.getElementById('restoreHudBtn').hidden = !state.hudHidden;
   }
-});
 
-window.addEventListener('keyup', (e) => {
-  state.keys[e.code] = false;
-  if (e.code === 'Space' && state.hoops.active && state.hoops.charging) {
-    releaseBasketballShot();
+  document.getElementById('photoModeBtn').addEventListener('click', togglePhotoMode);
+  document.getElementById('restoreHudBtn').addEventListener('click', togglePhotoMode);
+
+  const soundBtn = document.getElementById('soundBtn');
+  const soundOn = document.getElementById('soundOnIcon');
+  const soundOff = document.getElementById('soundOffIcon');
+  const audioMixerPopover = document.getElementById('audioMixerPopover');
+  const musicVolSlider = document.getElementById('musicVolSlider');
+  const sfxVolSlider = document.getElementById('sfxVolSlider');
+  const musicVolVal = document.getElementById('musicVolVal');
+  const sfxVolVal = document.getElementById('sfxVolVal');
+  const muteAllBtn = document.getElementById('muteAllBtn');
+
+  function syncAudioUI() {
+    const mPct = Math.round(audio.musicVolume * 100);
+    const sPct = Math.round(audio.sfxVolume * 100);
+    musicVolSlider.value = String(mPct);
+    sfxVolSlider.value = String(sPct);
+    musicVolVal.textContent = `${mPct}%`;
+    sfxVolVal.textContent = `${sPct}%`;
+
+    const effectivelyMuted = !audio.enabled || (mPct === 0 && sPct === 0);
+    soundBtn.classList.toggle('is-muted', effectivelyMuted);
+    soundOn.hidden = effectivelyMuted;
+    soundOff.hidden = !effectivelyMuted;
+
+    muteAllBtn.textContent = audio.enabled ? 'Audio Active · Click to Mute' : 'Audio Muted · Click to Unmute';
+    muteAllBtn.classList.toggle('is-doors-open', audio.enabled);
+    muteAllBtn.classList.toggle('is-doors-locked', !audio.enabled);
   }
-});
 
-let pointerDownAt = 0;
-let pointerMoved = 0;
-mountEl.addEventListener('pointerdown', (e) => {
-  if (!state.started) return;
-  state.drag.active = true;
-  state.drag.x = e.clientX;
-  state.drag.y = e.clientY;
-  pointerDownAt = performance.now();
-  pointerMoved = 0;
-});
+  // Restore saved Music & SFX volumes from localStorage
+  try {
+    const savedM = localStorage.getItem('nl_music_vol');
+    const savedS = localStorage.getItem('nl_sfx_vol');
+    if (savedM !== null && Number.isFinite(Number(savedM))) audio.setMusicVolume(Number(savedM));
+    if (savedS !== null && Number.isFinite(Number(savedS))) audio.setSfxVolume(Number(savedS));
+  } catch (_) { }
+  syncAudioUI();
 
-window.addEventListener('pointermove', (e) => {
-  if (!state.drag.active) return;
-  const dx = e.clientX - state.drag.x;
-  const dy = e.clientY - state.drag.y;
-  pointerMoved += Math.abs(dx) + Math.abs(dy);
-  state.drag.x = e.clientX;
-  state.drag.y = e.clientY;
-  state.cam.yaw -= dx * 0.0055;
-  const pitchMin = state.cameraMode === 'third' ? -0.18 : -0.75;
-  const pitchMax = state.cameraMode === 'third' ? 1.05 : 0.75;
-  state.cam.pitch = clamp(state.cam.pitch + dy * 0.0045, pitchMin, pitchMax);
-});
+  const saveProgressBtn = document.getElementById('saveProgressBtn');
+  const saveMenuPopover = document.getElementById('saveMenuPopover');
+  const saveNowBtn = document.getElementById('saveNowBtn');
+  const resetSaveBtn = document.getElementById('resetSaveBtn');
 
-window.addEventListener('pointerup', () => {
-  state.drag.active = false;
-  const quickClick = pointerMoved < 8 && (performance.now() - pointerDownAt) < 280;
-  if (quickClick) {
-    if (state.hoops.active) return; // Spacebar-only shooting & E to steal; mouse never interferes!
-    if (state.encounter.mode === 'fight' || state.encounter.mode === 'chase' || (state.activeInterior && state.activeInterior.interiorId === 'jail')) {
-      throwPlayerPunch();
+  saveProgressBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const nextOpen = saveMenuPopover.hidden;
+    saveMenuPopover.hidden = !nextOpen;
+    saveProgressBtn.setAttribute('aria-expanded', String(nextOpen));
+    if (nextOpen) {
+      audioMixerPopover.hidden = true;
+      soundBtn.setAttribute('aria-expanded', 'false');
+      resetConfirmArmed = false;
+      resetSaveBtn.textContent = 'Reset Saved Progress';
+      updateSaveStatusUI();
     }
-  }
-});
+  });
 
-document.getElementById('inspRunBtn').addEventListener('click', startInspectorChase);
-document.getElementById('inspFightBtn').addEventListener('click', startInspectorFight);
-document.getElementById('inspBackBtn').addEventListener('click', () => {
-  closeEncounterUI();
-  announcePA('Stepped back from 2066A. Tap the silver Ticket Validator kiosk (E) to stamp your pass.');
-});
-document.getElementById('leaveCourtBtn').addEventListener('click', () => endPickupBasketball());
+  saveMenuPopover.addEventListener('pointerdown', (e) => e.stopPropagation());
+  saveMenuPopover.addEventListener('click', (e) => e.stopPropagation());
 
-mountEl.addEventListener('wheel', (e) => {
-  if (!state.started || state.cameraMode !== 'third') return;
-  state.cam.dist = clamp(state.cam.dist + e.deltaY * 0.005, 2.4, 14.0);
-}, { passive: true });
+  saveNowBtn.addEventListener('click', () => {
+    saveGameProgress(true);
+    saveMenuPopover.hidden = true;
+    saveProgressBtn.setAttribute('aria-expanded', 'false');
+  });
 
-sysMapCanvas.addEventListener('click', (e) => {
-  const rect = sysMapCanvas.getBoundingClientRect();
-  const mx = (e.clientX - rect.left) * (sysMapCanvas.width / rect.width);
-  const my = (e.clientY - rect.top) * (sysMapCanvas.height / rect.height);
-
-  // In World Map mode, let players click ANY landmark or building as well as stations!
-  if (state.mapMode === 'world') {
-    let bestLm = null, bestLmD = 15;
-    for (const lm of WORLD_MAP_LANDMARKS) {
-      const pt = worldToMapPoint(lm.x, lm.z);
-      const d = Math.hypot(mx - pt.x, my - pt.y);
-      if (d < bestLmD) { bestLmD = d; bestLm = lm; }
-    }
-    if (bestLm) {
-      updatePoiDossier({ id: bestLm.id, name: bestLm.name, x: bestLm.x, z: bestLm.z, zone: bestLm.zone, badge: 'LANDMARK', desc: bestLm.desc });
+  resetSaveBtn.addEventListener('click', () => {
+    if (!resetConfirmArmed) {
+      resetConfirmArmed = true;
+      resetSaveBtn.textContent = 'Click Again to Confirm Reset';
       return;
     }
+    state.started = false;
+    clearSavedGame();
+    window.location.reload();
+  });
 
-    let bestBld = null, bestBldD = 11;
-    for (const b of world.buildingDoors) {
-      const pt = worldToMapPoint(b.doorX, b.doorZ);
-      const d = Math.hypot(mx - pt.x, my - pt.y);
-      if (d < bestBldD) { bestBldD = d; bestBld = b; }
+  window.addEventListener('beforeunload', () => {
+    if (state.started && !state.dead) saveGameProgress(false);
+  });
+
+  soundBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const nextOpen = audioMixerPopover.hidden;
+    audioMixerPopover.hidden = !nextOpen;
+    soundBtn.setAttribute('aria-expanded', String(nextOpen));
+    if (nextOpen) {
+      saveMenuPopover.hidden = true;
+      saveProgressBtn.setAttribute('aria-expanded', 'false');
     }
-    if (bestBld) {
-      const cat = getBuildingCategory(bestBld.interiorId);
-      const nearSt = getNearestStation(bestBld.doorZ);
-      updatePoiDossier({
-        id: bestBld.id,
-        name: bestBld.name,
-        x: bestBld.doorX,
-        z: bestBld.doorZ,
-        zone: nearSt.name.toUpperCase(),
-        badge: cat.tag,
-        desc: `Enterable building near ${nearSt.name}. Step through the street doors to explore its interior, interact with props & NPCs, or ride the 5-floor elevator.`
-      });
-      return;
+  });
+
+  audioMixerPopover.addEventListener('pointerdown', (e) => e.stopPropagation());
+  audioMixerPopover.addEventListener('click', (e) => e.stopPropagation());
+
+  window.addEventListener('click', () => {
+    if (!audioMixerPopover.hidden) {
+      audioMixerPopover.hidden = true;
+      soundBtn.setAttribute('aria-expanded', 'false');
     }
-  }
+    if (!saveMenuPopover.hidden) {
+      saveMenuPopover.hidden = true;
+      saveProgressBtn.setAttribute('aria-expanded', 'false');
+      resetConfirmArmed = false;
+      resetSaveBtn.textContent = 'Reset Saved Progress';
+    }
+  });
 
-  let best = null, bestD = 34;
-  for (const n of MAP_NODES) {
-    const d = Math.hypot(mx - n.x, my - n.y);
-    if (d < bestD) { bestD = d; best = n; }
-  }
-  if (best) updateStationDossier(best.id);
-});
+  musicVolSlider.addEventListener('input', () => {
+    const v = Number(musicVolSlider.value) / 100;
+    if (!audio.enabled && v > 0) audio.setEnabled(true);
+    audio.setMusicVolume(v);
+    try { localStorage.setItem('nl_music_vol', String(v)); } catch (_) { }
+    syncAudioUI();
+  });
 
-document.getElementById('dossierRideBtn').addEventListener('click', () => {
-  if (isInCountyJail()) {
-    announcePA('Cannot board Train 2066A from inside Nowhere County Jail — escape first!');
-    return;
-  }
-  const st = getStationById(state.selectedMapStationId);
-  document.getElementById('mapDialog').close();
-  if (!boardTrainCabin()) return;
-  train.dispatchToStation(st.id, audio);
-  updateDriveButtonUI();
-  announcePA(`Nowhere Transportation 2066A departing express for ${st.name}.`);
-});
+  sfxVolSlider.addEventListener('input', () => {
+    const v = Number(sfxVolSlider.value) / 100;
+    if (!audio.enabled && v > 0) audio.setEnabled(true);
+    audio.setSfxVolume(v);
+    try { localStorage.setItem('nl_sfx_vol', String(v)); } catch (_) { }
+    syncAudioUI();
+  });
 
-const initialSave = readSavedGame();
-if (initialSave) {
-  const doneCount = initialSave.quests && initialSave.quests.state
-    ? Object.values(initialSave.quests.state).filter((q) => q.status === 'completed').length
-    : 0;
-  const cr = initialSave.quests ? (initialSave.quests.credits || 0) : 0;
-  const totalQ = Object.keys(QUEST_DEFS).length;
-  document.getElementById('enterTicketKicker').textContent = `SAVED AT ${(initialSave.locationName || 'HIT AVENUE').toUpperCase()} · ${cr} CR · ${doneCount}/${totalQ} QUESTS`;
-  document.getElementById('enterTicketLabel').textContent = 'Continue Saved Journey';
-  document.getElementById('newGameBtn').hidden = false;
-}
+  muteAllBtn.addEventListener('click', () => {
+    audio.setEnabled(!audio.enabled);
+    syncAudioUI();
+  });
 
-document.getElementById('enterStationBtn').addEventListener('click', () => {
-  const saved = readSavedGame();
-  if (saved) applySavedGame(saved);
-  state.started = true;
-  document.getElementById('titleOverlay').hidden = true;
-  if (state.activeInterior && state.activeInterior.interiorId === 'jail' && state.jail.imprisoned) {
-    audio.setMusicTrack('jail');
-  } else if ((state.activeInterior ? state.activeInterior.returnZ : state.player.pos.z) >= TUNNEL_Z_END - 12) {
-    audio.setMusicTrack('northstar');
-  } else {
-    audio.setMusicTrack('main');
-  }
-  audio.start();
-  audio.playDoorChime(true);
+  const elevCloseBtn = document.getElementById('elevCloseBtn');
+  if (elevCloseBtn) elevCloseBtn.addEventListener('click', closeElevatorPanel);
+
+  const carChatBtn = document.getElementById('carChatBtn');
+  if (carChatBtn) carChatBtn.addEventListener('click', () => { if (state.carRide.active) chatWithCarDriver(state.carRide.car, true); });
+  const carExitBtn = document.getElementById('carExitBtn');
+  if (carExitBtn) carExitBtn.addEventListener('click', () => exitCarRide(false));
+
+  const closeStockBtn = document.getElementById('closeStockBtn');
+  if (closeStockBtn) closeStockBtn.addEventListener('click', closeAllActivities);
+  const closeBeatPadBtn = document.getElementById('closeBeatPadBtn');
+  if (closeBeatPadBtn) closeBeatPadBtn.addEventListener('click', closeAllActivities);
+  const closeArcadeBtn = document.getElementById('closeArcadeBtn');
+  if (closeArcadeBtn) closeArcadeBtn.addEventListener('click', closeAllActivities);
+  const arcadeHitBtn = document.getElementById('arcadeHitBtn');
+  if (arcadeHitBtn) arcadeHitBtn.addEventListener('click', hitArcadeReflex);
+
+  initWardrobeUI();
   updateQuestTrackerUI();
   updateHealthUI();
   updateEnergyUI();
-  announcePA(saved
-    ? `Welcome back to ${saved.locationName || 'the Nowhere Line'}! Progress restored.`
-    : 'Welcome to Hit Avenue. Talk to Elena (E), customize outfits (U), or press M for the 8-stop Map.');
-});
-
-document.getElementById('newGameBtn').addEventListener('click', () => {
-  clearSavedGame();
-  state.started = true;
-  document.getElementById('titleOverlay').hidden = true;
-  audio.start();
-  audio.playDoorChime(true);
-  updateQuestTrackerUI();
-  updateHealthUI();
-  updateEnergyUI();
-  updateSaveStatusUI(null);
-  announcePA('Started a fresh journey at Hit Avenue. Talk to Elena (E) or press M for the Map.');
-});
-
-document.querySelectorAll('.char-btn').forEach((b) => b.addEventListener('click', () => selectCharacter(b.dataset.char)));
-document.getElementById('interactBtn').addEventListener('click', () => { if (state.activeAction) state.activeAction.action(); });
-
-document.getElementById('dlgTopicBtn').addEventListener('click', () => { if (state.dialogueTopicAction) state.dialogueTopicAction(); });
-document.getElementById('dlgPrimaryBtn').addEventListener('click', () => { if (state.dialoguePrimaryAction) state.dialoguePrimaryAction(); });
-document.getElementById('dlgText').addEventListener('click', finishDialogueTyping);
-document.getElementById('dlgDismissBtn').addEventListener('click', closeDialogue);
-document.getElementById('dlgCloseBtn').addEventListener('click', closeDialogue);
-
-document.querySelectorAll('.cam-btn').forEach((b) => b.addEventListener('click', () => setCameraMode(b.dataset.cam)));
-document.querySelectorAll('.char-btn').forEach((b) => b.addEventListener('click', () => selectCharacter(b.dataset.char)));
-document.getElementById('interactBtn').addEventListener('click', () => { if (state.activeAction) state.activeAction.action(); });
-
-document.getElementById('driveToggleBtn').addEventListener('click', toggleManualDrive);
-document.getElementById('sitToggleBtn').addEventListener('click', toggleSeatInTrain);
-document.getElementById('doorsToggleBtn').addEventListener('click', () => {
-  if (isInCountyJail()) {
-    announcePA('Train door controls are unavailable inside Nowhere County Jail.');
-    return;
-  }
-  if (state.activeInterior || (!state.player.aboardTrain && !train.manualDrive)) {
-    announcePA('Step aboard Nowhere Transportation 2066A to operate the sliding doors.');
-    return;
-  }
-  const ok = train.setDoors(!train.doorsOpen, audio);
-  if (!ok) announcePA('Stop Train 2066A before opening the sliding doors.');
-});
-document.getElementById('departNextBtn').addEventListener('click', dispatchOrCallTrain);
-
-document.getElementById('openMapBtn').addEventListener('click', () => openSystemMap());
-document.getElementById('closeMapBtn').addEventListener('click', () => document.getElementById('mapDialog').close());
-document.getElementById('mapDialog').addEventListener('click', (e) => {
-  if (e.target === document.getElementById('mapDialog')) document.getElementById('mapDialog').close();
-});
-
-document.getElementById('openQuestsBtn').addEventListener('click', openQuestJournal);
-document.getElementById('questTrackerBtn').addEventListener('click', openQuestJournal);
-document.getElementById('closeQuestBtn').addEventListener('click', () => document.getElementById('questDialog').close());
-document.getElementById('questDialog').addEventListener('click', (e) => {
-  if (e.target === document.getElementById('questDialog')) document.getElementById('questDialog').close();
-});
-
-document.getElementById('openWardrobeBtn').addEventListener('click', () => openWardrobe('wardrobe'));
-document.getElementById('openShopBtn').addEventListener('click', () => openWardrobe('shop'));
-document.getElementById('closeWardrobeBtn').addEventListener('click', () => document.getElementById('wardrobeDialog').close());
-document.getElementById('wardrobeDialog').addEventListener('click', (e) => {
-  if (e.target === document.getElementById('wardrobeDialog')) document.getElementById('wardrobeDialog').close();
-});
-
-function togglePhotoMode() {
-  state.hudHidden = !state.hudHidden;
-  document.getElementById('hudLayer').classList.toggle('is-hidden', state.hudHidden);
-  document.getElementById('restoreHudBtn').hidden = !state.hudHidden;
-}
-
-document.getElementById('photoModeBtn').addEventListener('click', togglePhotoMode);
-document.getElementById('restoreHudBtn').addEventListener('click', togglePhotoMode);
-
-const soundBtn = document.getElementById('soundBtn');
-const soundOn = document.getElementById('soundOnIcon');
-const soundOff = document.getElementById('soundOffIcon');
-const audioMixerPopover = document.getElementById('audioMixerPopover');
-const musicVolSlider = document.getElementById('musicVolSlider');
-const sfxVolSlider = document.getElementById('sfxVolSlider');
-const musicVolVal = document.getElementById('musicVolVal');
-const sfxVolVal = document.getElementById('sfxVolVal');
-const muteAllBtn = document.getElementById('muteAllBtn');
-
-function syncAudioUI() {
-  const mPct = Math.round(audio.musicVolume * 100);
-  const sPct = Math.round(audio.sfxVolume * 100);
-  musicVolSlider.value = String(mPct);
-  sfxVolSlider.value = String(sPct);
-  musicVolVal.textContent = `${mPct}%`;
-  sfxVolVal.textContent = `${sPct}%`;
-
-  const effectivelyMuted = !audio.enabled || (mPct === 0 && sPct === 0);
-  soundBtn.classList.toggle('is-muted', effectivelyMuted);
-  soundOn.hidden = effectivelyMuted;
-  soundOff.hidden = !effectivelyMuted;
-
-  muteAllBtn.textContent = audio.enabled ? 'Audio Active · Click to Mute' : 'Audio Muted · Click to Unmute';
-  muteAllBtn.classList.toggle('is-doors-open', audio.enabled);
-  muteAllBtn.classList.toggle('is-doors-locked', !audio.enabled);
-}
-
-// Restore saved Music & SFX volumes from localStorage
-try {
-  const savedM = localStorage.getItem('nl_music_vol');
-  const savedS = localStorage.getItem('nl_sfx_vol');
-  if (savedM !== null && Number.isFinite(Number(savedM))) audio.setMusicVolume(Number(savedM));
-  if (savedS !== null && Number.isFinite(Number(savedS))) audio.setSfxVolume(Number(savedS));
-} catch (_) { }
-syncAudioUI();
-
-const saveProgressBtn = document.getElementById('saveProgressBtn');
-const saveMenuPopover = document.getElementById('saveMenuPopover');
-const saveNowBtn = document.getElementById('saveNowBtn');
-const resetSaveBtn = document.getElementById('resetSaveBtn');
-
-saveProgressBtn.addEventListener('click', (e) => {
-  e.stopPropagation();
-  const nextOpen = saveMenuPopover.hidden;
-  saveMenuPopover.hidden = !nextOpen;
-  saveProgressBtn.setAttribute('aria-expanded', String(nextOpen));
-  if (nextOpen) {
-    audioMixerPopover.hidden = true;
-    soundBtn.setAttribute('aria-expanded', 'false');
-    resetConfirmArmed = false;
-    resetSaveBtn.textContent = 'Reset Saved Progress';
-    updateSaveStatusUI();
-  }
-});
-
-saveMenuPopover.addEventListener('pointerdown', (e) => e.stopPropagation());
-saveMenuPopover.addEventListener('click', (e) => e.stopPropagation());
-
-saveNowBtn.addEventListener('click', () => {
-  saveGameProgress(true);
-  saveMenuPopover.hidden = true;
-  saveProgressBtn.setAttribute('aria-expanded', 'false');
-});
-
-resetSaveBtn.addEventListener('click', () => {
-  if (!resetConfirmArmed) {
-    resetConfirmArmed = true;
-    resetSaveBtn.textContent = 'Click Again to Confirm Reset';
-    return;
-  }
-  state.started = false;
-  clearSavedGame();
-  window.location.reload();
-});
-
-window.addEventListener('beforeunload', () => {
-  if (state.started && !state.dead) saveGameProgress(false);
-});
-
-soundBtn.addEventListener('click', (e) => {
-  e.stopPropagation();
-  const nextOpen = audioMixerPopover.hidden;
-  audioMixerPopover.hidden = !nextOpen;
-  soundBtn.setAttribute('aria-expanded', String(nextOpen));
-  if (nextOpen) {
-    saveMenuPopover.hidden = true;
-    saveProgressBtn.setAttribute('aria-expanded', 'false');
-  }
-});
-
-audioMixerPopover.addEventListener('pointerdown', (e) => e.stopPropagation());
-audioMixerPopover.addEventListener('click', (e) => e.stopPropagation());
-
-window.addEventListener('click', () => {
-  if (!audioMixerPopover.hidden) {
-    audioMixerPopover.hidden = true;
-    soundBtn.setAttribute('aria-expanded', 'false');
-  }
-  if (!saveMenuPopover.hidden) {
-    saveMenuPopover.hidden = true;
-    saveProgressBtn.setAttribute('aria-expanded', 'false');
-    resetConfirmArmed = false;
-    resetSaveBtn.textContent = 'Reset Saved Progress';
-  }
-});
-
-musicVolSlider.addEventListener('input', () => {
-  const v = Number(musicVolSlider.value) / 100;
-  if (!audio.enabled && v > 0) audio.setEnabled(true);
-  audio.setMusicVolume(v);
-  try { localStorage.setItem('nl_music_vol', String(v)); } catch (_) { }
-  syncAudioUI();
-});
-
-sfxVolSlider.addEventListener('input', () => {
-  const v = Number(sfxVolSlider.value) / 100;
-  if (!audio.enabled && v > 0) audio.setEnabled(true);
-  audio.setSfxVolume(v);
-  try { localStorage.setItem('nl_sfx_vol', String(v)); } catch (_) { }
-  syncAudioUI();
-});
-
-muteAllBtn.addEventListener('click', () => {
-  audio.setEnabled(!audio.enabled);
-  syncAudioUI();
-});
-
-const elevCloseBtn = document.getElementById('elevCloseBtn');
-if (elevCloseBtn) elevCloseBtn.addEventListener('click', closeElevatorPanel);
-
-const carChatBtn = document.getElementById('carChatBtn');
-if (carChatBtn) carChatBtn.addEventListener('click', () => { if (state.carRide.active) chatWithCarDriver(state.carRide.car, true); });
-const carExitBtn = document.getElementById('carExitBtn');
-if (carExitBtn) carExitBtn.addEventListener('click', () => exitCarRide(false));
-
-const closeStockBtn = document.getElementById('closeStockBtn');
-if (closeStockBtn) closeStockBtn.addEventListener('click', closeAllActivities);
-const closeBeatPadBtn = document.getElementById('closeBeatPadBtn');
-if (closeBeatPadBtn) closeBeatPadBtn.addEventListener('click', closeAllActivities);
-const closeArcadeBtn = document.getElementById('closeArcadeBtn');
-if (closeArcadeBtn) closeArcadeBtn.addEventListener('click', closeAllActivities);
-const arcadeHitBtn = document.getElementById('arcadeHitBtn');
-if (arcadeHitBtn) arcadeHitBtn.addEventListener('click', hitArcadeReflex);
-
-initWardrobeUI();
-updateQuestTrackerUI();
-updateHealthUI();
-updateEnergyUI();
-updateSaveStatusUI();
-requestAnimationFrame(animate);
+  updateSaveStatusUI();
+  requestAnimationFrame(animate);
