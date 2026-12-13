@@ -5875,6 +5875,9 @@ function detectInteractables() {
     if (e.target === document.getElementById('questDialog')) document.getElementById('questDialog').close();
   });
 
+  document.getElementById('respawnStationBtn').addEventListener('click', () => respawnPlayer(false));
+  document.getElementById('restartFullBtn').addEventListener('click', () => respawnPlayer(true));
+
   document.getElementById('openWardrobeBtn').addEventListener('click', () => openWardrobe('wardrobe'));
   document.getElementById('openShopBtn').addEventListener('click', () => openWardrobe('shop'));
   document.getElementById('closeWardrobeBtn').addEventListener('click', () => document.getElementById('wardrobeDialog').close());
