@@ -439,38 +439,6 @@ export function createHumanRig(profile) {
   backGearNodes.wings = wingsNode;
 
   // 6) 10,000 CR ARTICULATED TITANIUM METAL FLIGHT WINGS (FLAPS LIVE WHEN FLYING!)
-  const titaniumMat = createMaterial({ color: '#d8e1ec', metalness: 0.94, roughness: 0.18 });
-  const darkSteelMat = createMaterial({ color: '#334155', metalness: 0.88, roughness: 0.28 });
-  const wingThrusterMat = createMaterial({ color: '#38bdf8', emissive: '#38bdf8', emissiveIntensity: 2.0, roughness: 0.15 });
-  const metalWingsNode = new Node3D().setPos(0, 0.38 * s, -0.17 * s);
-  metalWingsNode.visible = false;
-  // Dorsal mechanical spine harness
-  metalWingsNode.add(new Mesh3D(geoBox(0.22 * s, 0.30 * s, 0.09 * s), darkSteelMat).setPos(0, 0, -0.02 * s));
-  metalWingsNode.add(new Mesh3D(geoCylinder(0.045 * s, 0.055 * s, 0.14 * s, 10), wingThrusterMat).setPos(0, -0.14 * s, -0.04 * s));
-  const metalWingPivots = [];
-  [-1, 1].forEach((side) => {
-    const wp = new Node3D().setPos(side * 0.10 * s, 0.06 * s, -0.03 * s);
-    // Primary upper titanium spar
-    wp.add(new Mesh3D(geoBox(0.78 * s, 0.08 * s, 0.045 * s), darkSteelMat).setPos(side * 0.38 * s, 0.18 * s, -0.04 * s).setRot(0, side * -0.14, side * 0.28));
-    // 5 Layered Brushed-Titanium Feather Blades fanning outward!
-    const blades = [
-      { len: 0.86, y: 0.20, rotZ: 0.30, w: 0.11 },
-      { len: 0.78, y: 0.08, rotZ: 0.16, w: 0.10 },
-      { len: 0.66, y: -0.04, rotZ: 0.02, w: 0.095 },
-      { len: 0.52, y: -0.16, rotZ: -0.12, w: 0.09 },
-      { len: 0.38, y: -0.26, rotZ: -0.24, w: 0.08 }
-    ];
-    blades.forEach((b, bi) => {
-      wp.add(new Mesh3D(geoBox(b.len * s, b.w * s, 0.024 * s), titaniumMat).setPos(side * (b.len * 0.50 + 0.04) * s, b.y * s, (-0.05 - bi * 0.008) * s).setRot(0, side * -0.18, side * b.rotZ));
-    });
-    // Glowing cyan leading-edge jet strip
-    wp.add(new Mesh3D(geoBox(0.70 * s, 0.022 * s, 0.028 * s), wingThrusterMat).setPos(side * 0.40 * s, 0.24 * s, -0.02 * s).setRot(0, side * -0.14, side * 0.28));
-    metalWingsNode.add(wp);
-    metalWingPivots.push({ side, node: wp });
-  });
-  torso.add(metalWingsNode);
-  backGearNodes['metal-wings'] = metalWingsNode;
-
   // 3D 24K Gold Cuban Chain + Medallion on chest
   const goldChainNode = new Node3D();
   goldChainNode.visible = false;
@@ -765,21 +733,6 @@ export function createHumanRig(profile) {
       this.pelvis.rotation.x *= 0.82;
       this.pelvis.rotation.z *= 0.82;
       this.headGroup.rotation.x *= 0.82;
-      // Animate articulated 10,000 CR Titanium Metal Wings!
-      if (metalWingsNode.visible) {
-        const wt = performance.now() * 0.001;
-        for (const w of metalWingPivots) {
-          if (flying) {
-            const flap = Math.sin(wt * (sprinting ? 11.5 : 8.2)) * 0.46;
-            w.node.rotation.y = w.side * (-0.18 + flap * 0.55);
-            w.node.rotation.z = w.side * (0.12 + flap * 0.48);
-          } else {
-            const idleBreathe = Math.sin(wt * 2.1) * 0.05;
-            w.node.rotation.y = w.side * (-0.52 + idleBreathe);
-            w.node.rotation.z = w.side * (-0.12 + idleBreathe * 0.5);
-          }
-        }
-      }
       // Reset basketball Z-roll angles smoothly when returning to normal locomotion
       this.torso.rotation.z *= 0.82;
       this.leftArm.pivot.rotation.z *= 0.82;
