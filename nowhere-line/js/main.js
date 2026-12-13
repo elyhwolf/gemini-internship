@@ -1,8 +1,8 @@
-import { TransitAudio } from './audio.js?v=25';
-import { OUTFIT_PRESETS, PLAYER_PROFILES, createCommuterCrowd, createHumanRig } from './characters.js?v=25';
-import { Node3D, Renderer3D, clamp, lerp } from './gl.js?v=25';
-import { QUEST_DEFS, QuestManager } from './quests.js?v=25';
-import { LightRail2066A } from './train.js?v=25';
+import { TransitAudio } from './audio.js?v=26';
+import { OUTFIT_PRESETS, PLAYER_PROFILES, createCommuterCrowd, createHumanRig } from './characters.js?v=26';
+import { Node3D, Renderer3D, clamp, lerp } from './gl.js?v=26';
+import { QUEST_DEFS, QuestManager } from './quests.js?v=26';
+import { LightRail2066A } from './train.js?v=26';
 import {
   LOOP_SHIFT_Z,
   LOOP_WRAP_NORTH_Z,
@@ -21,7 +21,7 @@ import {
   getNearestStation,
   getStationById,
   isInAnyTunnel
-} from './world.js?v=25';
+} from './world.js?v=26';
 
 const CAM_MODES = ['third', 'first'];
 
@@ -2481,7 +2481,7 @@ function detectInteractables() {
   // 3. Talk to ANY Named Quest NPC, Interior NPC, or Ambient Person!
   if (!found) {
     let bestNpc = null;
-    let bestD = 3.2;
+    let bestD = state.activeInterior ? 4.2 : 3.2;
     for (const npc of crowd.npcs) {
       const d = Math.hypot(px - npc.x, pz - npc.z);
       if (d < bestD) { bestD = d; bestNpc = npc; }

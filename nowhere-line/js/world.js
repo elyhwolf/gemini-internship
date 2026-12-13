@@ -14,7 +14,7 @@ import {
   lerp,
   lerpRGB,
   parseRGB
-} from './gl.js?v=25';
+} from './gl.js?v=26';
 import {
   createAlloyWheelTexture,
   createBallastTexture,
@@ -47,7 +47,7 @@ import {
   createTerrainTexture,
   createWaterTexture,
   createWoodPlankTexture
-} from './textures.js?v=25';
+} from './textures.js?v=26';
 
 export const STATION_SPECS = [
   {
@@ -1158,7 +1158,7 @@ export function buildWorld(root) {
   // 8 NEW OFF-STATION SIDE QUEST COLLECTIBLES (Across ALL Stops + Capybara Sanctuary!)
   makeQuestProp('orchard-cider', 34.5, 0.16, 14.0, '#f59e0b', 'box');
   makeQuestProp('brass-pendulum', 32.5, 0.16, 376.0, '#eab308', 'beacon');
-  makeQuestProp('yuzu-crate', 19.8, 0.18, 708.5, '#facc15', 'box');
+  makeQuestProp('yuzu-crate', 20.7, 0.18, 708.0, '#facc15', 'box');
   makeQuestProp('harbor-bottle', 28.6, 0.42, 1091.0, '#38bdf8', 'beacon');
   makeQuestProp('ranger-radio', 33.5, 0.16, 2176.0, '#22c55e', 'box');
   makeQuestProp('tunnel-sensor', 3.2, 0.08, 2972.0, '#22d3ee', 'beacon');
@@ -2024,7 +2024,7 @@ export function buildWorld(root) {
       room.add(new Mesh3D(geoBox(3.2, 0.14, 1.0), intNeonCyan).setPos(-3.8, 1.25, -4.6));
       for (let bi = 0; bi < 6; bi++) {
         const bMat = bi % 2 === 0 ? intNeonPink : intNeonCyan;
-        const bar = new Mesh3D(geoBox(0.32, 1.4, 0.14), bMat).setPos(-5.0 + bi * 0.48, 2.0, -5.8);
+        const bar = new Mesh3D(geoBox(0.32, 1.4, 0.14), bMat).setPos(-5.0 + bi * 0.48, 2.0, -7.45);
         room.add(bar);
         interiorAnims.djBars.push({ mesh: bar, phase: bi * 0.9 });
       }

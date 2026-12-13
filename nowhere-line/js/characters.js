@@ -1,6 +1,6 @@
-import { Mesh3D, Node3D, createMaterial, geoBox, geoCone, geoCylinder, geoPlane, geoSphere, parseRGB } from './gl.js?v=25';
-import { createContactShadowTexture, createDenimTexture, createFabricWeaveTexture, createHumanFaceTexture } from './textures.js?v=25';
-import { PLATFORM_Y, STATION_SPECS } from './world.js?v=25';
+import { Mesh3D, Node3D, createMaterial, geoBox, geoCone, geoCylinder, geoPlane, geoSphere, parseRGB } from './gl.js?v=26';
+import { createContactShadowTexture, createDenimTexture, createFabricWeaveTexture, createHumanFaceTexture } from './textures.js?v=26';
+import { PLATFORM_Y, STATION_SPECS } from './world.js?v=26';
 
 export const PLAYER_PROFILES = {
   noah: {
@@ -562,7 +562,7 @@ export const NAMED_NPCS = [
     accent: '#38bdf8',
     role: 'Proprietor · Nowhere Books & Vinyl',
     interiorId: 'books',
-    x: 500, y: 0.08, z: 36, yaw: Math.PI,
+    x: 500, y: 0.08, z: 35.8, yaw: 0,
     profile: { coat: '#4c3224', shirt: '#f5efe6', pants: '#23262e', scarf: '#38bdf8', skin: '#e0be9e', hair: '#94a3b8', shoes: '#2c1e16', bag: 'none', height: 1.76, isQuestNpc: true },
     questId: 'rare-edition',
     topicLabel: 'Ask about the shop',
@@ -582,7 +582,7 @@ export const NAMED_NPCS = [
     accent: '#f59e0b',
     role: 'Head Barista · Apex Coffee Roasters',
     interiorId: 'coffee',
-    x: 500, y: 0.08, z: -4, yaw: Math.PI,
+    x: 500, y: 0.08, z: -4.2, yaw: 0,
     profile: { coat: '#292524', shirt: '#fef3c7', pants: '#1c1917', scarf: '#f59e0b', skin: '#d8ab8c', hair: '#3b2416', shoes: '#18181b', bag: 'none', height: 1.68, isQuestNpc: false },
     questId: null,
     topicLabel: 'Ask for coffee recommendations',
@@ -598,7 +598,7 @@ export const NAMED_NPCS = [
     accent: '#a855f7',
     role: 'Signal Control · Transit HQ',
     interiorId: 'hq',
-    x: 500, y: 0.08, z: 116, yaw: Math.PI,
+    x: 500, y: 0.08, z: 115.8, yaw: 0,
     profile: { coat: '#1e293b', shirt: '#e0f2fe', pants: '#0f172a', scarf: '#a855f7', skin: '#cca084', hair: '#17171a', shoes: '#111827', bag: 'none', height: 1.72, isQuestNpc: true },
     questId: 'clocktower-relay',
     topicLabel: 'Ask about the control room',
@@ -618,7 +618,7 @@ export const NAMED_NPCS = [
     accent: '#60a5fa',
     role: 'Tower Security · Metro Bank Lobby',
     interiorId: 'bank',
-    x: 500, y: 0.08, z: 76, yaw: Math.PI,
+    x: 500, y: 0.08, z: 75.8, yaw: 0,
     profile: { coat: '#172554', shirt: '#f8fafc', pants: '#0f172a', scarf: '#60a5fa', skin: '#b37e5d', hair: '#1e293b', shoes: '#090a0d', bag: 'none', height: 1.82, isQuestNpc: true },
     questId: 'city-insider',
     topicLabel: 'Ask about the district',
@@ -638,7 +638,7 @@ export const NAMED_NPCS = [
     accent: '#f472b6',
     role: 'Creative Director · Nowhere Style',
     interiorId: 'boutique',
-    x: 500, y: 0.08, z: 156, yaw: Math.PI,
+    x: 500, y: 0.08, z: 156, yaw: 0,
     profile: { coat: '#831843', shirt: '#fdf2f8', pants: '#18181b', scarf: '#f472b6', skin: '#d8b094', hair: '#1f1612', shoes: '#f8fafc', bag: 'none', height: 1.73, isQuestNpc: true },
     questId: 'fresh-fit',
     topicLabel: 'Ask about Midtown fashion',
@@ -700,7 +700,7 @@ export const NAMED_NPCS = [
     role: 'Head Chef · Starlight Ramen Bar',
     stationId: 'neon-arcade',
     interiorId: 'ramen',
-    x: 500, y: 0.08, z: 277.6, yaw: 0,
+    x: 500, y: 0.08, z: 276.15, yaw: 0,
     profile: { coat: '#1e1b2e', shirt: '#f472b6', pants: '#111827', scarf: '#ec4899', skin: '#e6c5a8', hair: '#151520', hairStyle: 'long', shoes: '#18181b', bag: 'none', height: 1.66, isQuestNpc: false },
     questId: null,
     topicLabel: 'Ask about Northstar City',
@@ -881,7 +881,7 @@ export const NAMED_NPCS = [
     accent: '#f59e0b',
     role: 'Head Concierge · Grand Hotel Lobby',
     interiorId: 'hotel-lobby',
-    x: 500, y: 0.08, z: 434.8, yaw: 0,
+    x: 500, y: 0.08, z: 434.4, yaw: 0,
     profile: { coat: '#1e1b24', shirt: '#f8fafc', pants: '#11131a', scarf: '#d4a64a', skin: '#cfa082', hair: '#2a221d', hairStyle: 'short', shoes: '#14161a', bag: 'none', height: 1.81, isQuestNpc: false },
     questId: null,
     topicLabel: 'Ask about the hotel floors',
@@ -897,7 +897,7 @@ export const NAMED_NPCS = [
     accent: '#22d3ee',
     role: 'Resident DJ · 24F Rooftop Skybar',
     interiorId: 'hotel-rooftop',
-    x: 496.2, y: 0.08, z: 534.3, yaw: 0.25,
+    x: 496.2, y: 0.08, z: 534.0, yaw: 0,
     profile: { coat: '#1b1433', shirt: '#22d3ee', pants: '#111827', scarf: '#ec4899', skin: '#a87250', hair: '#15131e', hairStyle: 'fade', shoes: '#f8fafc', bag: 'none', height: 1.77, isQuestNpc: false },
     questId: null,
     topicLabel: 'Ask about the rooftop view',
@@ -913,7 +913,7 @@ export const NAMED_NPCS = [
     accent: '#fb7185',
     role: 'Midnight Server · 24H Chrome Diner',
     interiorId: 'diner',
-    x: 498.8, y: 0.08, z: 1035.4, yaw: 0,
+    x: 498.8, y: 0.08, z: 1035.05, yaw: 0,
     profile: { coat: '#9f1239', shirt: '#fff1f2', pants: '#18181b', scarf: '#fda4af', skin: '#e2bda0', hair: '#4a2515', hairStyle: 'bob', shoes: '#18181b', bag: 'none', height: 1.67, isQuestNpc: false },
     questId: null,
     topicLabel: 'Ask about the jukebox',
@@ -929,7 +929,7 @@ export const NAMED_NPCS = [
     accent: '#38bdf8',
     role: 'Lighthouse Keeper · Harbor Bay',
     interiorId: 'lighthouse',
-    x: 501.4, y: 0.08, z: 1536.8, yaw: 0.15,
+    x: 501.4, y: 0.08, z: 1536.35, yaw: 0,
     profile: { coat: '#1e3a5f', shirt: '#f1f5f9', pants: '#1e293b', scarf: '#f59e0b', skin: '#d8ae8e', hair: '#94a3b8', hairStyle: 'short', shoes: '#2b1e16', bag: 'none', height: 1.80, isQuestNpc: false },
     questId: null,
     topicLabel: 'Ask about the Lantern Room',
@@ -945,7 +945,7 @@ export const NAMED_NPCS = [
     accent: '#ffae34',
     role: 'Orchard Brewer · Maple Press Cider Mill',
     interiorId: 'cider-mill',
-    x: 500, y: 0.08, z: 1386.2, yaw: 0,
+    x: 500, y: 0.08, z: 1385.85, yaw: 0,
     profile: { coat: '#7c2d12', shirt: '#fef3c7', pants: '#292524', scarf: '#f59e0b', skin: '#dfb89b', hair: '#5c2d16', hairStyle: 'long', shoes: '#3b2416', bag: 'none', height: 1.69, isQuestNpc: false },
     questId: null,
     topicLabel: 'Ask about the Hit Ave orchard',
@@ -1106,10 +1106,10 @@ export function createCommuterCrowd(root) {
   });
 
   const cityWalkers = [
-    { x: 13.5, zMin: 1390, zMax: 1520 },
-    { x: 31.5, zMin: 1395, zMax: 1560 },
-    { x: 31.5, zMin: 1620, zMax: 1810 },
-    { x: 13.5, zMin: 1650, zMax: 1820 },
+    { x: 12.6, zMin: 1390, zMax: 1520 },
+    { x: 33.8, zMin: 1395, zMax: 1560 },
+    { x: 33.8, zMin: 1620, zMax: 1810 },
+    { x: 12.6, zMin: 1650, zMax: 1820 },
     { x: 39.0, zMin: 1465, zMax: 1505 },
     { x: 58.0, zMin: 1465, zMax: 1505 },
     { x: 66.0, zMin: 1410, zMax: 1590 }
