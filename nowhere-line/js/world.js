@@ -1794,10 +1794,13 @@ export function buildWorld(root) {
     doorX: -19.0, doorZ: 4200, returnX: -17.8, returnZ: 4200, returnYaw: Math.PI * 0.5
   });
 
-  // 7. WATERFRONT FISHING RODS & TACKLE BOXES on Harbor Pier (x=28, z=1080) & Aurora Overlook Pier (x=31.5, z=4200)!
+  // 7. WATERFRONT FISHING RODS & TACKLE BOXES on Harbor Pier (x=28, z=1080) & ULTRA-RARE 0.001% Aurora Pier Spawn!
   const tackleMat = createMaterial({ color: '#dc2626', roughness: 0.45 });
   const rodMat = createMaterial({ color: '#eab308', roughness: 0.35, metalness: 0.4 });
-  [{ x: 28.4, z: 1080, y: 0.62 }, { x: 32.0, z: 4200, y: 0.45 }].forEach((fp) => {
+  const auroraFishingSpawned = Math.random() < 0.00001; // Exact 0.001% (1 in 100,000) mythic spawn chance!
+  const fishingSpots = [{ x: 28.4, z: 1080, y: 0.62 }];
+  if (auroraFishingSpawned) fishingSpots.push({ x: 32.0, z: 4200, y: 0.45 });
+  fishingSpots.forEach((fp) => {
     landmarksGroup.add(new Mesh3D(geoBox(0.7, 0.42, 0.46), tackleMat).setPos(fp.x, fp.y + 0.21, fp.z - 0.7));
     landmarksGroup.add(new Mesh3D(geoCylinder(0.025, 0.04, 2.4, 6), rodMat).setPos(fp.x + 0.6, fp.y + 1.1, fp.z).setRot(0, 0, -0.58));
   });
@@ -1937,9 +1940,11 @@ export function buildWorld(root) {
     { id: 'act-ns-drone', x: 14.5, z: 3112, radius: 3.5, mood: 'is-quest', kind: 'cyber-drone', label: 'Fly Cyber-Drone Through Neon Gate (+CR)' },
     { id: 'act-sky-dj', x: 14.5, z: 3356, radius: 3.4, mood: 'is-kiosk', kind: 'street-dj', label: 'Drop Live Skybridge Synth Set (+CR Tips)' },
     { id: 'act-star-claw', x: 30.5, z: 3516, radius: 3.3, mood: 'is-quest', kind: 'cyber-claw', label: 'Play Starlight Cyber-Claw Capsule (+CR Prize)' },
-    { id: 'act-aurora-obs', x: 18.5, z: 4194, radius: 3.4, mood: 'is-kiosk', kind: 'aurora-obs', label: 'Log Aurora Borealis Spectrum (+85 CR)' },
-    { id: 'act-aurora-fish', x: 31.5, z: 4200, radius: 3.2, mood: 'is-kiosk', kind: 'fish-aurora', label: 'Fish for Luminous Aurora Trout (+CR)' }
+    { id: 'act-aurora-obs', x: 18.5, z: 4194, radius: 3.4, mood: 'is-kiosk', kind: 'aurora-obs', label: 'Log Aurora Borealis Spectrum (+85 CR)' }
   ];
+  if (auroraFishingSpawned) {
+    outdoorActivities.push({ id: 'act-aurora-fish', x: 31.5, z: 4200, radius: 3.2, mood: 'is-kiosk', kind: 'fish-aurora', label: 'MYTHIC: Fish for Luminous Aurora Trout (+CR)' });
+  }
 
   root.add(landmarksGroup);
 
