@@ -14,7 +14,7 @@ import {
   lerp,
   lerpRGB,
   parseRGB
-} from './gl.js?v=23';
+} from './gl.js?v=24';
 import {
   createAlloyWheelTexture,
   createBallastTexture,
@@ -47,7 +47,7 @@ import {
   createTerrainTexture,
   createWaterTexture,
   createWoodPlankTexture
-} from './textures.js?v=23';
+} from './textures.js?v=24';
 
 export const STATION_SPECS = [
   {
@@ -2030,13 +2030,6 @@ export function buildWorld(root) {
   addTreeCluster(960, 1280, 110, ['#2e6930', '#3d7d34', '#4d8e3b'], 'deciduous', true); // Keep Harbor bay clear on East!
   addTreeCluster(1920, 2580, 340, ['#1b3329', '#213d32', '#26453a', '#162922'], 'pine', false);
   addTreeCluster(2975, 3100, 95, ['#132d2b', '#163834', '#1d4440'], 'pine', true); // Northern mountain foothills!
-
-  // Dream Alley rolling valley hills
-  const hillMat = createMaterial({ map: foliageTex, color: '#396b34', roughness: 0.92, bumpScale: 0.45, castShadow: false });
-  [
-    { x: -78, z: 720, rx: 48, ry: 28, rz: 105 },
-    { x: 84, z: 740, rx: 54, ry: 34, rz: 110 }
-  ].forEach((h) => root.add(new Mesh3D(geoSphere(1, 14, 10), hillMat).setPos(h.x, -4, h.z).setScale(h.rx, h.ry, h.rz)));
 
   // Pinecrest Ridge & Mountain Terrain Jagged Snow-Capped Alpine Peaks (flanking & towering ABOVE the 360m Mountain Tunnel!)
   const rockMat = createMaterial({ map: createRockTexture(), roughness: 0.90, bumpScale: 0.72, castShadow: false });
