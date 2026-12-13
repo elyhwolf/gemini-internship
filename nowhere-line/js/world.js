@@ -1956,6 +1956,8 @@ export function buildWorld(root) {
     { id: 'act-hit-chess', x: 16.5, z: -10.5, radius: 3.6, mood: 'is-quest', kind: 'speed-chess', label: 'Play Park Chess vs. Arthur (~1000 ELO)' },
     { id: 'act-hit-archery', x: 27.0, z: -14.0, radius: 3.6, mood: 'is-quest', kind: 'archery', label: 'Shoot Autumn Orchard Archery Range' },
     { id: 'act-hit-busker', x: 19.0, z: -22.0, radius: 3.5, mood: 'is-kiosk', kind: 'busker-stage', label: 'Perform Acoustic Busker Set' },
+    // Hit Avenue / Amber Crossing Grade Crossing (z = 180) — Interactive Lemonade Stand!
+    { id: 'act-crossing-lemonade', x: 11.5, z: 184.5, radius: 3.6, mood: 'is-seat', kind: 'lemonade-shop', label: 'Buy Fresh Crossing Lemonade (25 CR · Overcharge Energy >100!)' },
     // Amber Crossing
     { id: 'act-amber-scope', x: 18.5, z: 348, radius: 3.2, mood: 'is-kiosk', kind: 'telescope', label: 'Gaze Through Brass Valley Telescope' },
     { id: 'act-amber-vinyl', x: 18.5, z: 372, radius: 3.2, mood: 'is-quest', kind: 'vinyl-dig', label: 'Crate-Dig for Rare Vintage Vinyl' },
@@ -2230,52 +2232,35 @@ export function buildWorld(root) {
   // ALL 5 FLOORS ON EVERY SINGLE MULTI-STORY ELEVATOR!
   const GRAND_HOTEL_FLOORS = [
     { floorNum: '01', label: 'Grand Lobby & Concierge', sub: 'Street Exit · Lounge · Bell', interiorId: 'hotel-lobby' },
-    { floorNum: '02', label: 'Mezzanine Espresso & Croissant Bar', sub: 'Served Coffee & Pastries', interiorId: 'coffee' },
-    { floorNum: '03', label: 'Luxury Spa, Sauna & Heated Lap Pool', sub: 'Cedar Sauna · Indoor Pool', interiorId: 'gym' },
-    { floorNum: '04', label: 'Presidential Sky Suite', sub: 'King Bed · Jacuzzi · Minibar', interiorId: 'hotel-suite' },
-    { floorNum: '05', label: 'Rooftop Infinity Pool & Live DJ Skybar', sub: 'Heated Pool · Live Beat Pad', interiorId: 'hotel-rooftop' }
+    { floorNum: '02', label: 'Presidential Sky Suite', sub: 'King Bed · Jacuzzi · Minibar', interiorId: 'hotel-suite' },
+    { floorNum: '03', label: 'Rooftop Infinity Pool & Live DJ Skybar', sub: 'Heated Pool · Live Beat Pad', interiorId: 'hotel-rooftop' }
   ];
   const CYBER_HOTEL_FLOORS = [
     { floorNum: '01', label: 'Prism Neon Atrium', sub: 'Street Exit · Hologram Lobby', interiorId: 'cyber-hotel-lobby' },
-    { floorNum: '02', label: 'Starlight Ramen & Sushi Lounge', sub: 'Served Tonkotsu & Nigiri', interiorId: 'ramen' },
-    { floorNum: '03', label: '24H Cyber Tech Arcade Floor', sub: 'Playable Rail-Runner Reflex', interiorId: 'arcade' },
-    { floorNum: '04', label: 'Cyber Executive Sky-Suite', sub: 'Neon Canopy Bed · Holo Lounge', interiorId: 'cyber-hotel-suite' },
-    { floorNum: '05', label: 'Aurora Rooftop Pool & Skybar', sub: 'Infinity Pool · Live DJ Pad', interiorId: 'cyber-hotel-rooftop' }
+    { floorNum: '02', label: 'Cyber Executive Sky-Suite', sub: 'Neon Canopy Bed · Holo Lounge', interiorId: 'cyber-hotel-suite' },
+    { floorNum: '03', label: 'Aurora Rooftop Pool & Skybar', sub: 'Infinity Pool · Live DJ Pad', interiorId: 'cyber-hotel-rooftop' }
   ];
   const BANK_TOWER_FLOORS = [
     { floorNum: '01', label: 'Metro Tower Marble Atrium', sub: 'Street Exit · Security Desk', interiorId: 'bank' },
-    { floorNum: '02', label: 'Subterranean 24K Gold Bullion Vault', sub: 'Blast Door · Gold Reserve', interiorId: 'bank-vault' },
-    { floorNum: '03', label: 'Private Client Art & Sculpture Gallery', sub: 'Kinetic Art · Curator Tour', interiorId: 'museum' },
-    { floorNum: '04', label: 'Live Stock Market Trading Floor', sub: 'Buy/Sell Live Stocks · Market Bell', interiorId: 'bank-penthouse' },
-    { floorNum: '05', label: 'Executive Rooftop Pool & Skybar', sub: 'Skyline Views · DJ Decks', interiorId: 'hotel-rooftop' }
+    { floorNum: 'B1', label: 'Subterranean 24K Gold Bullion Vault', sub: 'Blast Door · Gold Reserve', interiorId: 'bank-vault' },
+    { floorNum: '03', label: 'Live Stock Market Trading Floor', sub: 'Buy/Sell Live Stocks · Market Bell', interiorId: 'bank-penthouse' }
   ];
   const TRANSIT_HQ_FLOORS = [
     { floorNum: '01', label: 'Signal Control Operations', sub: 'Street Exit · Rail Telemetry', interiorId: 'hq' },
-    { floorNum: '02', label: 'Motorman Espresso & Break Bar', sub: 'Served Espresso & Croissant', interiorId: 'coffee' },
-    { floorNum: '03', label: 'Nowhere Sound & PA Broadcast Lab', sub: 'Playable 8-Pad Synth & Drums', interiorId: 'studio' },
-    { floorNum: '04', label: 'Transit Finance & Stock Trading Desk', sub: 'Trade Live Nowhere Line Stocks', interiorId: 'bank-penthouse' },
-    { floorNum: '05', label: 'Holographic 12-Station Observatory', sub: 'Live 3D Mini-2066A Table', interiorId: 'hq-observatory' }
+    { floorNum: '02', label: 'Holographic 12-Station Observatory', sub: 'Live 3D Mini-2066A Table', interiorId: 'hq-observatory' }
   ];
   const APT_TOWER_FLOORS = [
     { floorNum: '01', label: 'Residential Mailroom Lobby', sub: 'Street Exit · Parcel Lockers', interiorId: 'apt-lobby' },
-    { floorNum: '02', label: 'Residents’ Bowling & Billiards Club', sub: 'Roll a 3D Strike · Pool Table', interiorId: 'bowling' },
-    { floorNum: '03', label: 'Penthouse Gamer & Synth Loft', sub: 'RGB Desk · Mini-Fridge · Sofa', interiorId: 'apt-loft' },
-    { floorNum: '04', label: 'Residents’ Heated Pool & Cedar Sauna', sub: 'Indoor Lap Pool · Treadmills', interiorId: 'gym' },
-    { floorNum: '05', label: 'Rooftop Botanical Conservatory', sub: 'Glass Greenhouse · Koi Pond', interiorId: 'apt-garden' }
+    { floorNum: '02', label: 'Penthouse Gamer & Synth Loft', sub: 'RGB Desk · Mini-Fridge · Sofa', interiorId: 'apt-loft' },
+    { floorNum: '03', label: 'Rooftop Botanical Conservatory', sub: 'Glass Greenhouse · Koi Pond', interiorId: 'apt-garden' }
   ];
   const CLOCKTOWER_FLOORS = [
     { floorNum: '01', label: 'Clockwork Gear Chamber', sub: 'Street Exit · Giant Brass Gears', interiorId: 'clocktower' },
-    { floorNum: '02', label: 'Watchmaker’s Vinyl & Archive Room', sub: 'Rare Books · Turntable', interiorId: 'books' },
-    { floorNum: '03', label: 'Heritage Sculpture Gallery', sub: 'Kinetic Art · Marble Court', interiorId: 'museum' },
-    { floorNum: '04', label: 'Clocktower 70mm Film Lounge', sub: 'Served Popcorn · Switch Reels', interiorId: 'cinema' },
-    { floorNum: '05', label: 'Great Bell Belfry Deck', sub: 'Tollable Bronze Station Bell', interiorId: 'clocktower-belfry' }
+    { floorNum: '02', label: 'Great Bell Belfry Deck', sub: 'Tollable Bronze Station Bell', interiorId: 'clocktower-belfry' }
   ];
   const LIGHTHOUSE_FLOORS = [
     { floorNum: '01', label: 'Lighthouse Keeper Quarters', sub: 'Pier Exit · Nautical Charts', interiorId: 'lighthouse' },
-    { floorNum: '02', label: 'Harbor Cider & Galley Kitchen', sub: 'Served Spiced Cider & Donuts', interiorId: 'cider-mill' },
-    { floorNum: '03', label: 'Maritime Art & Sculpture Hall', sub: 'Coastal Exhibits · Audio Tour', interiorId: 'museum' },
-    { floorNum: '04', label: 'Coastal Radio & Synth Studio', sub: 'Playable 8-Pad Synth Console', interiorId: 'studio' },
-    { floorNum: '05', label: 'Fresnel Lantern Room & Foghorn', sub: 'Spinning Beacon · Bay Foghorn', interiorId: 'lighthouse-top' }
+    { floorNum: '02', label: 'Fresnel Lantern Room & Foghorn', sub: 'Spinning Beacon · Bay Foghorn', interiorId: 'lighthouse-top' }
   ];
 
   // REAL 3D SERVED FOOD ASSETS BUILDER (Pop onto restaurant counters when ordered, consumed when eaten!)
@@ -2360,7 +2345,6 @@ export function buildWorld(root) {
     subtitle: 'ARTISAN ESPRESSO · FRESH CROISSANTS',
     floor: '#b89476', floorMap: intWoodTex, wall: '#463228', wallMap: intWallTex, ceiling: '#1e1714',
     lightColor: '#ffd699', accentColor: '#ffae34', signBg: '#1c120d',
-    elevator: { style: 'brass', floorLabel: 'FLOOR 02 · CAFE', floors: GRAND_HOTEL_FLOORS },
     populate(room, cx, cz, cols, props) {
       const counterMat = createMaterial({ map: intWoodTex, color: '#9c6b46', roughness: 0.55, bumpScale: 0.42 });
       const chromeMat = createMaterial({ map: createBrushedSteelTexture(1, 1), color: '#d8e0e8', metalness: 0.90, roughness: 0.16 });
@@ -2392,7 +2376,6 @@ export function buildWorld(root) {
     subtitle: 'RARE EDITIONS · RECORDS',
     floor: '#9c7c62', floorMap: intWoodTex, wall: '#3c3430', wallMap: intWallTex, ceiling: '#1a1716',
     lightColor: '#ffe0a8', accentColor: '#38bdf8', signBg: '#0f172a',
-    elevator: { style: 'brass', floorLabel: 'FLOOR 02 · ARCHIVE', floors: CLOCKTOWER_FLOORS },
     populate(room, cx, cz, cols, props) {
       const shelfMat = createMaterial({ map: intWoodTex, color: '#8a5d3b', roughness: 0.72, bumpScale: 0.4 });
       const bookCols = ['#b91c1c', '#1d4ed8', '#047857', '#d97706', '#6d28d9'];
@@ -2615,7 +2598,6 @@ export function buildWorld(root) {
     subtitle: 'MIDNIGHT BROTH · SALMON & TUNA NIGIRI',
     floor: '#382a24', floorMap: intWoodTex, wall: '#261b26', wallMap: intWallTex, ceiling: '#120d16',
     lightColor: '#ffae52', accentColor: '#ec4899', signBg: '#1b0d1a',
-    elevator: { style: 'cyber', floorLabel: 'FLOOR 02 · RAMEN', floors: CYBER_HOTEL_FLOORS },
     populate(room, cx, cz, cols, props) {
       const barMat = createMaterial({ map: intWoodTex, color: '#6b3f28', roughness: 0.45, bumpScale: 0.35 });
       const stoolMat = createMaterial({ color: '#ec4899', roughness: 0.5, metalness: 0.25 });
@@ -2652,7 +2634,6 @@ export function buildWorld(root) {
     subtitle: '24H NEON CABINETS · PLAYABLE REFLEX GAME',
     floor: '#1a2034', floorMap: intMarbleTex, wall: '#16142c', wallMap: intWallTex, ceiling: '#0b0a18',
     lightColor: '#38bdf8', accentColor: '#22d3ee', signBg: '#0b1024',
-    elevator: { style: 'cyber', floorLabel: 'FLOOR 03 · ARCADE', floors: CYBER_HOTEL_FLOORS },
     populate(room, cx, cz, cols, props) {
       const cabMat = createMaterial({ color: '#1e1b4b', roughness: 0.35, metalness: 0.55 });
       const scrCols = ['#22d3ee', '#ec4899', '#a855f7', '#32d583'];
@@ -2679,17 +2660,6 @@ export function buildWorld(root) {
     subtitle: 'OBSERVATORY LOUNGE · ELEVATOR TO SKYBAR',
     floor: '#242b3c', floorMap: intMarbleTex, wall: '#1b2436', wallMap: intWallTex, ceiling: '#0e1422',
     lightColor: '#a5b4fc', accentColor: '#a855f7', signBg: '#11162a',
-    elevator: {
-      style: 'cyber',
-      floorLabel: 'FLOOR 01 · GALLERY',
-      floors: [
-        { floorNum: '01', label: 'Northstar Sky-Gallery', sub: 'Street Exit · Hologram Pedestals', interiorId: 'gallery' },
-        { floorNum: '02', label: 'Starlight Ramen & Sushi Bar', sub: 'Served 3D Ramen & Nigiri Counter', interiorId: 'ramen' },
-        { floorNum: '03', label: 'Northstar Tech Arcade', sub: 'Playable Rail-Runner Reflex DX', interiorId: 'arcade' },
-        { floorNum: '04', label: 'Skyline Cyber Suite', sub: 'Panorama Glass · Floating Bed', interiorId: 'cyber-hotel-suite' },
-        { floorNum: '05', label: 'Aurora Rooftop Pool & Skybar', sub: 'Infinity Pool · Synth DJ Deck', interiorId: 'cyber-hotel-rooftop' }
-      ]
-    },
     populate(room, cx, cz, cols, props) {
       const pedMat = createMaterial({ map: intMarbleTex, color: '#e2e8f0', roughness: 0.25 });
       const holoMat = createMaterial({ color: '#c084fc', emissive: '#a855f7', emissiveIntensity: 1.9, transparent: true, opacity: 0.72 });
@@ -3168,7 +3138,6 @@ export function buildWorld(root) {
     width: 16, depth: 16, height: 5.2,
     floor: '#2b1420', floorRough: 0.88, wall: '#1d1024', ceiling: '#0d0812',
     lightColor: '#c084fc', accentColor: '#f59e0b', signBg: '#180c24',
-    elevator: { style: 'brass', floorLabel: 'FLOOR 04 · CINEMA', floors: CLOCKTOWER_FLOORS },
     populate(room, cx, cz, cols, props) {
       // Giant Glowing Widescreen Cinema Screen on North Wall!
       const scrMat = createMaterial({ color: '#bae6fd', emissive: '#38bdf8', emissiveIntensity: 1.45, roughness: 0.2 });
@@ -3207,7 +3176,6 @@ export function buildWorld(root) {
     width: 16, depth: 14,
     floor: '#6b4c38', floorMap: intWoodTex, wall: '#241e2c', wallMap: intWallTex, ceiling: '#120f18',
     lightColor: '#f0abfc', accentColor: '#ec4899', signBg: '#1f1021',
-    elevator: { style: 'steel', floorLabel: 'FLOOR 03 · STUDIO', floors: TRANSIT_HQ_FLOORS },
     populate(room, cx, cz, cols, props) {
       room.add(new Mesh3D(geoBox(5.6, 0.95, 1.65), elevDarkMat).setPos(-0.8, 0.55, -2.6));
       room.add(new Mesh3D(geoBox(5.2, 0.14, 1.25), intNeonCyan).setPos(-0.8, 1.06, -2.6).setRot(0.18, 0, 0));
@@ -3239,7 +3207,6 @@ export function buildWorld(root) {
     width: 18, depth: 16, height: 4.8,
     floor: '#cad5df', floorMap: intMarbleTex, floorRough: 0.24, wall: '#243840', wallMap: intWallTex, ceiling: '#132026',
     lightColor: '#ccfbf1', accentColor: '#2dd4bf', signBg: '#0b2229',
-    elevator: { style: 'brass', floorLabel: 'FLOOR 03 · SPA', floors: GRAND_HOTEL_FLOORS },
     populate(room, cx, cz, cols, props) {
       room.add(new Mesh3D(geoBox(6.2, 0.35, 9.6), createMaterial({ map: intMarbleTex, color: '#e2e8f0', roughness: 0.2 })).setPos(4.2, 0.22, -1.0));
       room.add(new Mesh3D(geoBox(5.4, 0.14, 8.8), intPoolMat).setPos(4.2, 0.40, -1.0));
@@ -3276,7 +3243,6 @@ export function buildWorld(root) {
     width: 16, depth: 16, height: 5.0,
     floor: '#e4e8ee', floorMap: intMarbleTex, floorRough: 0.14, wall: '#d0d6df', wallMap: intWallTex, ceiling: '#252c38',
     lightColor: '#ffffff', accentColor: '#38bdf8', signBg: '#0f172a',
-    elevator: { style: 'brass', floorLabel: 'FLOOR 03 · MUSEUM', floors: BANK_TOWER_FLOORS },
     populate(room, cx, cz, cols, props) {
       // Revolving Centerpiece Kinetic Sculpture on Marble Plinth!
       room.add(new Mesh3D(geoBox(2.2, 1.05, 2.2), createMaterial({ map: intMarbleTex, color: '#f8fafc', roughness: 0.16 })).setPos(0, 0.6, -1.0));
@@ -3310,7 +3276,6 @@ export function buildWorld(root) {
     width: 16, depth: 18, height: 4.8,
     floor: '#282234', floorMap: intWoodTex, wall: '#1f182e', wallMap: intWallTex, ceiling: '#120d1c',
     lightColor: '#f5d0fe', accentColor: '#f59e0b', signBg: '#1d1026',
-    elevator: { style: 'steel', floorLabel: 'FLOOR 02 · BOWLING', localZ: 5.4, floors: APT_TOWER_FLOORS },
     populate(room, cx, cz, cols, props) {
       const laneMat = createMaterial({ map: intWoodTex, color: '#d8ab72', roughness: 0.18, metalness: 0.12 });
       const pinMat = createMaterial({ color: '#f8fafc', roughness: 0.25 });
@@ -3408,7 +3373,6 @@ export function buildWorld(root) {
     subtitle: 'HEIRLOOM APPLE PRESS · SERVED CIDER & DONUTS',
     floor: '#7a5233', floorMap: intWoodTex, wall: '#4d301e', wallMap: intWoodTex, ceiling: '#2b1b11',
     lightColor: '#ffcf80', accentColor: '#ffae34', signBg: '#2b160c',
-    elevator: { style: 'steel', floorLabel: 'FLOOR 02 · GALLEY', floors: LIGHTHOUSE_FLOORS },
     populate(room, cx, cz, cols, props) {
       [-5.2, 5.2].forEach((bx) => {
         [-3.2, -1.2, 0.8].forEach((bz) => {
@@ -3583,7 +3547,6 @@ export function buildWorld(root) {
     subtitle: 'STONE HEARTH · HOT COCOA BAR · 5F LIFT',
     floor: '#6b482e', floorMap: intWoodTex, wall: '#543824', wallMap: intWoodTex, ceiling: '#332014',
     lightColor: '#ffbe70', accentColor: '#ffae34', signBg: '#23160f',
-    elevator: { style: 'brass', floorLabel: 'FLOOR 01 · LODGE', floors: GRAND_HOTEL_FLOORS },
     populate(room, cx, cz, cols, props) {
       room.add(new Mesh3D(geoBox(2.8, 3.6, 1.3), stoneRimMat).setPos(0, 1.85, -5.8));
       room.add(new Mesh3D(geoBox(1.4, 0.9, 0.3), createMaterial({ color: '#ff8822', emissive: '#ff5500', emissiveIntensity: 3.2 })).setPos(0, 0.72, -5.1));
@@ -4256,6 +4219,43 @@ export function buildWorld(root) {
       crossingLights.push({ mat: bulbMat, z: cz, phase: side > 0 ? 0 : Math.PI });
     });
   });
+
+  // Autumn Crossing 3D Lemonade Stand at z = 180 (Buy Lemonade with Credits for >100 Overcharged Energy!)
+  {
+    const lx = 11.5, lz = 185.6;
+    const lemWoodMat = createMaterial({ map: createWoodPlankTexture('#a16207', 2, 2), color: '#d99a4e', roughness: 0.78 });
+    const lemYellowMat = createMaterial({ color: '#facc15', emissive: '#eab308', emissiveIntensity: 0.28, roughness: 0.35 });
+    const lemWhiteMat = createMaterial({ color: '#fefce8', roughness: 0.55 });
+    const lemGlassMat = createMaterial({ color: '#fde047', emissive: '#facc15', emissiveIntensity: 0.55, roughness: 0.12, metalness: 0.15 });
+    // Wooden counter & side posts
+    root.add(new Mesh3D(geoBox(3.0, 1.05, 1.25), lemWoodMat).setPos(lx, 0.56, lz));
+    root.add(new Mesh3D(geoBox(3.15, 0.12, 1.42), lemWhiteMat).setPos(lx, 1.12, lz));
+    [[-1.38, -0.52], [1.38, -0.52], [-1.38, 0.52], [1.38, 0.52]].forEach(([px, pz]) => {
+      root.add(new Mesh3D(geoBox(0.11, 2.55, 0.11), lemWoodMat).setPos(lx + px, 1.32, lz + pz));
+    });
+    // Yellow & cream striped canopy awning
+    for (let si = 0; si < 5; si++) {
+      root.add(new Mesh3D(geoBox(0.66, 0.14, 1.85), si % 2 === 0 ? lemYellowMat : lemWhiteMat).setPos(lx - 1.32 + si * 0.66, 2.66, lz).setRot(0.12, 0, 0));
+    }
+    // Glowing signboard on the canopy header
+    const lemSignTex = createStorefrontSignTexture('FRESH LEMONADE', '25 CR · OVERCHARGE ENERGY >100', '#422006', '#facc15');
+    root.add(new Mesh3D(geoPlane(2.9, 0.68), createMaterial({ map: lemSignTex, emissiveMap: lemSignTex, emissive: '#ffffff', emissiveIntensity: 0.92, doubleSided: true })).setPos(lx, 2.28, lz - 0.64).setRot(0, Math.PI, 0));
+    // Glass lemonade pitcher + stacked yellow cups on the counter!
+    root.add(new Mesh3D(geoCylinder(0.14, 0.18, 0.36, 10), lemGlassMat).setPos(lx - 0.55, 1.36, lz - 0.15));
+    [0.25, 0.52, 0.78].forEach((cx) => {
+      root.add(new Mesh3D(geoCylinder(0.065, 0.05, 0.18, 8), lemYellowMat).setPos(lx + cx, 1.27, lz - 0.22));
+    });
+    // Friendly 3D Lemonade Vendor standing behind the counter!
+    const lemVendor = makeCarExitDriver('#eab308');
+    lemVendor.root.visible = true;
+    lemVendor.root.setPos(lx, 0.08, lz + 0.95).setRot(0, Math.PI, 0);
+    root.add(lemVendor.root);
+    // Warm lantern light + solid collider (zero noclip!)
+    const lemLight = new PointLight3D('#fde047', 11, 22).setPos(lx, 2.4, lz - 0.8);
+    root.add(lemLight);
+    lampLights.push({ light: lemLight, stationZ: 180, baseIntensity: 11, range: 95 });
+    buildingColliders.push({ minX: lx - 1.65, maxX: lx + 1.65, minZ: lz - 0.75, maxZ: lz + 1.35, maxY: 2.75 });
+  }
 
   const trunkMat = createMaterial({ map: createBarkTexture(), roughness: 0.94, bumpScale: 0.68 });
   const crownMat = createMaterial({ map: foliageTex, color: '#ffffff', roughness: 0.86, bumpScale: 0.55 });

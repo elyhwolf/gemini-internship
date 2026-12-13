@@ -23,7 +23,7 @@ import {
   getNearestStation,
   getStationById,
   isInAnyTunnel
-} from './world.js?v=61';
+} from './world.js?v=63';
 
 const CAM_MODES = ['third', 'first'];
 
@@ -207,7 +207,7 @@ function saveGearVault() {
       teleportTokens: state.teleportTokens
     };
     localStorage.setItem(LOCKER_VAULT_KEY, JSON.stringify(vault));
-  } catch (_) {}
+  } catch (_) { }
 }
 
 function restoreGearVault(fallbackSaved = null) {
@@ -215,7 +215,7 @@ function restoreGearVault(fallbackSaved = null) {
   try {
     const raw = localStorage.getItem(LOCKER_VAULT_KEY);
     if (raw) vault = JSON.parse(raw);
-  } catch (_) {}
+  } catch (_) { }
   const src = vault || fallbackSaved;
   if (!src || typeof src !== 'object') return;
   if (Array.isArray(src.unlockedChars)) {
@@ -338,7 +338,7 @@ function saveGameProgress(manual = false) {
 function applySavedGame(data) {
   if (!data) return;
   if (typeof data.hp === 'number') state.hp = clamp(data.hp, 15, 100);
-  if (typeof data.energy === 'number') state.energy = clamp(data.energy, 10, 100);
+  if (typeof data.energy === 'number') state.energy = clamp(data.energy, 10, 200);
   state.exhausted = false;
   state.passValidated = Boolean(data.passValidated);
   const passPill = document.getElementById('passPill');
@@ -486,14 +486,17 @@ function updateEnergyUI() {
   const fill = document.getElementById('energyBarFill');
   const label = document.getElementById('energyLabel');
   if (!fill || !label) return;
-  const pct = clamp(Math.round(state.energy), 0, 100);
+  const val = clamp(Math.round(state.energy), 0, 200);
+  const pct = clamp(val, 0, 100);
+  const over = val > 100;
   fill.style.width = `${pct}%`;
   fill.classList.toggle('is-exhausted', state.exhausted);
-  fill.classList.toggle('is-low', !state.exhausted && pct <= 28);
-  fill.classList.toggle('is-resting', state.player.seated && pct < 100);
+  fill.classList.toggle('is-low', !state.exhausted && val <= 28);
+  fill.classList.toggle('is-resting', state.player.seated && val < 100);
+  fill.classList.toggle('is-overcharged', over);
   label.textContent = state.exhausted
-    ? `EXHAUSTED ${pct}%`
-    : (state.player.seated && pct < 100 ? `RESTING +NRG ${pct}%` : `ENERGY ${pct}`);
+    ? `EXHAUSTED ${val}%`
+    : (over ? `OVERCHARGED ${val}` : (state.player.seated && val < 100 ? `RESTING +NRG ${val}%` : `ENERGY ${val}`));
 }
 
 function triggerGameOver(reason) {
@@ -2271,7 +2274,7 @@ function triggerInteriorProp(prop) {
     return;
   } else if (prop.actionType === 'boost') {
     state.hp = 100;
-    state.energy = 100;
+    if (state.energy < 100) state.energy = 100;
     state.exhausted = false;
     updateHealthUI();
     updateEnergyUI();
@@ -2530,7 +2533,7 @@ function startLiveActivity(kind, opts = {}) {
     la.eatTimer = 2.0;
     la.eatMsg = opts.msg || 'Refreshed! Health & Sprint Energy restored to 100%.';
     state.hp = 100;
-    state.energy = 100;
+    if (state.energy < 100) state.energy = 100;
     state.exhausted = false;
     updateHealthUI();
     updateEnergyUI();
@@ -2740,7 +2743,7 @@ function updateLiveActivity(dt) {
   if (la.kind === 'swim' && la.pool) {
     const p = la.pool;
     state.hp = Math.min(100, state.hp + 25 * dt);
-    state.energy = Math.min(100, state.energy + 35 * dt);
+    if (state.energy < 100) state.energy = Math.min(100, state.energy + 35 * dt);
     state.exhausted = false;
     updateHealthUI();
     updateEnergyUI();
@@ -3194,16 +3197,16 @@ function renderCharacterSvg(profile, outfit = {}) {
   const backSvg = outfit.backGear === 'metal-wings'
     ? `<path d="M44 74 L4 40 L14 62 L8 76 L26 84 L44 88 Z" fill="#cbd5e1" stroke="#38bdf8" stroke-width="1.4"/><path d="M76 74 L116 40 L106 62 L112 76 L94 84 L76 88 Z" fill="#cbd5e1" stroke="#38bdf8" stroke-width="1.4"/>`
     : outfit.backGear === 'wings'
-    ? `<path d="M40 76 L6 46 L14 82 L36 92 Z" fill="${outfit.backAccent || '#38bdf8'}" opacity="0.72"/><path d="M80 76 L114 46 L106 82 L84 92 Z" fill="${outfit.backAccent || '#38bdf8'}" opacity="0.72"/>`
-    : outfit.backGear === 'cape'
-      ? `<path d="M24 62 L96 62 L106 132 L14 132 Z" fill="${outfit.backColor || '#991b1b'}" opacity="0.92"/>`
-      : outfit.backGear === 'jetpack'
-        ? `<rect x="16" y="64" width="16" height="38" rx="5" fill="#475569"/><rect x="88" y="64" width="16" height="38" rx="5" fill="#475569"/>`
-        : outfit.backGear === 'katana'
-          ? `<line x1="22" y1="112" x2="96" y2="38" stroke="#0f172a" stroke-width="6"/><line x1="88" y1="46" x2="102" y2="32" stroke="${outfit.backAccent || '#ec4899'}" stroke-width="5"/>`
-          : outfit.backGear === 'guitar'
-            ? `<line x1="78" y1="54" x2="104" y2="26" stroke="#fde68a" stroke-width="5"/>`
-            : '';
+      ? `<path d="M40 76 L6 46 L14 82 L36 92 Z" fill="${outfit.backAccent || '#38bdf8'}" opacity="0.72"/><path d="M80 76 L114 46 L106 82 L84 92 Z" fill="${outfit.backAccent || '#38bdf8'}" opacity="0.72"/>`
+      : outfit.backGear === 'cape'
+        ? `<path d="M24 62 L96 62 L106 132 L14 132 Z" fill="${outfit.backColor || '#991b1b'}" opacity="0.92"/>`
+        : outfit.backGear === 'jetpack'
+          ? `<rect x="16" y="64" width="16" height="38" rx="5" fill="#475569"/><rect x="88" y="64" width="16" height="38" rx="5" fill="#475569"/>`
+          : outfit.backGear === 'katana'
+            ? `<line x1="22" y1="112" x2="96" y2="38" stroke="#0f172a" stroke-width="6"/><line x1="88" y1="46" x2="102" y2="32" stroke="${outfit.backAccent || '#ec4899'}" stroke-width="5"/>`
+            : outfit.backGear === 'guitar'
+              ? `<line x1="78" y1="54" x2="104" y2="26" stroke="#fde68a" stroke-width="5"/>`
+              : '';
   const hatSvg = outfit.hat === 'crown'
     ? `<path d="M41 24 L44 8 L52 16 L60 4 L68 16 L76 8 L79 24 Z" fill="#fbbf24" stroke="#fef08a" stroke-width="1.2"/><circle cx="60" cy="18" r="2.6" fill="#ef4444"/>`
     : outfit.hat === 'tophat'
@@ -4992,6 +4995,34 @@ function detectInteractables() {
               playableModals.openLens(act.kind === 'aurora-obs' ? 'aurora' : 'telescope');
             } else if (act.kind === 'vinyl-dig') {
               playableModals.openVinyl();
+            } else if (act.kind === 'lemonade-shop') {
+              quests.onTalkToPerson('vendor-crossing-lemonade');
+              updateQuestTrackerUI();
+              const buyLemonade = (cost, boost, label) => {
+                if (quests.credits < cost) {
+                  audio.playMetalClank();
+                  announcePA(`Not enough credits — need ${cost} CR (you have ${quests.credits} CR).`);
+                  return;
+                }
+                quests.credits -= cost;
+                state.energy = Math.min(200, Math.max(state.energy, 100) + boost);
+                state.exhausted = false;
+                updateEnergyUI();
+                updateQuestTrackerUI();
+                saveGameProgress(false);
+                closeDialogue();
+                startLiveActivity('eat', { title: label, msg: `Drank ${label}! Energy overcharged to ${Math.round(state.energy)}!` });
+              };
+              openDialogue({
+                initials: 'CL',
+                name: 'Clara · Autumn Crossing Lemonade',
+                role: 'ROADSIDE STAND · OVERCHARGE ENERGY (>100)',
+                text: `Freshly squeezed autumn citrus right by the tracks! Spend credits to boost your Sprint Energy past 100 (up to 200 MAX). You currently have ${quests.credits} CR and ${Math.round(state.energy)} Energy.`,
+                primaryLabel: 'Buy Fresh Lemonade (25 CR · +50 Energy)',
+                onPrimary: () => buyLemonade(25, 50, 'Fresh Crossing Lemonade'),
+                topicLabel: 'Buy Super Citrus Pitcher (60 CR · +100 Energy)',
+                onTopic: () => buyLemonade(60, 100, 'Super Citrus Pitcher')
+              });
             } else if (act.kind === 'cider-press' || act.kind === 'yuzu-stand' || act.kind === 'lobster-roll' || act.kind === 'street-food' || act.kind === 'gelato' || act.kind === 'bonfire') {
               const info = {
                 'cider-press': { title: 'Warm Spiced Apple Cider', msg: 'Pressed & sipped fresh Hit Avenue spiced apple cider! HP & Energy 100%.' },
@@ -5424,14 +5455,14 @@ function animate(now) {
       }
     } else {
       const regenRate = state.player.seated ? 36 : (isMoving ? 14 : 24);
-      state.energy = Math.min(100, state.energy + regenRate * dt);
+      if (state.energy < 100) state.energy = Math.min(100, state.energy + regenRate * dt);
       if (state.exhausted && state.energy >= 22) state.exhausted = false;
     }
     updateEnergyUI();
 
     if (state.liveAct.active) {
-    if (!frozen) moveSpeed = updateLiveActivity(dt);
-  } else if (state.hoops.active) {
+      if (!frozen) moveSpeed = updateLiveActivity(dt);
+    } else if (state.hoops.active) {
       // Smooth NBA 2K26 athletic court momentum & deceleration (zero jerky start/stop!)
       let targetVx = 0, targetVz = 0;
       if (isMoving) {
@@ -5650,7 +5681,7 @@ function animate(now) {
   if (state.carRide.active && state.carRide.car) {
     const car = state.carRide.car;
     if (state.energy < 100) {
-      state.energy = Math.min(100, state.energy + 36 * dt);
+      if (state.energy < 100) state.energy = Math.min(100, state.energy + 36 * dt);
       if (state.exhausted && state.energy >= 22) state.exhausted = false;
       updateEnergyUI();
     }
