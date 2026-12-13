@@ -2820,9 +2820,10 @@ export function buildWorld(root) {
           sfx: 'dj', message: 'Rooftop 8-Pad DJ & Synth Console ready!'
         },
         {
-          id: 'roof-pool', x: cx - 0.8, z: cz - 1.6, radius: 2.4, mood: 'is-seat',
-          label: 'Take a Dip in the 24F Infinity Pool (+Energy)', actionType: 'boost',
-          sfx: 'splash', message: 'Refreshing swim above the Nowhere City skyline! Health & Sprint Energy at 100%.'
+          id: 'roof-pool', x: cx - 0.8, z: cz - 1.6, radius: 2.6, mood: 'is-seat',
+          label: 'Swim in the 24F Infinity Pool (Playable!)', actionType: 'swim',
+          poolBounds: { minX: cx + 0.9, maxX: cx + 5.5, minZ: cz - 4.5, maxZ: cz + 1.3, waterY: 0.42, exitX: cx - 0.8, exitZ: cz - 1.6, color: '#2dd4bf', name: '24F Infinity Pool' },
+          sfx: 'splash', message: 'Dove into the 24F Infinity Pool! Use WASD to swim, SPACE to splash, E/ESC to climb out.'
         }
       );
     }
@@ -2904,9 +2905,10 @@ export function buildWorld(root) {
           sfx: 'dj', message: 'Emerald & cyan aurora lasers sweep across the 36th-floor rooftop!'
         },
         {
-          id: 'aurora-pool', x: cx - 0.8, z: cz - 1.5, radius: 2.5, mood: 'is-seat',
-          label: 'Swim in Heated Aurora Pool (+Full HP/Energy)', actionType: 'boost',
-          sfx: 'splash', message: 'Steaming rooftop soak beneath the northern lights! Full HP & Sprint Energy.'
+          id: 'aurora-pool', x: cx - 0.8, z: cz - 1.5, radius: 2.6, mood: 'is-seat',
+          label: 'Swim in Heated Aurora Pool (Playable!)', actionType: 'swim',
+          poolBounds: { minX: cx + 0.8, maxX: cx + 5.6, minZ: cz - 4.4, maxZ: cz + 1.4, waterY: 0.42, exitX: cx - 0.8, exitZ: cz - 1.5, color: '#34d399', name: '36F Aurora Rooftop Pool' },
+          sfx: 'splash', message: 'Dove into the 36F Aurora Rooftop Pool! Use WASD to swim, SPACE to splash, E/ESC to climb out.'
         }
       );
     }
@@ -3253,9 +3255,10 @@ export function buildWorld(root) {
           sfx: 'chime', message: 'Aromatic cedar steam melts all fatigue! Health & Sprint Energy at 100%.'
         },
         {
-          id: 'gym-pool', x: cx + 0.2, z: cz - 1.0, radius: 2.4, mood: 'is-kiosk',
-          label: 'Swim Laps in Heated Indoor Pool', actionType: 'boost',
-          sfx: 'splash', message: 'Four crisp freestyle laps! Feel energized and ready to sprint.'
+          id: 'gym-pool', x: cx + 0.2, z: cz - 1.0, radius: 2.6, mood: 'is-kiosk',
+          label: 'Swim Laps in Heated Indoor Pool (Playable!)', actionType: 'swim',
+          poolBounds: { minX: cx + 1.9, maxX: cx + 6.5, minZ: cz - 4.9, maxZ: cz + 2.9, waterY: 0.34, exitX: cx + 0.2, exitZ: cz - 1.0, color: '#38bdf8', name: 'Heated Indoor Lap Pool' },
+          sfx: 'splash', message: 'Dove into the Heated Indoor Lap Pool! Use WASD to swim laps, SPACE to splash, E/ESC to exit.'
         }
       );
     }
@@ -3327,24 +3330,37 @@ export function buildWorld(root) {
       });
       // Solid Lane Guardrail so players bowl from the foul line without walking on the waxed lanes
       cols.push({ minX: cx - 5.6, maxX: cx - 0.1, minZ: cz - 7.8, maxZ: cz + 2.8 });
-      // Animated 3D Neon Bowling Ball waiting on Lane 1!
+      // Animated 3D Neon Bowling Ball waiting on Lane 1 + Glowing Aim Guide!
       const bBall = new Mesh3D(geoSphere(0.24, 12, 10), createMaterial({ color: '#ec4899', emissive: '#be185d', emissiveIntensity: 0.5, roughness: 0.15 })).setPos(-4.2, 0.42, 2.8);
       room.add(bBall);
       interiorAnims.bowlingBall = bBall;
-      // Emerald Felt Billiards / Pool Table on East Side!
+      const bGuide = new Mesh3D(geoBox(0.08, 0.03, 9.2), createMaterial({ color: '#38bdf8', emissive: '#38bdf8', emissiveIntensity: 1.8 })).setPos(-4.2, 0.22, -1.9);
+      bGuide.visible = false;
+      room.add(bGuide);
+      interiorAnims.bowlingGuide = bGuide;
+      // Emerald Felt Billiards / Pool Table on East Side with 3D Animated Billiard Balls!
       room.add(new Mesh3D(geoBox(2.4, 0.92, 4.2), warmTimberMat).setPos(4.5, 0.52, -0.6));
       room.add(new Mesh3D(geoBox(2.0, 0.08, 3.8), createMaterial({ color: '#059669', roughness: 0.85 })).setPos(4.5, 1.0, -0.6));
+      const poolBallColors = ['#f8fafc', '#facc15', '#2563eb', '#dc2626', '#7c3aed', '#f97316', '#16a34a', '#111827'];
+      interiorAnims.billiardsBalls = [];
+      poolBallColors.forEach((col, bi) => {
+        const bx = bi === 0 ? 4.5 : 4.5 + ((bi % 3) - 1) * 0.16;
+        const bz = bi === 0 ? 0.65 : -1.2 - Math.floor((bi - 1) / 3) * 0.16;
+        const bm = new Mesh3D(geoSphere(0.068, 8, 6), createMaterial({ color: col, roughness: 0.18, metalness: 0.1 })).setPos(bx, 1.11, bz);
+        room.add(bm);
+        interiorAnims.billiardsBalls.push({ mesh: bm, baseX: bx, baseZ: bz, x: bx, z: bz, vx: 0, vz: 0 });
+      });
       cols.push({ minX: cx + 3.1, maxX: cx + 5.9, minZ: cz - 2.9, maxZ: cz + 1.7 });
       props.push(
         {
           id: 'bowling-roll', x: cx - 4.2, z: cz + 4.4, radius: 2.6, mood: 'is-quest',
-          label: 'Roll Bowling Ball Down Lane 1 (STRIKE!)', actionType: 'bowling',
-          sfx: 'bowling', message: 'STRIKE!! All 10 pins sent flying down Lane 1!'
+          label: 'Play Interactive 3D Bowling (Lane 1)', actionType: 'bowling',
+          sfx: 'bowling', message: 'Stepped up to Lane 1! Use A/D to aim, hold SPACE to power your roll!'
         },
         {
           id: 'bowling-pool', x: cx + 2.4, z: cz - 0.6, radius: 2.4, mood: 'is-seat',
-          label: 'Break the Rack on the Pool Table', actionType: 'chime',
-          sfx: 'metal', message: 'CRACK! Clean 8-ball break — three stripes drop straight into the corner pockets!'
+          label: 'Break the Rack on the Pool Table', actionType: 'billiards',
+          sfx: 'metal', message: 'CRACK! Clean 8-ball break — billiard balls scatter across the felt!'
         }
       );
     }
@@ -3654,9 +3670,175 @@ export function buildWorld(root) {
     });
   }
 
-  function triggerBowlingStrike() {
+  // Interactive 3D Bowling Physics (aimOffset: -0.9..+0.9, hook: -0.6..+0.6, power: 0.4..1.0)
+  function setBowlingGuide(visible, aimOffset = 0) {
+    if (!interiorAnims.bowlingGuide) return;
+    interiorAnims.bowlingGuide.visible = Boolean(visible);
+    interiorAnims.bowlingGuide.position.x = -4.2 + aimOffset;
+    if (interiorAnims.bowlingBall && !interiorAnims.bowlingActive) {
+      interiorAnims.bowlingBall.setPos(-4.2 + aimOffset, 0.42, 2.8);
+    }
+  }
+
+  function triggerBowlingRoll(aimOffset = 0, hook = 0, power = 0.85, onResult = null) {
     interiorAnims.bowlingActive = true;
     interiorAnims.bowlingTimer = 0.01;
+    interiorAnims.bowlingAim = aimOffset;
+    interiorAnims.bowlingHook = hook;
+    interiorAnims.bowlingPower = Math.max(0.45, Math.min(1.0, power));
+    interiorAnims.bowlingOnResult = onResult;
+    interiorAnims.bowlingImpactDone = false;
+    interiorAnims.bowlingHitPins = new Set();
+    if (interiorAnims.bowlingGuide) interiorAnims.bowlingGuide.visible = false;
+  }
+
+  function triggerBowlingStrike() {
+    triggerBowlingRoll(0, 0, 0.92, null);
+  }
+
+  function triggerBilliardsBreak() {
+    if (!interiorAnims.billiardsBalls) return;
+    interiorAnims.billiardsTimer = 3.2;
+    interiorAnims.billiardsBalls.forEach((b, idx) => {
+      b.x = b.baseX;
+      b.z = b.baseZ;
+      if (idx === 0) {
+        b.vx = (Math.random() - 0.5) * 0.4;
+        b.vz = -4.8;
+      } else {
+        const ang = (idx / 7) * Math.PI * 2 + (Math.random() - 0.5) * 0.5;
+        const spd = 1.6 + Math.random() * 2.4;
+        b.vx = Math.cos(ang) * spd;
+        b.vz = Math.sin(ang) * spd - 0.8;
+      }
+    });
+  }
+
+  // Live 3D Activity Effects (Arrows, Axes, Snowballs, Gold Coins, Water Ripples, Fishing Bobber, Drone, Snowman Props!)
+  const activityFxGroup = new Node3D();
+  root.add(activityFxGroup);
+  const fxProjectiles = [];
+  const fxStuckProps = [];
+  const fxRipples = [];
+
+  const fxArrowShaftMat = createMaterial({ color: '#92400e', roughness: 0.72 });
+  const fxArrowFletchMat = createMaterial({ color: '#ef4444', roughness: 0.55 });
+  const fxSteelMat = createMaterial({ color: '#e2e8f0', metalness: 0.9, roughness: 0.18 });
+  const fxSnowMat = createMaterial({ color: '#f8fafc', roughness: 0.9 });
+  const fxGoldMat = createMaterial({ color: '#facc15', emissive: '#ca8a04', emissiveIntensity: 0.7, metalness: 0.9, roughness: 0.14 });
+  const fxCyanMat = createMaterial({ color: '#67e8f9', emissive: '#06b6d4', emissiveIntensity: 1.9 });
+  const fxBobberMat = createMaterial({ color: '#ef4444', emissive: '#b91c1c', emissiveIntensity: 0.5 });
+
+  // 3D Target Reticle Ring (shows aim point on Archery / Axe / Snowball targets)
+  const rangeReticle = new Node3D();
+  rangeReticle.add(new Mesh3D(geoCylinder(0.24, 0.24, 0.05, 16), fxCyanMat).setRot(0, 0, Math.PI * 0.5));
+  rangeReticle.visible = false;
+  activityFxGroup.add(rangeReticle);
+
+  function setRangeGuide(visible, x = 0, y = 1.2, z = 0, rotY = 0) {
+    rangeReticle.visible = Boolean(visible);
+    if (visible) rangeReticle.setPos(x, y, z).setRot(0, rotY, 0);
+  }
+
+  // 3D Fishing Bobber
+  const fishingBobber = new Node3D();
+  fishingBobber.add(new Mesh3D(geoSphere(0.11, 10, 8), fxBobberMat));
+  fishingBobber.add(new Mesh3D(geoCylinder(0.018, 0.018, 0.26, 6), fxSnowMat).setPos(0, 0.14, 0));
+  fishingBobber.visible = false;
+  activityFxGroup.add(fishingBobber);
+  const fishingState = { active: false, x: 0, y: 0, z: 0, biting: false };
+
+  function setFishingBobber(visible, x = 0, y = 0, z = 0, biting = false) {
+    fishingState.active = Boolean(visible);
+    fishingState.x = x;
+    fishingState.y = y;
+    fishingState.z = z;
+    fishingState.biting = Boolean(biting);
+    fishingBobber.visible = Boolean(visible);
+    if (visible) fishingBobber.setPos(x, y, z);
+  }
+
+  // 3D Cyber-Drone (Northstar Gateway Neon Gate)
+  const cyberDroneNode = new Node3D();
+  cyberDroneNode.add(new Mesh3D(geoBox(0.55, 0.14, 0.55), createMaterial({ color: '#0f172a', metalness: 0.75, roughness: 0.25 })));
+  cyberDroneNode.add(new Mesh3D(geoBox(0.62, 0.05, 0.14), fxCyanMat).setPos(0, 0.02, 0));
+  const droneRotors = [];
+  [[-0.38, -0.38], [0.38, -0.38], [-0.38, 0.38], [0.38, 0.38]].forEach(([rx, rz]) => {
+    cyberDroneNode.add(new Mesh3D(geoBox(0.22, 0.04, 0.06), fxSteelMat).setPos(rx * 0.55, 0.04, rz * 0.55).setRot(0, Math.atan2(rx, rz), 0));
+    const rotor = new Mesh3D(geoCylinder(0.20, 0.20, 0.025, 10), fxCyanMat).setPos(rx, 0.09, rz);
+    cyberDroneNode.add(rotor);
+    droneRotors.push(rotor);
+  });
+  cyberDroneNode.visible = false;
+  activityFxGroup.add(cyberDroneNode);
+
+  function setCyberDrone(visible, x = 14.5, y = 2.0, z = 3112, yaw = 0, pitch = 0, roll = 0) {
+    cyberDroneNode.visible = Boolean(visible);
+    if (visible) cyberDroneNode.setPos(x, y, z).setRot(pitch, yaw, roll);
+  }
+
+  // 3D Snowman Sculpting Accessories (Mountain Terrain z=2518, x=-16.5)
+  const snowmanAcc = new Node3D().setPos(-16.5, 0, 2518);
+  const snowStage1 = new Node3D(); // Coal eyes + carrot nose
+  const coalMat = createMaterial({ color: '#111827', roughness: 0.9 });
+  const carrotMat = createMaterial({ color: '#f97316', roughness: 0.7 });
+  snowStage1.add(new Mesh3D(geoSphere(0.05, 8, 6), coalMat).setPos(0.28, 2.30, -0.10));
+  snowStage1.add(new Mesh3D(geoSphere(0.05, 8, 6), coalMat).setPos(0.28, 2.30, 0.10));
+  snowStage1.add(new Mesh3D(geoCone(0.055, 0.30, 8), carrotMat).setPos(0.42, 2.20, 0).setRot(0, 0, -Math.PI * 0.5));
+  snowStage1.visible = false;
+  const snowStage2 = new Node3D(); // Red scarf + stick arms
+  snowStage2.add(new Mesh3D(geoCylinder(0.36, 0.38, 0.14, 12), fxArrowFletchMat).setPos(0, 1.94, 0));
+  snowStage2.add(new Mesh3D(geoCylinder(0.035, 0.04, 1.1, 6), fxArrowShaftMat).setPos(0, 1.66, 0.78).setRot(1.15, 0, 0));
+  snowStage2.add(new Mesh3D(geoCylinder(0.035, 0.04, 1.1, 6), fxArrowShaftMat).setPos(0, 1.66, -0.78).setRot(-1.15, 0, 0));
+  snowStage2.visible = false;
+  const snowStage3 = new Node3D(); // Classic Top Hat
+  snowStage3.add(new Mesh3D(geoCylinder(0.44, 0.44, 0.06, 14), coalMat).setPos(0, 2.50, 0));
+  snowStage3.add(new Mesh3D(geoCylinder(0.28, 0.30, 0.46, 14), coalMat).setPos(0, 2.75, 0));
+  snowStage3.add(new Mesh3D(geoCylinder(0.305, 0.305, 0.08, 14), fxArrowFletchMat).setPos(0, 2.58, 0));
+  snowStage3.visible = false;
+  snowmanAcc.add(snowStage1).add(snowStage2).add(snowStage3);
+  activityFxGroup.add(snowmanAcc);
+
+  function upgradeSnowman(level) {
+    snowStage1.visible = level >= 1;
+    snowStage2.visible = level >= 2;
+    snowStage3.visible = level >= 3;
+  }
+
+  function spawnWaterRipple(x, y, z, color = '#67e8f9') {
+    const rMat = createMaterial({ color, emissive: color, emissiveIntensity: 1.15, roughness: 0.1 });
+    const ring = new Mesh3D(geoCylinder(0.28, 0.28, 0.025, 16), rMat).setPos(x, y, z);
+    activityFxGroup.add(ring);
+    fxRipples.push({ mesh: ring, age: 0, maxAge: 0.95 });
+  }
+
+  function spawnActivityProjectile(kind, startPos, targetPos, onImpact = null) {
+    const node = new Node3D().setPos(startPos.x, startPos.y, startPos.z);
+    if (kind === 'arrow') {
+      node.add(new Mesh3D(geoCylinder(0.016, 0.016, 0.92, 6), fxArrowShaftMat).setRot(Math.PI * 0.5, 0, 0));
+      node.add(new Mesh3D(geoCone(0.036, 0.12, 6), fxSteelMat).setPos(0, 0, 0.48).setRot(Math.PI * 0.5, 0, 0));
+      node.add(new Mesh3D(geoBox(0.14, 0.015, 0.16), fxArrowFletchMat).setPos(0, 0, -0.38));
+      node.add(new Mesh3D(geoBox(0.015, 0.14, 0.16), fxArrowFletchMat).setPos(0, 0, -0.38));
+    } else if (kind === 'axe') {
+      node.add(new Mesh3D(geoCylinder(0.022, 0.024, 0.58, 8), fxArrowShaftMat).setRot(Math.PI * 0.5, 0, 0));
+      node.add(new Mesh3D(geoBox(0.045, 0.20, 0.16), fxSteelMat).setPos(0, 0.07, 0.22));
+    } else if (kind === 'coin') {
+      node.add(new Mesh3D(geoCylinder(0.08, 0.08, 0.02, 12), fxGoldMat));
+    } else {
+      node.add(new Mesh3D(geoSphere(0.11, 10, 8), fxSnowMat));
+    }
+    activityFxGroup.add(node);
+    const dist = Math.hypot(targetPos.x - startPos.x, targetPos.z - startPos.z);
+    const dur = kind === 'arrow' ? Math.max(0.22, dist / 24) : (kind === 'coin' ? 0.62 : Math.max(0.32, dist / 14));
+    const arcH = kind === 'arrow' ? 0.55 : (kind === 'coin' ? 1.85 : 1.15);
+    fxProjectiles.push({
+      kind, node,
+      sx: startPos.x, sy: startPos.y, sz: startPos.z,
+      tx: targetPos.x, ty: targetPos.y, tz: targetPos.z,
+      t: 0, dur, arcH,
+      yaw: Math.atan2(targetPos.x - startPos.x, targetPos.z - startPos.z),
+      onImpact
+    });
   }
 
   function cycleCinemaReel() {
@@ -4755,17 +4937,46 @@ export function buildWorld(root) {
     if (interiorAnims.bowlingActive && interiorAnims.bowlingBall) {
       interiorAnims.bowlingTimer += dt;
       const bt = interiorAnims.bowlingTimer;
-      if (bt < 1.1) {
-        const u = bt / 1.1;
-        interiorAnims.bowlingBall.position.z = lerp(2.8, -6.6, u);
-        interiorAnims.bowlingBall.rotation.x -= dt * 16;
-      } else if (bt < 3.0) {
-        const u = Math.min(1, (bt - 1.1) / 0.7);
-        interiorAnims.bowlingBall.position.z = -7.2;
-        for (const p of interiorAnims.bowlingPins) {
-          p.node.setPos(p.baseX + p.vx * u * 0.45, p.baseY + Math.sin(u * Math.PI) * 0.9, p.baseZ + p.vz * u * 0.35);
-          p.node.setRot(u * 2.2, 0, u * (p.vx >= 0 ? -1.8 : 1.8));
+      const spdDur = 1.38 - (interiorAnims.bowlingPower || 0.85) * 0.42;
+      const aimX = -4.2 + (interiorAnims.bowlingAim || 0);
+      const hook = interiorAnims.bowlingHook || 0;
+      if (bt < spdDur) {
+        const u = bt / spdDur;
+        const ballX = Math.max(-5.05, Math.min(-3.35, aimX + hook * u * u));
+        interiorAnims.bowlingBall.position.x = ballX;
+        interiorAnims.bowlingBall.position.z = lerp(2.8, -6.5, u);
+        interiorAnims.bowlingBall.rotation.x -= dt * (14 + (interiorAnims.bowlingPower || 0.85) * 10);
+      } else if (bt < spdDur + 1.85) {
+        const u = Math.min(1, (bt - spdDur) / 0.65);
+        const finalX = Math.max(-5.05, Math.min(-3.35, aimX + hook));
+        const isGutter = Math.abs(finalX - (-4.2)) > 0.78;
+        if (!interiorAnims.bowlingImpactDone) {
+          interiorAnims.bowlingImpactDone = true;
+          interiorAnims.bowlingHitPins = new Set();
+          if (!isGutter) {
+            const impactRadius = 0.48 + (interiorAnims.bowlingPower || 0.85) * 0.44;
+            const centerErr = Math.abs(finalX - (-4.2));
+            interiorAnims.bowlingPins.forEach((p, idx) => {
+              const dx = Math.abs(p.baseX - finalX);
+              if (centerErr < 0.22 && (interiorAnims.bowlingPower || 0.85) > 0.72) {
+                interiorAnims.bowlingHitPins.add(idx); // Clean pocket STRIKE!
+              } else if (dx < impactRadius) {
+                interiorAnims.bowlingHitPins.add(idx);
+              }
+            });
+          }
+          if (typeof interiorAnims.bowlingOnResult === 'function') {
+            const count = interiorAnims.bowlingHitPins.size;
+            interiorAnims.bowlingOnResult(count, count === 10, isGutter);
+          }
         }
+        interiorAnims.bowlingBall.position.z = -7.3;
+        interiorAnims.bowlingPins.forEach((p, idx) => {
+          if (interiorAnims.bowlingHitPins && interiorAnims.bowlingHitPins.has(idx)) {
+            p.node.setPos(p.baseX + p.vx * u * 0.45, p.baseY + Math.sin(u * Math.PI) * 0.9, p.baseZ + p.vz * u * 0.35);
+            p.node.setRot(u * 2.2, 0, u * (p.vx >= 0 ? -1.8 : 1.8));
+          }
+        });
       } else {
         interiorAnims.bowlingActive = false;
         interiorAnims.bowlingTimer = 0;
@@ -4774,6 +4985,87 @@ export function buildWorld(root) {
           p.node.setPos(p.baseX, p.baseY, p.baseZ).setRot(0, 0, 0);
         }
       }
+    }
+
+    // Animate 3D Billiards Break Balls
+    if (interiorAnims.billiardsTimer > 0 && interiorAnims.billiardsBalls) {
+      interiorAnims.billiardsTimer = Math.max(0, interiorAnims.billiardsTimer - dt);
+      for (const b of interiorAnims.billiardsBalls) {
+        b.x += b.vx * dt;
+        b.z += b.vz * dt;
+        b.vx *= Math.pow(0.28, dt);
+        b.vz *= Math.pow(0.28, dt);
+        if (b.x < 3.62) { b.x = 3.62; b.vx = Math.abs(b.vx) * 0.8; }
+        if (b.x > 5.38) { b.x = 5.38; b.vx = -Math.abs(b.vx) * 0.8; }
+        if (b.z < -2.38) { b.z = -2.38; b.vz = Math.abs(b.vz) * 0.8; }
+        if (b.z > 1.18) { b.z = 1.18; b.vz = -Math.abs(b.vz) * 0.8; }
+        b.mesh.setPos(b.x, 1.11, b.z);
+      }
+    }
+
+    // Animate Live 3D Activity Projectiles (Arrows, Spinning Axes, Snowballs, Gold Coins)
+    for (let i = fxProjectiles.length - 1; i >= 0; i--) {
+      const p = fxProjectiles[i];
+      p.t += dt;
+      const u = Math.min(1, p.t / p.dur);
+      const x = lerp(p.sx, p.tx, u);
+      const z = lerp(p.sz, p.tz, u);
+      const y = lerp(p.sy, p.ty, u) + Math.sin(u * Math.PI) * p.arcH;
+      p.node.setPos(x, y, z);
+      if (p.kind === 'arrow') {
+        const pitch = -Math.cos(u * Math.PI) * 0.35;
+        p.node.setRot(pitch, p.yaw, 0);
+      } else if (p.kind === 'axe') {
+        p.node.setRot(p.t * 16.5, p.yaw, 0);
+      } else if (p.kind === 'coin') {
+        p.node.setRot(p.t * 18, p.yaw, p.t * 9);
+      }
+      if (u >= 1) {
+        if (p.kind === 'arrow' || p.kind === 'axe') {
+          // Stick arrow or axe physically into the target bale!
+          p.node.setPos(p.tx, p.ty, p.tz);
+          if (p.kind === 'axe') p.node.setRot(0.35, p.yaw, 0);
+          fxStuckProps.push(p.node);
+          while (fxStuckProps.length > 14) {
+            const old = fxStuckProps.shift();
+            old.visible = false;
+            const ci = activityFxGroup.children.indexOf(old);
+            if (ci >= 0) activityFxGroup.children.splice(ci, 1);
+          }
+        } else {
+          if (p.kind === 'coin') spawnWaterRipple(p.tx, p.ty + 0.05, p.tz, '#facc15');
+          else spawnWaterRipple(p.tx, p.ty, p.tz, '#f8fafc');
+          p.node.visible = false;
+          const ci = activityFxGroup.children.indexOf(p.node);
+          if (ci >= 0) activityFxGroup.children.splice(ci, 1);
+        }
+        if (typeof p.onImpact === 'function') p.onImpact();
+        fxProjectiles.splice(i, 1);
+      }
+    }
+
+    // Animate 3D Expanding Water Ripples & Snow Puffs
+    for (let i = fxRipples.length - 1; i >= 0; i--) {
+      const r = fxRipples[i];
+      r.age += dt;
+      const u = r.age / r.maxAge;
+      const sc = 0.6 + u * 3.8;
+      r.mesh.setScale(sc, Math.max(0.05, 1 - u), sc);
+      if (u >= 1) {
+        r.mesh.visible = false;
+        const ci = activityFxGroup.children.indexOf(r.mesh);
+        if (ci >= 0) activityFxGroup.children.splice(ci, 1);
+        fxRipples.splice(i, 1);
+      }
+    }
+
+    // Animate 3D Fishing Bobber & Cyber-Drone Rotors
+    if (fishingState.active && fishingBobber.visible) {
+      const bob = fishingState.biting ? (-0.18 + Math.sin(nowSec * 22) * 0.08) : (Math.sin(nowSec * 3.8) * 0.045);
+      fishingBobber.setPos(fishingState.x, fishingState.y + bob, fishingState.z);
+    }
+    if (cyberDroneNode.visible) {
+      for (const rot of droneRotors) rot.rotation.y += dt * 28;
     }
 
     // Gently bob visible quest collectibles
@@ -4799,7 +5091,16 @@ export function buildWorld(root) {
     servedFoods,
     outdoorActivities,
     setActiveInteriorRoom,
+    setBowlingGuide,
+    triggerBowlingRoll,
     triggerBowlingStrike,
+    triggerBilliardsBreak,
+    setRangeGuide,
+    setFishingBobber,
+    setCyberDrone,
+    upgradeSnowman,
+    spawnWaterRipple,
+    spawnActivityProjectile,
     cycleCinemaReel,
     triggerClubPulse,
     updateEnvironment

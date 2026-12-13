@@ -10,7 +10,7 @@
   <meta name="description"
     content="Explore a 12-station 3D light-rail open world with two walkable cities, interactive people, story quests, a live schematic train map, and drivable Nowhere Transportation 2066A.">
   <link rel="icon" type="image/svg+xml" href="/nowhere-line/assets/favicon.svg">
-  <link rel="stylesheet" href="/nowhere-line/style.css?v=20261212-v58">
+  <link rel="stylesheet" href="/nowhere-line/style.css?v=20261212-v59">
 </head>
 
 <body>
@@ -851,7 +851,104 @@
     </div>
   </div>
 
-  <script type="module" src="/nowhere-line/js/main.js?v=20261212-v58"></script>
+  <!-- Live 3D Interactive Activity HUD (Archery, Bowling, Swimming, Fishing, Axe, Snowball, Drone, Snowman, Coin, Foghorn) -->
+  <div id="liveActivityHud" class="live-act-hud" hidden>
+    <div class="live-act-top">
+      <div>
+        <div class="live-act-kicker" id="liveActKicker">LIVE 3D ACTIVITY</div>
+        <div class="live-act-title" id="liveActTitle">Orchard Archery</div>
+      </div>
+      <div class="live-act-score" id="liveActScore">SCORE 0</div>
+      <button type="button" class="live-act-exit" id="exitLiveActBtn">EXIT (ESC)</button>
+    </div>
+    <div class="live-act-meter-wrap" id="liveActMeterWrap">
+      <div class="live-act-meter-track">
+        <div class="live-act-sweet" id="liveActSweet"></div>
+        <div class="live-act-meter-fill" id="liveActMeterFill"></div>
+      </div>
+      <div class="live-act-status" id="liveActStatus">Hold SPACE to draw bow, release to fire!</div>
+    </div>
+    <div class="live-act-controls" id="liveActControls">A/D Aim &middot; Hold SPACE Shoot &middot; ESC Exit</div>
+  </div>
+
+  <!-- Dream Alley Interactive Watercolor Easel -->
+  <dialog id="easelDialog" class="dialog-panel easel-dialog" aria-label="Dream Alley Watercolor Easel">
+    <div class="dialog-header">
+      <div>
+        <div class="dialog-kicker">DREAM ALLEY PARK &middot; LIVE CANVAS</div>
+        <h2>Valley Watercolor Easel</h2>
+      </div>
+      <button type="button" class="icon-close" id="closeEaselBtn" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12" /></svg>
+      </button>
+    </div>
+    <div class="easel-body">
+      <canvas id="easelCanvas" width="560" height="340"></canvas>
+      <div class="easel-toolbar">
+        <div class="easel-colors" id="easelColors"></div>
+        <label class="easel-size">Brush <input type="range" id="easelBrushSize" min="3" max="28" value="10" /></label>
+        <button type="button" class="btn-secondary" id="easelClearBtn">Clear Canvas</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Starlight Ave Playable Cyber-Claw Capsule Machine -->
+  <dialog id="clawDialog" class="dialog-panel claw-dialog" aria-label="Starlight Cyber-Claw">
+    <div class="dialog-header">
+      <div>
+        <div class="dialog-kicker">STARLIGHT AVE &middot; LIVE CRANE</div>
+        <h2>Starlight Cyber-Claw</h2>
+      </div>
+      <button type="button" class="icon-close" id="closeClawBtn" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12" /></svg>
+      </button>
+    </div>
+    <div class="claw-body">
+      <canvas id="clawCanvas" width="500" height="330"></canvas>
+      <div class="claw-controls">
+        <button type="button" class="btn-secondary" id="clawLeftBtn">Move Left (A)</button>
+        <button type="button" class="btn-primary" id="clawDropBtn">Drop Claw (SPACE)</button>
+        <button type="button" class="btn-secondary" id="clawRightBtn">Move Right (D)</button>
+      </div>
+      <div class="claw-status" id="clawStatus">Position the crane over a glowing capsule and press DROP!</div>
+    </div>
+  </dialog>
+
+  <!-- Interactive Brass Telescope & Aurora Observatory Scanner -->
+  <dialog id="lensDialog" class="dialog-panel lens-dialog" aria-label="Interactive Optics">
+    <div class="dialog-header">
+      <div>
+        <div class="dialog-kicker" id="lensKicker">AMBER CROSSING &middot; OPTICS</div>
+        <h2 id="lensTitle">Brass Valley Telescope</h2>
+      </div>
+      <button type="button" class="icon-close" id="closeLensBtn" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12" /></svg>
+      </button>
+    </div>
+    <div class="lens-body">
+      <canvas id="lensCanvas" width="520" height="320"></canvas>
+      <div class="lens-bar">
+        <div class="lens-readout" id="lensReadout">Move mouse or drag to pan the lens and scan landmarks.</div>
+        <button type="button" class="btn-primary" id="lensSnapBtn">Log Observation</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Amber Crossing Interactive Vintage Vinyl Crate -->
+  <dialog id="vinylDialog" class="dialog-panel vinyl-dialog" aria-label="Vintage Vinyl Crate">
+    <div class="dialog-header">
+      <div>
+        <div class="dialog-kicker">AMBER CROSSING &middot; RECORD CRATE</div>
+        <h2>Crate-Dig Vintage Vinyl</h2>
+      </div>
+      <button type="button" class="icon-close" id="closeVinylBtn" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12" /></svg>
+      </button>
+    </div>
+    <div class="vinyl-body" id="vinylList"></div>
+  </dialog>
+
+  <script type="module" src="/nowhere-line/js/main.js?v=20261212-v59"></script>
 </body>
 
 </html>

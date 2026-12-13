@@ -1,5 +1,6 @@
+import { initPlayableActivityModals } from './activities.js?v=59';
 import { TransitAudio } from './audio.js?v=48';
-import { OUTFIT_PRESETS, PLAYER_PROFILES, createCommuterCrowd, createHumanRig } from './characters.js?v=54';
+import { OUTFIT_PRESETS, PLAYER_PROFILES, createCommuterCrowd, createHumanRig } from './characters.js?v=59';
 import { PIECE_SVGS, ParkChessGame } from './chess.js?v=58';
 import { Node3D, Renderer3D, clamp, lerp } from './gl.js?v=48';
 import { QUEST_DEFS, QuestManager } from './quests.js?v=48';
@@ -22,7 +23,7 @@ import {
   getNearestStation,
   getStationById,
   isInAnyTunnel
-} from './world.js?v=57';
+} from './world.js?v=59';
 
 const CAM_MODES = ['third', 'first'];
 
@@ -82,6 +83,28 @@ const state = {
   elevatorRide: { active: false, phase: 0, startFloor: 1, endFloor: 1, targetFloor: null, elapsed: 0 },
   carRide: { active: false, car: null },
   activityOpen: null, // 'stocks' | 'beatpad' | 'arcade' | null
+  liveAct: {
+    active: false,
+    kind: null, // 'swim' | 'archery' | 'axe-throw' | 'snowball' | 'bowling' | 'fish-harbor' | 'fish-aurora' | 'cyber-drone' | 'snowman' | 'fountain-wish' | 'foghorn' | 'eat'
+    score: 0,
+    shots: 0,
+    aim: 0,
+    meter: 0,
+    meterDir: 1,
+    charging: false,
+    releaseTimer: 0,
+    splashTimer: 0,
+    rippleTimer: 0,
+    pool: null,
+    fishPhase: 'wait', // wait | bite
+    fishTimer: 0,
+    fishProgress: 0,
+    drone: { x: 14.5, y: 2.0, z: 3116, yaw: Math.PI, passedNorth: false },
+    snowmanLevel: 0,
+    eatTimer: 0,
+    eatMsg: '',
+    rollingLock: false
+  },
   jail: {
     imprisoned: false,
     hasShiv: false,
@@ -1314,7 +1337,9 @@ function solveHorizontalCollision(prevX, prevZ, nextX, nextZ, curY) {
   let z = clamp(nextZ, WORLD_Z_MIN + 4, WORLD_Z_MAX - 10);
 
   // If playing pickup basketball, keep comfortably within Nowhere Park Court bounds!
-  if (state.hoops.active) {
+  if (state.liveAct.active) {
+    if (!frozen) moveSpeed = updateLiveActivity(dt);
+  } else if (state.hoops.active) {
     const c = world.basketballCourt;
     x = clamp(x, c.minX + 0.4, c.maxX - 0.4);
     z = clamp(z, c.minZ + 0.4, c.maxZ - 0.4);
@@ -2197,11 +2222,24 @@ function triggerInteriorProp(prop) {
     quests.credits += 15;
     updateQuestTrackerUI();
   } else if (prop.actionType === 'bowling') {
-    world.triggerBowlingStrike();
+    startLiveActivity('bowling');
+    return;
+  } else if (prop.actionType === 'billiards') {
+    world.triggerBilliardsBreak();
+    audio.playMetalClank();
+    announcePA(prop.message || 'CRACK! Clean 8-ball break — billiard balls scatter across the felt!');
+    return;
+  } else if (prop.actionType === 'swim' && prop.poolBounds) {
+    startLiveActivity('swim', { pool: prop.poolBounds });
+    return;
   } else if (prop.actionType === 'cinema') {
     world.cycleCinemaReel();
   } else if (prop.actionType === 'dj') {
     world.triggerClubPulse();
+    if (prop.id === 'aurora-dj') {
+      openBeatPadStudio();
+      return;
+    }
   }
 
   switch (prop.sfx) {
@@ -2219,6 +2257,529 @@ function triggerInteriorProp(prop) {
   }
   announcePA(prop.message || prop.label);
 }
+
+/* ============================================================================
+   LIVE 3D PLAYABLE ACTIVITIES ENGINE (ARCHERY, BOWLING, SWIMMING, FISHING,
+   AXE-THROW, SNOWBALL, CYBER-DRONE, SNOWMAN, COIN TOSS, FOGHORN, MODALS)
+   ============================================================================ */
+const playableModals = initPlayableActivityModals({ audio, announcePA });
+
+function syncLiveActHud({ kicker, title, scoreText, status, controls, showMeter = true, meter = 0, sweetLeft = 72, sweetWidth = 16 }) {
+  const hud = document.getElementById('liveActivityHud');
+  if (!hud) return;
+  hud.hidden = false;
+  if (kicker !== undefined) document.getElementById('liveActKicker').textContent = kicker;
+  if (title !== undefined) document.getElementById('liveActTitle').textContent = title;
+  if (scoreText !== undefined) document.getElementById('liveActScore').textContent = scoreText;
+  if (status !== undefined) document.getElementById('liveActStatus').textContent = status;
+  if (controls !== undefined) document.getElementById('liveActControls').textContent = controls;
+  const wrap = document.getElementById('liveActMeterWrap');
+  if (wrap) wrap.hidden = !showMeter;
+  const fill = document.getElementById('liveActMeterFill');
+  if (fill) fill.style.width = `${Math.round(clamp(meter, 0, 1) * 100)}%`;
+  const sweet = document.getElementById('liveActSweet');
+  if (sweet) {
+    sweet.style.left = `${sweetLeft}%`;
+    sweet.style.width = `${sweetWidth}%`;
+    sweet.hidden = sweetWidth <= 0;
+  }
+}
+
+function startLiveActivity(kind, opts = {}) {
+  const la = state.liveAct;
+  if (la.active) exitLiveActivity();
+  la.active = true;
+  la.kind = kind;
+  la.score = 0;
+  la.shots = 0;
+  la.aim = 0;
+  la.meter = 0;
+  la.meterDir = 1;
+  la.charging = false;
+  la.releaseTimer = 0;
+  la.splashTimer = 0;
+  la.rippleTimer = 0;
+  la.rollingLock = false;
+  la.pool = opts.pool || null;
+  state.player.flying = false;
+  state.player.velY = 0;
+  const rig = playerRigs[state.charId];
+
+  if (kind === 'swim' && la.pool) {
+    const p = la.pool;
+    state.player.pos.x = (p.minX + p.maxX) * 0.5;
+    state.player.pos.y = p.waterY;
+    state.player.pos.z = (p.minZ + p.maxZ) * 0.5;
+    state.player.yaw = 0;
+    rig.setActivityProp('none');
+    audio.playWaterSplash();
+    world.spawnWaterRipple(state.player.pos.x, p.waterY + 0.08, state.player.pos.z, p.color || '#2dd4bf');
+    syncLiveActHud({
+      kicker: 'INTERACTIVE SWIMMING',
+      title: p.name || 'Rooftop Pool',
+      scoreText: 'HP & ENERGY 100%',
+      status: 'Swimming! Move freely around the pool or press SPACE to splash.',
+      controls: 'WASD Swim · SPACE Splash Stroke · E / ESC Climb Out',
+      showMeter: false
+    });
+  } else if (kind === 'archery') {
+    state.player.pos.x = 25.2;
+    state.player.pos.y = 0;
+    state.player.pos.z = -14.0;
+    state.player.yaw = Math.PI * 0.5;
+    rig.setActivityProp('bow');
+    world.setRangeGuide(true, 29.42, 1.15, -14.0, 0);
+    syncLiveActHud({
+      kicker: 'HIT AVENUE · LIVE 3D ARCHERY',
+      title: 'Orchard Archery Range',
+      scoreText: 'SCORE 0',
+      status: 'Aim left/right across the 3 targets, hold SPACE to draw bow, release in the gold zone!',
+      controls: 'A/D Aim Targets · Hold SPACE Draw & Release Shoot · ESC Exit',
+      showMeter: true, meter: 0, sweetLeft: 74, sweetWidth: 16
+    });
+  } else if (kind === 'axe-throw') {
+    state.player.pos.x = 22.0;
+    state.player.pos.y = 0;
+    state.player.pos.z = 2146;
+    state.player.yaw = Math.PI * 0.5;
+    rig.setActivityProp('axe');
+    world.setRangeGuide(true, 25.86, 1.25, 2146, 0);
+    syncLiveActHud({
+      kicker: 'PINECREST RIDGE · LIVE 3D AXE THROW',
+      title: 'Timber Axe Range',
+      scoreText: 'SCORE 0',
+      status: 'Hold SPACE to wind up the timber axe, release in the gold zone for a dead-center stick!',
+      controls: 'A/D Aim · Hold SPACE Wind Up & Release Throw · ESC Exit',
+      showMeter: true, meter: 0, sweetLeft: 72, sweetWidth: 16
+    });
+  } else if (kind === 'snowball') {
+    state.player.pos.x = -14.8;
+    state.player.pos.y = 0;
+    state.player.pos.z = 2504;
+    state.player.yaw = -Math.PI * 0.5;
+    rig.setActivityProp('snowball');
+    world.setRangeGuide(true, -19.2, 1.25, 2504, 0);
+    syncLiveActHud({
+      kicker: 'MOUNTAIN TERRAIN · LIVE 3D TARGETS',
+      title: 'Alpine Snowball Range',
+      scoreText: 'SCORE 0',
+      status: 'Aim with A/D, hold SPACE to pack & wind up a snowball, release to pitch!',
+      controls: 'A/D Aim · Hold SPACE Wind Up & Release Throw · ESC Exit',
+      showMeter: true, meter: 0, sweetLeft: 70, sweetWidth: 18
+    });
+  } else if (kind === 'bowling') {
+    state.player.pos.x = 500 - 4.2;
+    state.player.pos.y = 0.08;
+    state.player.pos.z = 1290 + 3.65;
+    state.player.yaw = Math.PI;
+    rig.setActivityProp('bowling');
+    world.setBowlingGuide(true, 0);
+    syncLiveActHud({
+      kicker: 'NOWHERE STRIKE · LANE 1',
+      title: 'Interactive 3D Bowling',
+      scoreText: 'PINS 0 · ROLL 1',
+      status: 'Line up on Lane 1 with A/D, hold SPACE to swing back, release in gold for a Strike!',
+      controls: 'A/D Position & Aim · Hold SPACE Backswing & Release Roll · ESC Exit',
+      showMeter: true, meter: 0, sweetLeft: 74, sweetWidth: 16
+    });
+  } else if (kind === 'fish-harbor' || kind === 'fish-aurora') {
+    rig.setActivityProp('rod');
+    la.fishPhase = 'wait';
+    la.fishTimer = 2.0 + Math.random() * 2.4;
+    la.fishProgress = 0;
+    const isAurora = kind === 'fish-aurora';
+    const bx = isAurora ? 36.2 : 33.4;
+    const bz = isAurora ? 4200 : 1080;
+    const by = isAurora ? -0.35 : -0.35;
+    state.player.yaw = Math.PI * 0.5;
+    world.setFishingBobber(true, bx, by, bz, false);
+    world.spawnWaterRipple(bx, by + 0.04, bz, '#38bdf8');
+    audio.playWaterSplash();
+    syncLiveActHud({
+      kicker: isAurora ? 'AURORA OVERLOOK · MYTHIC FISHING' : 'HARBOR PIER · LIVE FISHING',
+      title: isAurora ? 'Luminous Aurora Trout Fishing' : 'Harbor Bay Fishing',
+      scoreText: 'CATCHES 0',
+      status: 'Line cast! Watch the red bobber on the water and wait for a bite...',
+      controls: 'Tap SPACE Quickly When Fish Bites · ESC Pack Rod',
+      showMeter: true, meter: 0, sweetLeft: 0, sweetWidth: 0
+    });
+  } else if (kind === 'cyber-drone') {
+    rig.setActivityProp('none');
+    la.drone = { x: 14.5, y: 2.0, z: 3116.5, yaw: Math.PI, passedNorth: false };
+    state.player.yaw = Math.PI;
+    world.setCyberDrone(true, la.drone.x, la.drone.y, la.drone.z, la.drone.yaw, 0, 0);
+    audio.playSynthChord('dj');
+    syncLiveActHud({
+      kicker: 'NORTHSTAR GATEWAY · LIVE 3D DRONE',
+      title: 'Cyber-Drone Neon Gate Flight',
+      scoreText: 'GATE PASSES 0',
+      status: 'Drone airborne! Fly straight through the glowing cyan Neon Gate!',
+      controls: 'WASD Steer Drone · SPACE Climb · C Descend · ESC Land',
+      showMeter: false
+    });
+  } else if (kind === 'snowman') {
+    rig.setActivityProp('none');
+    state.player.yaw = Math.atan2(-16.5 - state.player.pos.x, 2518 - state.player.pos.z);
+    syncLiveActHud({
+      kicker: 'MOUNTAIN TERRAIN · LIVE SCULPTING',
+      title: 'Alpine Snowman Builder',
+      scoreText: `STAGE ${la.snowmanLevel}/3`,
+      status: 'Press SPACE to sculpt coal eyes, carrot nose, scarf, stick arms & top hat onto the 3D snowman!',
+      controls: 'SPACE Add Snowman Detail · ESC Done',
+      showMeter: true, meter: la.snowmanLevel / 3, sweetLeft: 0, sweetWidth: 0
+    });
+  } else if (kind === 'fountain-wish') {
+    rig.setActivityProp('coin');
+    state.player.yaw = Math.atan2(42.0 - state.player.pos.x, 1485 - state.player.pos.z);
+    syncLiveActHud({
+      kicker: 'DOWNTOWN CENTRAL · FOUNTAIN',
+      title: 'Lucky Coin Toss',
+      scoreText: 'WISHES 0',
+      status: 'Hold SPACE to charge your coin toss and release to arc it into the fountain!',
+      controls: 'Hold SPACE Charge & Release Toss · ESC Exit',
+      showMeter: true, meter: 0, sweetLeft: 62, sweetWidth: 24
+    });
+  } else if (kind === 'foghorn') {
+    rig.setActivityProp('none');
+    state.player.yaw = Math.PI * 0.5;
+    syncLiveActHud({
+      kicker: 'HARBOR PIER · COASTAL SIGNAL',
+      title: 'Harbor Brass Foghorn',
+      scoreText: 'SIGNALS 0',
+      status: 'Press SPACE to blast the brass foghorn across Harbor Bay and listen for ferry replies!',
+      controls: 'SPACE Blast Foghorn · ESC Exit',
+      showMeter: false
+    });
+  } else if (kind === 'eat') {
+    rig.setActivityProp('none');
+    la.eatTimer = 2.0;
+    la.eatMsg = opts.msg || 'Refreshed! Health & Sprint Energy restored to 100%.';
+    state.hp = 100;
+    state.energy = 100;
+    state.exhausted = false;
+    updateHealthUI();
+    updateEnergyUI();
+    audio.playServiceBell();
+    syncLiveActHud({
+      kicker: 'REFRESHMENT',
+      title: opts.title || 'Enjoying Treat',
+      scoreText: 'HP & ENERGY 100%',
+      status: la.eatMsg,
+      controls: 'Enjoying... (Auto-finishes or press ESC)',
+      showMeter: true, meter: 1, sweetLeft: 0, sweetWidth: 0
+    });
+  }
+}
+
+function exitLiveActivity() {
+  const la = state.liveAct;
+  if (!la.active) return;
+  const rig = playerRigs[state.charId];
+  if (la.kind === 'swim' && la.pool) {
+    state.player.pos.x = la.pool.exitX;
+    state.player.pos.y = 0.08;
+    state.player.pos.z = la.pool.exitZ;
+    audio.playWaterSplash();
+  }
+  rig.setActivityProp('none');
+  world.setRangeGuide(false);
+  world.setBowlingGuide(false);
+  world.setFishingBobber(false);
+  world.setCyberDrone(false);
+  la.active = false;
+  la.kind = null;
+  la.charging = false;
+  la.pool = null;
+  const hud = document.getElementById('liveActivityHud');
+  if (hud) hud.hidden = true;
+}
+
+function handleLiveActKeyDown(code, repeat) {
+  const la = state.liveAct;
+  if (!la.active) return false;
+  if (code === 'Escape' || (code === 'KeyE' && la.kind === 'swim')) {
+    exitLiveActivity();
+    return true;
+  }
+  if (code === 'Space' && !repeat) {
+    if (la.kind === 'swim') {
+      la.splashTimer = 0.55;
+      audio.playWaterSplash();
+      world.spawnWaterRipple(state.player.pos.x, (la.pool?.waterY || 0.4) + 0.08, state.player.pos.z, la.pool?.color || '#38bdf8');
+      return true;
+    }
+    if ((la.kind === 'archery' || la.kind === 'axe-throw' || la.kind === 'snowball' || la.kind === 'bowling' || la.kind === 'fountain-wish') && !la.charging && !la.rollingLock) {
+      la.charging = true;
+      la.meter = 0.08;
+      la.meterDir = 1;
+      return true;
+    }
+    if (la.kind === 'fish-harbor' || la.kind === 'fish-aurora') {
+      if (la.fishPhase === 'bite') {
+        la.fishProgress = Math.min(1, la.fishProgress + 0.24);
+        audio.playWaterSplash();
+        const isAurora = la.kind === 'fish-aurora';
+        world.spawnWaterRipple(isAurora ? 36.2 : 33.4, -0.31, isAurora ? 4200 : 1080, '#67e8f9');
+        if (la.fishProgress >= 1) {
+          la.score += 1;
+          la.fishPhase = 'wait';
+          la.fishTimer = 2.4 + Math.random() * 2.2;
+          la.fishProgress = 0;
+          const catches = isAurora
+            ? ['Luminous Aurora Trout', 'Arctic Silver Salmon', 'Iridescent Glacial Koi']
+            : ['Harbor Striped Bass', 'Atlantic Silver Salmon', 'Golden Pier Snapper'];
+          const caught = catches[Math.floor(Math.random() * catches.length)];
+          audio.playServiceBell();
+          world.setFishingBobber(true, isAurora ? 36.2 : 33.4, -0.35, isAurora ? 4200 : 1080, false);
+          syncLiveActHud({ scoreText: `CATCHES ${la.score}`, status: `LANDED A ${caught.toUpperCase()}! Released back — waiting for next bite...`, meter: 0 });
+          announcePA(`Reeled in a ${caught}!`);
+        }
+      } else {
+        syncLiveActHud({ status: 'Wait until the bobber plunges with a bite before reeling!' });
+      }
+      return true;
+    }
+    if (la.kind === 'snowman') {
+      la.snowmanLevel = (la.snowmanLevel % 3) + 1;
+      la.releaseTimer = 0.65;
+      world.upgradeSnowman(la.snowmanLevel);
+      audio.playServiceBell();
+      const stageNames = ['', 'Added coal eyes & carrot nose!', 'Wrapped bright red scarf & stick arms!', 'Crowned with classic Alpine Top Hat!'];
+      syncLiveActHud({ scoreText: `STAGE ${la.snowmanLevel}/3`, status: stageNames[la.snowmanLevel], meter: la.snowmanLevel / 3 });
+      return true;
+    }
+    if (la.kind === 'foghorn') {
+      la.score += 1;
+      audio.playFoghorn();
+      world.spawnWaterRipple(22.0, 1.85, 1094, '#fbbf24');
+      syncLiveActHud({ scoreText: `SIGNALS ${la.score}`, status: 'BWOOOONG!! Passing Harbor Bay ferries echo back across the water!' });
+      return true;
+    }
+  }
+  return false;
+}
+
+function handleLiveActKeyUp(code) {
+  const la = state.liveAct;
+  if (!la.active || code !== 'Space' || !la.charging) return;
+  la.charging = false;
+  la.releaseTimer = 0.65;
+  la.shots += 1;
+  const power = la.meter;
+  const px = state.player.pos.x;
+  const py = state.player.pos.y + 1.38;
+  const pz = state.player.pos.z;
+
+  if (la.kind === 'archery') {
+    const sweetErr = Math.abs(power - 0.82);
+    const targetZ = -14.0 + la.aim;
+    const nearestCenterZ = [-16.2, -14.0, -11.8].reduce((a, b) => (Math.abs(b - targetZ) < Math.abs(a - targetZ) ? b : a));
+    const spreadY = (sweetErr * 1.1) * (Math.random() > 0.5 ? 1 : -1);
+    const hitY = clamp(1.15 + spreadY, 0.55, 1.72);
+    const hitZ = targetZ + (Math.random() - 0.5) * sweetErr * 0.6;
+    audio.playValidatorBeep();
+    world.spawnActivityProjectile('arrow', { x: px + 0.4, y: py, z: pz }, { x: 29.46, y: hitY, z: hitZ }, () => {
+      const distFromBull = Math.hypot(hitY - 1.15, hitZ - nearestCenterZ);
+      let pts = 0;
+      let msg = 'Wide shot — adjust aim with A/D and release in the gold zone!';
+      if (distFromBull < 0.22) { pts = 100; msg = 'GOLD-RING BULLSEYE!! (+100 pts)'; }
+      else if (distFromBull < 0.42) { pts = 50; msg = 'RED RING HIT! (+50 pts)'; }
+      else if (distFromBull < 0.62) { pts = 20; msg = 'Outer target hit! (+20 pts)'; }
+      la.score += pts;
+      audio.playBowlingStrike();
+      syncLiveActHud({ scoreText: `SCORE ${la.score}`, status: msg, meter: 0 });
+    });
+  } else if (la.kind === 'axe-throw') {
+    const sweetErr = Math.abs(power - 0.80);
+    const hitY = clamp(1.25 + (sweetErr * 1.2) * (Math.random() > 0.5 ? 1 : -1), 0.5, 1.9);
+    const hitZ = 2146 + la.aim;
+    audio.playValidatorBeep();
+    world.spawnActivityProjectile('axe', { x: px + 0.35, y: py, z: pz }, { x: 25.92, y: hitY, z: hitZ }, () => {
+      const d = Math.hypot(hitY - 1.25, hitZ - 2146);
+      const pts = d < 0.30 ? 100 : (d < 0.65 ? 50 : 15);
+      la.score += pts;
+      audio.playBowlingStrike();
+      syncLiveActHud({ scoreText: `SCORE ${la.score}`, status: pts === 100 ? 'DEAD-CENTER AXE STICK!! (+100 pts)' : `Solid timber stick! (+${pts} pts)`, meter: 0 });
+    });
+  } else if (la.kind === 'snowball') {
+    const sweetErr = Math.abs(power - 0.79);
+    const hitY = clamp(1.25 + (sweetErr * 1.1) * (Math.random() > 0.5 ? 1 : -1), 0.5, 1.9);
+    const hitZ = 2504 + la.aim;
+    world.spawnActivityProjectile('snowball', { x: px - 0.35, y: py, z: pz }, { x: -19.2, y: hitY, z: hitZ }, () => {
+      const d = Math.hypot(hitY - 1.25, hitZ - 2504);
+      const pts = d < 0.35 ? 100 : (d < 0.75 ? 50 : 20);
+      la.score += pts;
+      audio.playBowlingStrike();
+      syncLiveActHud({ scoreText: `SCORE ${la.score}`, status: pts === 100 ? 'ALPINE BULLSEYE SMASH!! (+100 pts)' : `Nice snowball hit! (+${pts} pts)`, meter: 0 });
+    });
+  } else if (la.kind === 'fountain-wish') {
+    const tx = 42.0 + (Math.random() - 0.5) * 1.6;
+    const tz = 1485 + (Math.random() - 0.5) * 1.6;
+    world.spawnActivityProjectile('coin', { x: px, y: py, z: pz }, { x: tx, y: 0.78, z: tz }, () => {
+      la.score += 1;
+      audio.playWaterSplash();
+      audio.playServiceBell();
+      syncLiveActHud({ scoreText: `WISHES ${la.score}`, status: 'SPLASH! Your golden coin shimmered into the Central Fountain!', meter: 0 });
+    });
+  } else if (la.kind === 'bowling') {
+    la.rollingLock = true;
+    const rig = playerRigs[state.charId];
+    rig.setActivityProp('none'); // Ball leaves hand and rolls down Lane 1!
+    const hook = (power - 0.82) * 0.55;
+    syncLiveActHud({ status: 'Ball rolling down Lane 1...', meter: power });
+    world.triggerBowlingRoll(la.aim, hook, power, (knocked, isStrike, isGutter) => {
+      la.score += knocked;
+      if (isGutter) {
+        audio.playMetalClank();
+        syncLiveActHud({ scoreText: `PINS ${la.score} · ROLL ${la.shots}`, status: 'GUTTER BALL! Adjust aim with A/D and try again!' });
+      } else if (isStrike) {
+        audio.playBowlingStrike();
+        syncLiveActHud({ scoreText: `PINS ${la.score} · ROLL ${la.shots}`, status: 'STRIKE!! All 10 pins exploded down Lane 1!' });
+      } else {
+        audio.playBowlingStrike();
+        syncLiveActHud({ scoreText: `PINS ${la.score} · ROLL ${la.shots}`, status: `Knocked down ${knocked} pins! Line up for the next roll.` });
+      }
+      setTimeout(() => {
+        la.rollingLock = false;
+        if (state.liveAct.active && state.liveAct.kind === 'bowling') {
+          playerRigs[state.charId].setActivityProp('bowling');
+          world.setBowlingGuide(true, la.aim);
+        }
+      }, 2100);
+    });
+  }
+}
+
+function updateLiveActivity(dt) {
+  const la = state.liveAct;
+  const rig = playerRigs[state.charId];
+  if (la.releaseTimer > 0) la.releaseTimer = Math.max(0, la.releaseTimer - dt);
+  if (la.splashTimer > 0) la.splashTimer = Math.max(0, la.splashTimer - dt);
+
+  let fInput = 0, rInput = 0;
+  if (state.keys['KeyW'] || state.keys['ArrowUp']) fInput += 1;
+  if (state.keys['KeyS'] || state.keys['ArrowDown']) fInput -= 1;
+  if (state.keys['KeyD'] || state.keys['ArrowRight']) rInput += 1;
+  if (state.keys['KeyA'] || state.keys['ArrowLeft']) rInput -= 1;
+
+  if (la.kind === 'swim' && la.pool) {
+    const p = la.pool;
+    state.hp = Math.min(100, state.hp + 25 * dt);
+    state.energy = Math.min(100, state.energy + 35 * dt);
+    state.exhausted = false;
+    updateHealthUI();
+    updateEnergyUI();
+    const camYaw = state.cam.yaw;
+    let spd = 0;
+    if (fInput !== 0 || rInput !== 0) {
+      const mx = Math.sin(camYaw) * fInput + Math.cos(camYaw) * rInput;
+      const mz = Math.cos(camYaw) * fInput - Math.sin(camYaw) * rInput;
+      const len = Math.hypot(mx, mz) || 1;
+      const vx = (mx / len) * 2.55;
+      const vz = (mz / len) * 2.55;
+      state.player.pos.x = clamp(state.player.pos.x + vx * dt, p.minX, p.maxX);
+      state.player.pos.z = clamp(state.player.pos.z + vz * dt, p.minZ, p.maxZ);
+      state.player.yaw = Math.atan2(vx, vz);
+      spd = 2.55;
+    }
+    state.player.pos.y = p.waterY;
+    la.rippleTimer -= dt;
+    if (la.rippleTimer <= 0) {
+      la.rippleTimer = spd > 0.1 ? 0.32 : 0.78;
+      world.spawnWaterRipple(state.player.pos.x, p.waterY + 0.08, state.player.pos.z, p.color || '#2dd4bf');
+    }
+    rig.animateActivity(dt, { mode: 'swim', speed: spd, splashing: la.splashTimer > 0 });
+    return spd;
+  }
+
+  if (la.charging) {
+    la.meter += la.meterDir * dt * 1.18;
+    if (la.meter >= 1) { la.meter = 1; la.meterDir = -1; }
+    if (la.meter <= 0.08) { la.meter = 0.08; la.meterDir = 1; }
+    const fill = document.getElementById('liveActMeterFill');
+    if (fill) fill.style.width = `${Math.round(la.meter * 100)}%`;
+  }
+
+  if (la.kind === 'archery') {
+    la.aim = clamp(la.aim + rInput * dt * 2.8, -2.55, 2.55);
+    state.player.yaw = Math.atan2(29.5 - state.player.pos.x, (-14.0 + la.aim) - state.player.pos.z);
+    world.setRangeGuide(true, 29.42, 1.15, -14.0 + la.aim, 0);
+    rig.animateActivity(dt, { mode: 'archery', meter: la.charging ? la.meter : 0, released: la.releaseTimer > 0 });
+  } else if (la.kind === 'axe-throw') {
+    la.aim = clamp(la.aim + rInput * dt * 2.2, -1.1, 1.1);
+    state.player.yaw = Math.atan2(25.9 - state.player.pos.x, (2146 + la.aim) - state.player.pos.z);
+    world.setRangeGuide(true, 25.86, 1.25, 2146 + la.aim, 0);
+    rig.animateActivity(dt, { mode: 'throw', meter: la.charging ? la.meter : 0, released: la.releaseTimer > 0 });
+  } else if (la.kind === 'snowball') {
+    la.aim = clamp(la.aim - rInput * dt * 2.2, -1.3, 1.3);
+    state.player.yaw = Math.atan2(-19.2 - state.player.pos.x, (2504 + la.aim) - state.player.pos.z);
+    world.setRangeGuide(true, -19.2, 1.25, 2504 + la.aim, 0);
+    rig.animateActivity(dt, { mode: 'throw', meter: la.charging ? la.meter : 0, released: la.releaseTimer > 0 });
+  } else if (la.kind === 'bowling') {
+    if (!la.rollingLock) {
+      la.aim = clamp(la.aim + rInput * dt * 1.15, -0.78, 0.78);
+      state.player.pos.x = 500 - 4.2 + la.aim;
+      world.setBowlingGuide(true, la.aim);
+    }
+    rig.animateActivity(dt, { mode: 'bowl', meter: la.charging ? la.meter : 0, released: la.releaseTimer > 0 || la.rollingLock });
+  } else if (la.kind === 'fish-harbor' || la.kind === 'fish-aurora') {
+    const isAurora = la.kind === 'fish-aurora';
+    const bx = isAurora ? 36.2 : 33.4;
+    const bz = isAurora ? 4200 : 1080;
+    if (la.fishPhase === 'wait') {
+      la.fishTimer -= dt;
+      if (la.fishTimer <= 0) {
+        la.fishPhase = 'bite';
+        la.fishTimer = 5.5;
+        la.fishProgress = 0.15;
+        world.setFishingBobber(true, bx, -0.35, bz, true);
+        world.spawnWaterRipple(bx, -0.31, bz, '#facc15');
+        audio.playWaterSplash();
+        syncLiveActHud({ status: 'BITE!! TAP SPACE RAPIDLY TO REEL IT IN!', meter: la.fishProgress });
+      }
+    } else {
+      la.fishTimer -= dt;
+      la.fishProgress = Math.max(0, la.fishProgress - dt * 0.24);
+      const fill = document.getElementById('liveActMeterFill');
+      if (fill) fill.style.width = `${Math.round(la.fishProgress * 100)}%`;
+      if (la.fishTimer <= 0 || la.fishProgress <= 0) {
+        la.fishPhase = 'wait';
+        la.fishTimer = 2.4 + Math.random() * 2.2;
+        world.setFishingBobber(true, bx, -0.35, bz, false);
+        syncLiveActHud({ status: 'It slipped off the hook! Waiting for the next bite...', meter: 0 });
+      }
+    }
+    rig.animateActivity(dt, { mode: 'fish', reeling: la.fishPhase === 'bite' });
+  } else if (la.kind === 'cyber-drone') {
+    const d = la.drone;
+    const prevZ = d.z;
+    d.x = clamp(d.x + rInput * dt * 6.5, 8.0, 22.0);
+    d.z = clamp(d.z - fInput * dt * 7.5, 3104, 3120);
+    if (state.keys['Space']) d.y = clamp(d.y + dt * 4.2, 0.8, 6.2);
+    if (state.keys['KeyC']) d.y = clamp(d.y - dt * 4.2, 0.8, 6.2);
+    // Check if drone flew cleanly through the glowing Neon Gate at x=14.5, z=3112, y<3.6!
+    if (((prevZ > 3112 && d.z <= 3112) || (prevZ < 3112 && d.z >= 3112)) && Math.abs(d.x - 14.5) < 2.2 && d.y < 3.6) {
+      la.score += 1;
+      audio.playSynthChord('dj');
+      syncLiveActHud({ scoreText: `GATE PASSES ${la.score}`, status: 'CLEAN NEON GATE PASS!! Loop around and fly through again!' });
+    }
+    world.setCyberDrone(true, d.x, d.y, d.z, Math.PI, -fInput * 0.22, -rInput * 0.28);
+    rig.animate(dt, 0, false, false, false, false);
+  } else if (la.kind === 'snowman') {
+    rig.animateActivity(dt, { mode: la.releaseTimer > 0 ? 'sculpt' : 'idle' });
+  } else if (la.kind === 'fountain-wish') {
+    rig.animateActivity(dt, { mode: 'throw', meter: la.charging ? la.meter : 0, released: la.releaseTimer > 0 });
+  } else if (la.kind === 'eat') {
+    la.eatTimer -= dt;
+    rig.animateActivity(dt, { mode: 'eat' });
+    if (la.eatTimer <= 0) exitLiveActivity();
+  } else {
+    rig.animate(dt, 0, false, false, false, false);
+  }
+  return 0;
+}
+
+document.getElementById('exitLiveActBtn')?.addEventListener('click', exitLiveActivity);
 
 /* ============================================================================
    VISUAL LOCKER, UNLOCKABLE CHARACTERS & CREDIT SHOP (KEYS U / B)
@@ -4055,7 +4616,7 @@ function selectCharacter(charId) {
 function detectInteractables() {
   const promptEl = document.getElementById('interactPrompt');
   const inspectorModalOpen = state.encounter.mode === 'prompt' || !document.getElementById('inspectorModal').hidden;
-  if (!state.started || state.dead || state.hudHidden || state.dialogueOpen || state.doorTransition || state.elevatorOpen || state.elevatorRide.active || state.activityOpen || state.carRide.active || inspectorModalOpen || state.encounter.mode === 'fight' || state.hoops.active) {
+  if (!state.started || state.dead || state.hudHidden || state.dialogueOpen || state.doorTransition || state.elevatorOpen || state.elevatorRide.active || state.activityOpen || state.carRide.active || state.liveAct.active || inspectorModalOpen || state.encounter.mode === 'fight' || state.hoops.active) {
     promptEl.hidden = true;
     state.activeAction = null;
     return;
@@ -4331,83 +4892,37 @@ function detectInteractables() {
           mood: act.mood || 'is-quest',
           label: act.label,
           action: () => {
-            if (act.kind === 'bonfire' || act.kind === 'campfire') {
-              state.hp = 100;
-              state.energy = 100;
-              state.exhausted = false;
-              updateHealthUI();
-              updateEnergyUI();
-              audio.playSynthChord(act.kind === 'campfire' ? 'jazz' : 'bell');
-              announcePA(act.kind === 'campfire'
-                ? 'Strummed a warm acoustic campfire chord under the pines! Sprint Energy 100% restored.'
-                : 'Toasted marshmallows by the Alpine Bonfire! Health & Sprint Energy 100% restored.');
-            } else if (act.kind === 'snowball') {
-              const bullseye = Math.random() > 0.35;
-              audio.playBowlingStrike();
-              announcePA(bullseye
-                ? 'BULLSEYE!! Smashed the center alpine target with a snowball!'
-                : 'Nice throw! Clipped the outer ring at the Mountain Target Range.');
-            } else if (act.kind === 'fish-harbor' || act.kind === 'fish-aurora') {
-              const catches = act.kind === 'fish-aurora'
-                ? ['Luminous Aurora Trout', 'Arctic Silver Salmon', 'Iridescent Glacial Koi', 'Sunken Compass Relic']
-                : ['Harbor Striped Bass', 'Atlantic Silver Salmon', 'Golden Pier Snapper', 'Antique Sea-Glass Bottle'];
-              const caught = catches[Math.floor(Math.random() * catches.length)];
-              audio.playWaterSplash();
-              audio.playServiceBell();
-              announcePA(`Reeled in a ${caught} and released it back into the bay!`);
-            } else if (act.kind === 'cider-press' || act.kind === 'yuzu-stand' || act.kind === 'lobster-roll' || act.kind === 'street-food' || act.kind === 'gelato') {
-              state.hp = 100;
-              state.energy = 100;
-              state.exhausted = false;
-              updateHealthUI();
-              updateEnergyUI();
-              audio.playServiceBell();
-              const msgs = {
-                'cider-press': 'Pressed a mug of warm spiced Hit Avenue apple cider! HP & Energy 100% restored.',
-                'yuzu-stand': 'Sipped fresh Dream Alley yuzu lemonade beside the sanctuary! Energy 100% restored.',
-                'lobster-roll': 'Enjoyed a buttered Harbor Pier lobster roll! Health & Sprint Energy 100% restored.',
-                'street-food': 'Grabbed hot street tacos & a salted pretzel on Nowhere Blvd! HP & Energy 100% restored.',
-                'gelato': 'Double espresso gelato at Midtown Plaza! Sprint Energy 100% supercharged.'
-              };
-              announcePA(msgs[act.kind]);
-            } else if (act.kind === 'speed-chess') {
+            if (act.kind === 'speed-chess') {
               openParkChess(false);
-            } else if (act.kind === 'archery' || act.kind === 'axe-throw') {
-              const bull = Math.random() > 0.35;
-              audio.playBowlingStrike();
-              announcePA(act.kind === 'axe-throw'
-                ? (bull ? 'DEAD-CENTER BULLSEYE! Split the Pinecrest log target!' : 'Solid timber axe stick in the outer ring!')
-                : (bull ? 'GOLD-RING BULLSEYE at the Hit Avenue Orchard Archery Range!' : 'Clean arrow shot on the orchard target!'));
-            } else if (act.kind === 'busker-stage' || act.kind === 'street-piano' || act.kind === 'street-dj') {
-              audio.playSynthChord(act.kind === 'street-dj' ? 'dj' : 'jazz');
-              const msgs = {
-                'busker-stage': 'Commuters stopped and cheered for your Hit Avenue acoustic set!',
-                'street-piano': 'Played a showstopping jazz riff on the Midtown Street Piano!',
-                'street-dj': 'Dropped a live holographic synth mix at Skybridge Plaza!'
-              };
-              announcePA(msgs[act.kind]);
-            } else if (act.kind === 'telescope' || act.kind === 'foghorn' || act.kind === 'easel-paint' || act.kind === 'snowman' || act.kind === 'aurora-obs') {
-              const table = {
-                'telescope': { sfx: 'bell', msg: 'Spotted Train 2066A gliding across the valley through the Amber Brass Telescope!' },
-                'foghorn': { sfx: 'horn', msg: 'Sounded the Harbor Pier foghorn — three passing ferries answered back!' },
-                'easel-paint': { sfx: 'bell', msg: 'Painted a bright summer watercolor of Dream Alley Valley on the park easel!' },
-                'snowman': { sfx: 'bell', msg: 'Sculpted a giant scarf-wearing Alpine Snowman at Mountain Terrain!' },
-                'aurora-obs': { sfx: 'dj', msg: 'Logged a rare emerald-violet Aurora Borealis solar wave at Aurora Terminus!' }
+            } else if (act.kind === 'archery' || act.kind === 'axe-throw' || act.kind === 'snowball' || act.kind === 'fish-harbor' || act.kind === 'fish-aurora' || act.kind === 'cyber-drone' || act.kind === 'snowman' || act.kind === 'fountain-wish' || act.kind === 'foghorn') {
+              startLiveActivity(act.kind);
+            } else if (act.kind === 'busker-stage' || act.kind === 'street-piano' || act.kind === 'street-dj' || act.kind === 'campfire') {
+              if (act.kind === 'busker-stage' || act.kind === 'campfire') {
+                state.hp = 100;
+                state.energy = 100;
+                state.exhausted = false;
+                updateHealthUI();
+                updateEnergyUI();
+              }
+              openBeatPadStudio();
+            } else if (act.kind === 'easel-paint') {
+              playableModals.openEasel();
+            } else if (act.kind === 'cyber-claw') {
+              playableModals.openClaw();
+            } else if (act.kind === 'telescope' || act.kind === 'aurora-obs') {
+              playableModals.openLens(act.kind === 'aurora-obs' ? 'aurora' : 'telescope');
+            } else if (act.kind === 'vinyl-dig') {
+              playableModals.openVinyl();
+            } else if (act.kind === 'cider-press' || act.kind === 'yuzu-stand' || act.kind === 'lobster-roll' || act.kind === 'street-food' || act.kind === 'gelato' || act.kind === 'bonfire') {
+              const info = {
+                'cider-press': { title: 'Warm Spiced Apple Cider', msg: 'Pressed & sipped fresh Hit Avenue spiced apple cider! HP & Energy 100%.' },
+                'yuzu-stand': { title: 'Dream Alley Yuzu Lemonade', msg: 'Sipped fresh yuzu lemonade beside the capybara sanctuary! Energy 100%.' },
+                'lobster-roll': { title: 'Harbor Pier Lobster Roll', msg: 'Enjoyed a warm buttered Harbor Pier lobster roll! HP & Energy 100%.' },
+                'street-food': { title: 'Nowhere Blvd Street Tacos', msg: 'Enjoyed hot street tacos & salted pretzel! HP & Energy 100%.' },
+                'gelato': { title: 'Midtown Espresso Gelato', msg: 'Double espresso gelato! Sprint Energy 100% supercharged.' },
+                'bonfire': { title: 'Alpine Bonfire Marshmallows', msg: 'Roasted golden marshmallows by the Alpine Bonfire! HP & Energy 100%.' }
               }[act.kind];
-              if (table.sfx === 'horn') audio.playHorn();
-              else if (table.sfx === 'dj') audio.playSynthChord('dj');
-              else audio.playServiceBell();
-              announcePA(table.msg);
-            } else if (act.kind === 'vinyl-dig' || act.kind === 'fountain-wish' || act.kind === 'cyber-drone' || act.kind === 'cyber-claw') {
-              const pools = {
-                'vinyl-dig': ['Found an Original 1978 Nowhere Jazz LP in the crate!', 'Spotted a Mint First-Pressing Midnight Synth Vinyl!', 'Flipped past a Signed Hit Avenue Acoustic 7-Inch!'],
-                'fountain-wish': ['Your coin sparkled down into the Central Fountain!', 'A bright golden ripple shimmered across the fountain!', 'Made a wish at the Downtown Central Fountain!'],
-                'cyber-drone': ['Flew a clean neon ring pass through the Northstar Gate!', 'Pulled off a supersonic barrel-roll through the Cyber-Drone Gate!'],
-                'cyber-claw': ['Grabbed a Mini Neon Train 2066A Capsule from the claw!', 'Won a Golden Capybara Plush Capsule!', 'Snagged an Ultra-Rare Holographic Starlight Figure!']
-              }[act.kind];
-              const pick = pools[Math.floor(Math.random() * pools.length)];
-              audio.playSynthChord('dj');
-              announcePA(pick);
+              startLiveActivity('eat', info);
             }
           }
         };
@@ -4673,6 +5188,7 @@ function animate(now) {
     || document.getElementById('wardrobeDialog').open
     || document.getElementById('teleportDialog').open
     || document.getElementById('chessDialog').open
+    || playableModals.isAnyOpen()
     || state.elevatorOpen
     || state.elevatorRide.active
     || Boolean(state.activityOpen)
@@ -4803,7 +5319,7 @@ function animate(now) {
   const wantsSprint = !!(state.keys['ShiftLeft'] || state.keys['ShiftRight']);
   let sprinting = false;
 
-  if (!frozen && !train.manualDrive && !state.carRide.active) {
+  if (!frozen && !train.manualDrive && !state.carRide.active && !state.liveAct.active) {
     let fInput = 0, rInput = 0;
     if (state.keys['KeyW'] || state.keys['ArrowUp']) fInput += 1;
     if (state.keys['KeyS'] || state.keys['ArrowDown']) fInput -= 1;
@@ -4832,7 +5348,9 @@ function animate(now) {
     }
     updateEnergyUI();
 
-    if (state.hoops.active) {
+    if (state.liveAct.active) {
+    if (!frozen) moveSpeed = updateLiveActivity(dt);
+  } else if (state.hoops.active) {
       // Smooth NBA 2K26 athletic court momentum & deceleration (zero jerky start/stop!)
       let targetVx = 0, targetVz = 0;
       if (isMoving) {
@@ -5062,10 +5580,15 @@ function animate(now) {
     world.carCabinRig.visible = false;
   }
 
+  if (state.liveAct.active && !frozen) {
+    moveSpeed = updateLiveActivity(dt);
+  }
   activeRig.root.setPos(state.player.pos.x, state.player.pos.y, state.player.pos.z);
   activeRig.root.rotation.y = state.player.yaw;
   activeRig.root.visible = state.cameraMode === 'third' && !train.manualDrive && !state.carRide.active;
-  if (state.hoops.active) {
+  if (state.liveAct.active) {
+    // Rig already animated inside updateLiveActivity(dt)
+  } else if (state.hoops.active) {
     const h = state.hoops;
     let bMode = 'dribble';
     if (h.charging) bMode = 'shoot';
@@ -5876,6 +6399,10 @@ window.addEventListener('keydown', (e) => {
 
   if (e.code === 'Escape' && state.activityOpen) { closeAllActivities(); return; }
   if (e.code === 'Escape' && state.elevatorOpen) { closeElevatorPanel(); return; }
+  if (state.liveAct.active && handleLiveActKeyDown(e.code, e.repeat)) {
+    if (e.code === 'Space') e.preventDefault();
+    return;
+  }
   if (e.code === 'Escape' && state.hoops.active) { endPickupBasketball(); return; }
   if (e.code === 'Escape' && state.dialogueOpen) { closeDialogue(); return; }
   if (state.activityOpen === 'arcade') {
@@ -5905,7 +6432,9 @@ window.addEventListener('keydown', (e) => {
   }
 
   // Live 2K26 Pickup Basketball Controls (ONLY Space shoots/blocks, C Crossover, E Steal!)
-  if (state.hoops.active) {
+  if (state.liveAct.active) {
+    if (!frozen) moveSpeed = updateLiveActivity(dt);
+  } else if (state.hoops.active) {
     if (e.code === 'Space' && !e.repeat) {
       if (state.hoops.possession === 'player' && !state.hoops.charging) {
         startBasketballShot();
@@ -5995,6 +6524,9 @@ window.addEventListener('keydown', (e) => {
 
 window.addEventListener('keyup', (e) => {
   state.keys[e.code] = false;
+  if (state.liveAct.active) {
+    handleLiveActKeyUp(e.code);
+  }
   if (e.code === 'Space' && state.hoops.active && state.hoops.charging) {
     releaseBasketballShot();
   }

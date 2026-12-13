@@ -615,6 +615,56 @@ export function createHumanRig(profile) {
   const leftArm = makeArm(-1);
   const rightArm = makeArm(1);
 
+  // Hand-Held 3D Activity Props (hidden until playing an interactive activity!)
+  const actWoodMat = createMaterial({ color: '#8b5a2b', roughness: 0.72 });
+  const actSteelMat = createMaterial({ color: '#cbd5e1', metalness: 0.88, roughness: 0.22 });
+  const actStringMat = createMaterial({ color: '#f8fafc', roughness: 0.6 });
+  const actBowlMat = createMaterial({ color: '#ec4899', emissive: '#be185d', emissiveIntensity: 0.45, roughness: 0.14 });
+  const actGoldPropMat = createMaterial({ color: '#facc15', emissive: '#ca8a04', emissiveIntensity: 0.5, metalness: 0.9, roughness: 0.16 });
+  const actSnowPropMat = createMaterial({ color: '#f1f5f9', roughness: 0.92 });
+
+  const bowProp = new Node3D().setPos(0, -0.32 * s, 0.08 * s);
+  bowProp.add(new Mesh3D(geoCylinder(0.022 * s, 0.024 * s, 0.56 * s, 8), actWoodMat).setPos(0, 0.24 * s, 0.08 * s).setRot(-0.26, 0, 0));
+  bowProp.add(new Mesh3D(geoCylinder(0.022 * s, 0.024 * s, 0.56 * s, 8), actWoodMat).setPos(0, -0.24 * s, 0.08 * s).setRot(0.26, 0, 0));
+  bowProp.add(new Mesh3D(geoCylinder(0.006 * s, 0.006 * s, 1.02 * s, 6), actStringMat).setPos(0, 0, -0.04 * s));
+  bowProp.visible = false;
+  leftArm.forePivot.add(bowProp);
+
+  const axeProp = new Node3D().setPos(0, -0.32 * s, 0.08 * s);
+  axeProp.add(new Mesh3D(geoCylinder(0.02 * s, 0.022 * s, 0.56 * s, 8), actWoodMat).setPos(0, 0, 0.18 * s).setRot(Math.PI * 0.5, 0, 0));
+  axeProp.add(new Mesh3D(geoBox(0.04 * s, 0.18 * s, 0.14 * s), actSteelMat).setPos(0, 0.06 * s, 0.42 * s));
+  axeProp.visible = false;
+  rightArm.forePivot.add(axeProp);
+
+  const snowballProp = new Node3D().setPos(0, -0.32 * s, 0.06 * s);
+  snowballProp.add(new Mesh3D(geoSphere(0.085 * s, 10, 8), actSnowPropMat));
+  snowballProp.visible = false;
+  rightArm.forePivot.add(snowballProp);
+
+  const bowlingProp = new Node3D().setPos(0, -0.34 * s, 0.06 * s);
+  bowlingProp.add(new Mesh3D(geoSphere(0.16 * s, 12, 10), actBowlMat));
+  bowlingProp.visible = false;
+  rightArm.forePivot.add(bowlingProp);
+
+  const rodProp = new Node3D().setPos(0, -0.30 * s, 0.08 * s);
+  rodProp.add(new Mesh3D(geoCylinder(0.012 * s, 0.024 * s, 1.85 * s, 8), actWoodMat).setPos(0, 0.12 * s, 0.88 * s).setRot(1.32, 0, 0));
+  rodProp.add(new Mesh3D(geoCylinder(0.04 * s, 0.04 * s, 0.05 * s, 8), actSteelMat).setPos(0, 0.02 * s, 0.22 * s).setRot(0, 0, Math.PI * 0.5));
+  rodProp.visible = false;
+  rightArm.forePivot.add(rodProp);
+
+  const coinProp = new Node3D().setPos(0, -0.32 * s, 0.06 * s);
+  coinProp.add(new Mesh3D(geoCylinder(0.055 * s, 0.055 * s, 0.014 * s, 10), actGoldPropMat));
+  coinProp.visible = false;
+  rightArm.forePivot.add(coinProp);
+
+  const guitarProp = new Node3D().setPos(0.04 * s, 0.16 * s, 0.20 * s).setRot(0, 0, -0.45);
+  guitarProp.add(new Mesh3D(geoCylinder(0.16 * s, 0.18 * s, 0.08 * s, 12), actWoodMat).setPos(-0.14 * s, 0, 0).setRot(Math.PI * 0.5, 0, 0));
+  guitarProp.add(new Mesh3D(geoBox(0.56 * s, 0.06 * s, 0.04 * s), actWoodMat).setPos(0.18 * s, 0, 0.02 * s));
+  guitarProp.visible = false;
+  torso.add(guitarProp);
+
+  const activityProps = { bow: bowProp, axe: axeProp, snowball: snowballProp, bowling: bowlingProp, rod: rodProp, coin: coinProp, guitar: guitarProp };
+
   // Smooth Natural Articulated Legs & Sleek Sneakers
   function makeLeg(side) {
     const pivot = new Node3D().setPos(side * 0.105 * s, -0.02 * s, 0);
@@ -705,7 +755,16 @@ export function createHumanRig(profile) {
         goldChainNode.visible = Boolean(outfit.chain && outfit.chain !== 'none');
       }
     },
+    setActivityProp(kind = 'none') {
+      Object.entries(activityProps).forEach(([k, n]) => {
+        n.visible = (k === kind);
+      });
+    },
     animate(dt, speed, sprinting = false, airborne = false, seated = false, flying = false) {
+      // Smoothly restore swim/activity body tilt when returning to normal locomotion
+      this.pelvis.rotation.x *= 0.82;
+      this.pelvis.rotation.z *= 0.82;
+      this.headGroup.rotation.x *= 0.82;
       // Animate articulated 10,000 CR Titanium Metal Wings!
       if (metalWingsNode.visible) {
         const wt = performance.now() * 0.001;
@@ -928,6 +987,150 @@ export function createHumanRig(profile) {
           this.leftArm.forePivot.rotation.x = blend(this.leftArm.forePivot.rotation.x, -0.58);
           this.rightArm.forePivot.rotation.x = blend(this.rightArm.forePivot.rotation.x, -0.58);
         }
+      }
+    },
+    animateActivity(dt, opts = {}) {
+      const k = Math.min(1, dt * 14);
+      const blend = (cur, tgt) => cur + (tgt - cur) * k;
+      const t = performance.now() * 0.001;
+      const mode = opts.mode || 'idle';
+      const meter = opts.meter || 0;
+      const speed = opts.speed || 0;
+      const released = Boolean(opts.released);
+
+      if (mode === 'swim') {
+        const moving = speed > 0.12;
+        const stroke = t * (moving ? 5.8 : 2.6);
+        const kick = t * (moving ? 10.5 : 4.2);
+        const splashBoost = opts.splashing ? Math.sin(t * 18) * 0.45 : 0;
+        // Horizontal prone swimming posture in water!
+        this.pelvis.rotation.x = blend(this.pelvis.rotation.x, moving ? 1.44 : 1.05);
+        this.pelvis.rotation.z = blend(this.pelvis.rotation.z, Math.sin(stroke) * (moving ? 0.18 : 0.05));
+        this.pelvis.position.y = blend(this.pelvis.position.y, this.basePelvisY - 0.12 * s + Math.sin(t * 3.2) * 0.045 * s);
+        this.torso.rotation.x = blend(this.torso.rotation.x, -0.18);
+        this.torso.rotation.y = blend(this.torso.rotation.y, Math.sin(stroke) * (moving ? 0.22 : 0.06));
+        this.headGroup.rotation.x = blend(this.headGroup.rotation.x, moving ? -0.92 : -0.68);
+        this.headGroup.rotation.y = blend(this.headGroup.rotation.y, Math.sin(stroke * 0.5) * 0.18);
+
+        if (moving) {
+          // Authentic alternating freestyle arm pull
+          this.leftArm.pivot.rotation.x = -1.55 + Math.sin(stroke) * 1.35 + splashBoost;
+          this.rightArm.pivot.rotation.x = -1.55 - Math.sin(stroke) * 1.35 - splashBoost;
+          this.leftArm.pivot.rotation.z = -0.32 - Math.max(0, Math.cos(stroke)) * 0.36;
+          this.rightArm.pivot.rotation.z = 0.32 + Math.max(0, -Math.cos(stroke)) * 0.36;
+          this.leftArm.forePivot.rotation.x = -0.35 - Math.max(0, Math.sin(stroke)) * 0.55;
+          this.rightArm.forePivot.rotation.x = -0.35 - Math.max(0, -Math.sin(stroke)) * 0.55;
+        } else {
+          // Gentle breaststroke treading water
+          this.leftArm.pivot.rotation.x = blend(this.leftArm.pivot.rotation.x, -1.1 + Math.sin(stroke) * 0.32);
+          this.rightArm.pivot.rotation.x = blend(this.rightArm.pivot.rotation.x, -1.1 + Math.sin(stroke) * 0.32);
+          this.leftArm.pivot.rotation.z = blend(this.leftArm.pivot.rotation.z, -0.55 - Math.cos(stroke) * 0.35);
+          this.rightArm.pivot.rotation.z = blend(this.rightArm.pivot.rotation.z, 0.55 + Math.cos(stroke) * 0.35);
+          this.leftArm.forePivot.rotation.x = blend(this.leftArm.forePivot.rotation.x, -0.45);
+          this.rightArm.forePivot.rotation.x = blend(this.rightArm.forePivot.rotation.x, -0.45);
+        }
+        // Flutter kick legs
+        const kAmp = moving ? 0.42 : 0.22;
+        this.leftLeg.pivot.rotation.x = Math.sin(kick) * kAmp;
+        this.rightLeg.pivot.rotation.x = -Math.sin(kick) * kAmp;
+        this.leftLeg.knee.rotation.x = 0.22 + Math.max(0, -Math.cos(kick)) * 0.35;
+        this.rightLeg.knee.rotation.x = 0.22 + Math.max(0, Math.cos(kick)) * 0.35;
+        return;
+      }
+
+      // Upright grounded posture for all standing activities
+      this.pelvis.rotation.x = blend(this.pelvis.rotation.x, 0);
+      this.pelvis.rotation.z = blend(this.pelvis.rotation.z, 0);
+      this.headGroup.rotation.x = blend(this.headGroup.rotation.x, 0);
+
+      if (mode === 'archery') {
+        this.pelvis.position.y = blend(this.pelvis.position.y, this.basePelvisY - 0.04 * s);
+        this.torso.rotation.y = blend(this.torso.rotation.y, 0.48);
+        this.torso.rotation.x = blend(this.torso.rotation.x, 0.04);
+        this.headGroup.rotation.y = blend(this.headGroup.rotation.y, -0.44);
+        // Left bow arm extended forward toward target
+        this.leftArm.pivot.rotation.x = blend(this.leftArm.pivot.rotation.x, -1.52);
+        this.leftArm.pivot.rotation.z = blend(this.leftArm.pivot.rotation.z, -0.46);
+        this.leftArm.forePivot.rotation.x = blend(this.leftArm.forePivot.rotation.x, -0.06);
+        // Right draw arm pulls string back smoothly as meter fills, snaps on release!
+        if (released) {
+          this.rightArm.pivot.rotation.x = blend(this.rightArm.pivot.rotation.x, -1.35);
+          this.rightArm.pivot.rotation.z = blend(this.rightArm.pivot.rotation.z, 0.72);
+          this.rightArm.forePivot.rotation.x = blend(this.rightArm.forePivot.rotation.x, -0.35);
+        } else {
+          this.rightArm.pivot.rotation.x = blend(this.rightArm.pivot.rotation.x, -1.42 + meter * 0.32);
+          this.rightArm.pivot.rotation.z = blend(this.rightArm.pivot.rotation.z, 0.28 + meter * 0.42);
+          this.rightArm.forePivot.rotation.x = blend(this.rightArm.forePivot.rotation.x, -0.85 - meter * 0.85);
+        }
+        this.leftLeg.pivot.rotation.x = blend(this.leftLeg.pivot.rotation.x, -0.14);
+        this.rightLeg.pivot.rotation.x = blend(this.rightLeg.pivot.rotation.x, 0.14);
+        this.leftLeg.knee.rotation.x = blend(this.leftLeg.knee.rotation.x, 0.18);
+        this.rightLeg.knee.rotation.x = blend(this.rightLeg.knee.rotation.x, 0.14);
+      } else if (mode === 'throw') {
+        if (released) {
+          this.torso.rotation.x = blend(this.torso.rotation.x, 0.28);
+          this.torso.rotation.y = blend(this.torso.rotation.y, -0.38);
+          this.rightArm.pivot.rotation.x = blend(this.rightArm.pivot.rotation.x, -0.95);
+          this.rightArm.forePivot.rotation.x = blend(this.rightArm.forePivot.rotation.x, -0.12);
+          this.leftArm.pivot.rotation.x = blend(this.leftArm.pivot.rotation.x, 0.35);
+        } else {
+          this.torso.rotation.x = blend(this.torso.rotation.x, -0.16 * meter);
+          this.torso.rotation.y = blend(this.torso.rotation.y, 0.42 * meter);
+          this.rightArm.pivot.rotation.x = blend(this.rightArm.pivot.rotation.x, -2.1 - meter * 0.85);
+          this.rightArm.pivot.rotation.z = blend(this.rightArm.pivot.rotation.z, 0.22);
+          this.rightArm.forePivot.rotation.x = blend(this.rightArm.forePivot.rotation.x, -0.65 - meter * 0.45);
+          this.leftArm.pivot.rotation.x = blend(this.leftArm.pivot.rotation.x, -1.15);
+        }
+        this.leftLeg.pivot.rotation.x = blend(this.leftLeg.pivot.rotation.x, -0.18);
+        this.rightLeg.pivot.rotation.x = blend(this.rightLeg.pivot.rotation.x, 0.22);
+      } else if (mode === 'bowl') {
+        if (released) {
+          // Pro bowling slide & high forward follow-through!
+          this.pelvis.position.y = blend(this.pelvis.position.y, this.basePelvisY - 0.18 * s);
+          this.torso.rotation.x = blend(this.torso.rotation.x, 0.38);
+          this.torso.rotation.y = blend(this.torso.rotation.y, -0.18);
+          this.rightArm.pivot.rotation.x = blend(this.rightArm.pivot.rotation.x, -2.15);
+          this.rightArm.forePivot.rotation.x = blend(this.rightArm.forePivot.rotation.x, -0.12);
+          this.leftArm.pivot.rotation.x = blend(this.leftArm.pivot.rotation.x, 0.45);
+          this.leftArm.pivot.rotation.z = blend(this.leftArm.pivot.rotation.z, -0.58);
+          this.leftLeg.pivot.rotation.x = blend(this.leftLeg.pivot.rotation.x, -0.52);
+          this.leftLeg.knee.rotation.x = blend(this.leftLeg.knee.rotation.x, 0.72);
+          this.rightLeg.pivot.rotation.x = blend(this.rightLeg.pivot.rotation.x, 0.58);
+          this.rightLeg.knee.rotation.x = blend(this.rightLeg.knee.rotation.x, 0.28);
+        } else {
+          // Backswing proportional to power meter!
+          this.pelvis.position.y = blend(this.pelvis.position.y, this.basePelvisY - (0.04 + meter * 0.12) * s);
+          this.torso.rotation.x = blend(this.torso.rotation.x, 0.18 + meter * 0.22);
+          this.torso.rotation.y = blend(this.torso.rotation.y, 0.16 * meter);
+          this.rightArm.pivot.rotation.x = blend(this.rightArm.pivot.rotation.x, 0.25 + meter * 1.15);
+          this.rightArm.pivot.rotation.z = blend(this.rightArm.pivot.rotation.z, 0.16);
+          this.rightArm.forePivot.rotation.x = blend(this.rightArm.forePivot.rotation.x, -0.18);
+          this.leftArm.pivot.rotation.x = blend(this.leftArm.pivot.rotation.x, -0.55);
+          this.leftArm.pivot.rotation.z = blend(this.leftArm.pivot.rotation.z, -0.35);
+          this.leftLeg.pivot.rotation.x = blend(this.leftLeg.pivot.rotation.x, -0.16 - meter * 0.22);
+          this.leftLeg.knee.rotation.x = blend(this.leftLeg.knee.rotation.x, 0.24 + meter * 0.34);
+          this.rightLeg.pivot.rotation.x = blend(this.rightLeg.pivot.rotation.x, 0.12 + meter * 0.18);
+        }
+      } else if (mode === 'fish') {
+        const tug = opts.reeling ? Math.sin(t * 16) * 0.34 : Math.sin(t * 2.2) * 0.06;
+        this.torso.rotation.x = blend(this.torso.rotation.x, opts.reeling ? -0.14 : 0.06);
+        this.rightArm.pivot.rotation.x = blend(this.rightArm.pivot.rotation.x, -1.18 + tug);
+        this.rightArm.forePivot.rotation.x = blend(this.rightArm.forePivot.rotation.x, -0.55);
+        this.leftArm.pivot.rotation.x = blend(this.leftArm.pivot.rotation.x, -0.92 - tug * 0.5);
+        this.leftArm.forePivot.rotation.x = blend(this.leftArm.forePivot.rotation.x, -0.78);
+      } else if (mode === 'strum' || mode === 'piano' || mode === 'dj') {
+        const beat = Math.sin(t * (mode === 'dj' ? 11.5 : 8.2));
+        this.torso.rotation.x = blend(this.torso.rotation.x, 0.08 + Math.abs(beat) * 0.05);
+        this.headGroup.rotation.x = blend(this.headGroup.rotation.x, beat * 0.08);
+        this.rightArm.pivot.rotation.x = blend(this.rightArm.pivot.rotation.x, -0.82 + beat * 0.28);
+        this.rightArm.forePivot.rotation.x = blend(this.rightArm.forePivot.rotation.x, -0.85 - beat * 0.22);
+        this.leftArm.pivot.rotation.x = blend(this.leftArm.pivot.rotation.x, -0.88 - beat * 0.24);
+        this.leftArm.forePivot.rotation.x = blend(this.leftArm.forePivot.rotation.x, -0.78 + beat * 0.18);
+      } else if (mode === 'eat' || mode === 'sculpt') {
+        const rep = Math.sin(t * 7.5);
+        this.rightArm.pivot.rotation.x = blend(this.rightArm.pivot.rotation.x, -1.05 + rep * 0.35);
+        this.rightArm.forePivot.rotation.x = blend(this.rightArm.forePivot.rotation.x, -1.15 - rep * 0.35);
+        this.leftArm.pivot.rotation.x = blend(this.leftArm.pivot.rotation.x, -0.65 - rep * 0.18);
       }
     }
   };
