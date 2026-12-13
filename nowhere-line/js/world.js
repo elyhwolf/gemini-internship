@@ -489,9 +489,9 @@ export function buildWorld(root) {
         const fenceX = side * (1.75 + platWidth - 0.14);
         group.add(new Mesh3D(geoBox(0.08, 0.08, len), ironMat).setPos(fenceX, PLATFORM_Y + 1.15, st.z));
         group.add(new Mesh3D(geoBox(0.06, 0.06, len), ironMat).setPos(fenceX, PLATFORM_Y + 0.18, st.z));
-        // Solid full-height fence collider so player can NEVER noclip through station fences from either side!
+        // Solid station fence collider (can fly over above y=2.25, never walk through!)
         buildingColliders.push({
-          minX: fenceX - 0.24, maxX: fenceX + 0.24, minZ: st.zMin, maxZ: st.zMax
+          minX: fenceX - 0.24, maxX: fenceX + 0.24, minZ: st.zMin, maxZ: st.zMax, maxY: PLATFORM_Y + 1.3
         });
         const postGeo = geoBox(0.08, 1.2, 0.08);
         for (let fz = st.zMin; fz <= st.zMax; fz += 3.6) {
@@ -540,6 +540,11 @@ export function buildWorld(root) {
     group.add(new Mesh3D(geoBox(0.26, 0.26, canopyLen), tealSteelMat).setPos(colX, PLATFORM_Y + 4.15, st.z));
     group.add(new Mesh3D(geoBox(3.15, 0.1, canopyLen), roofMat).setPos(colX - cs * 1.35, PLATFORM_Y + 4.35, st.z).setRot(0, 0, cs * 0.36));
     group.add(new Mesh3D(geoBox(3.15, 0.1, canopyLen), roofMat).setPos(colX + cs * 1.35, PLATFORM_Y + 4.35, st.z).setRot(0, 0, -cs * 0.36));
+    // Solid landable station canopy roof (never clip through canopy while flying, and you can land on top!)
+    obstacles.push({
+      minX: colX - 2.95, maxX: colX + 2.95, minZ: st.z - canopyLen * 0.5, maxZ: st.z + canopyLen * 0.5,
+      bottomY: PLATFORM_Y + 3.85, topY: PLATFORM_Y + 4.90
+    });
 
     // Warm recessed canopy downlights (real-time 2048px shadow map casts authentic truss & canopy roof shadows!)
     const downlightMat = createMaterial({ color: '#fff4d6', emissive: '#ffcf86', emissiveIntensity: 1.8, castShadow: false });
@@ -623,7 +628,7 @@ export function buildWorld(root) {
      ========================================================================= */
   const brickMat = createMaterial({ map: createSkyscraperFacadeTexture('brick'), roughness: 0.85 });
   root.add(new Mesh3D(geoBox(6, 22, 6), brickMat).setPos(-14, 11, 360));
-  buildingColliders.push({ minX: -17.3, maxX: -10.7, minZ: 356.7, maxZ: 363.3 });
+  buildingColliders.push({ minX: -17.3, maxX: -10.7, minZ: 356.7, maxZ: 363.3, maxY: 16.5 });
   root.add(new Mesh3D(geoCone(4.4, 6.5, 4), ironMat).setPos(-14, 25, 360).setRot(0, Math.PI / 4, 0));
   root.add(new Mesh3D(geoBox(14, 0.5, 2.8), ironMat).setPos(0, 6.9, 344)); // Historic iron footbridge spanning tracks
   // Glowing Brass Clocktower Entrance Door (East face -> Enterable Gear Chamber & Belfry Lift!)
@@ -838,7 +843,7 @@ export function buildWorld(root) {
       returnYaw: faceSign < 0 ? -Math.PI * 0.5 : Math.PI * 0.5
     });
 
-    buildingColliders.push({ minX: x - w * 0.5 - 0.6, maxX: x + w * 0.5 + 0.6, minZ: z - d * 0.5 - 0.6, maxZ: z + d * 0.5 + 0.6 });
+    buildingColliders.push({ minX: x - w * 0.5 - 0.6, maxX: x + w * 0.5 + 0.6, minZ: z - d * 0.5 - 0.6, maxZ: z + d * 0.5 + 0.6, maxY: h + 0.15 });
   }
 
   // Iconic Enterable Downtown & Midtown Buildings along Nowhere Blvd (x = 48..49)
@@ -916,7 +921,7 @@ export function buildWorld(root) {
     const fz = courtZ + sd * (courtL * 0.5 + 0.3);
     cityGroup.add(new Mesh3D(geoBox(courtW + 0.6, 3.2, 0.08), fenceMeshMat).setPos(courtX, 1.78, fz));
     cityGroup.add(new Mesh3D(geoBox(courtW + 0.6, 0.08, 0.08), ironMat).setPos(courtX, 3.38, fz));
-    buildingColliders.push({ minX: courtX - courtW * 0.5 - 0.5, maxX: courtX + courtW * 0.5 + 0.5, minZ: fz - 0.25, maxZ: fz + 0.25 });
+    buildingColliders.push({ minX: courtX - courtW * 0.5 - 0.5, maxX: courtX + courtW * 0.5 + 0.5, minZ: fz - 0.25, maxZ: fz + 0.25, maxY: 3.4 });
   });
   // West & East fences with open center gate (z ∈ [1365, 1371])
   [-1, 1].forEach((side) => {
@@ -925,7 +930,7 @@ export function buildWorld(root) {
       const sz = courtZ + segOff;
       cityGroup.add(new Mesh3D(geoBox(0.08, 3.2, 13.0), fenceMeshMat).setPos(fx, 1.78, sz));
       cityGroup.add(new Mesh3D(geoBox(0.08, 0.08, 13.0), ironMat).setPos(fx, 3.38, sz));
-      buildingColliders.push({ minX: fx - 0.25, maxX: fx + 0.25, minZ: sz - 6.5, maxZ: sz + 6.5 });
+      buildingColliders.push({ minX: fx - 0.25, maxX: fx + 0.25, minZ: sz - 6.5, maxZ: sz + 6.5, maxY: 3.4 });
     });
   });
 
@@ -1513,7 +1518,7 @@ export function buildWorld(root) {
   const addFenceRun = (cx, cz, lenX, lenZ) => {
     landmarksGroup.add(new Mesh3D(geoBox(lenX, 0.12, lenZ), warmTimberMat).setPos(cx, 1.05, cz));
     landmarksGroup.add(new Mesh3D(geoBox(lenX, 0.10, lenZ), warmTimberMat).setPos(cx, 0.56, cz));
-    buildingColliders.push({ minX: cx - lenX * 0.5 - 0.18, maxX: cx + lenX * 0.5 + 0.18, minZ: cz - lenZ * 0.5 - 0.18, maxZ: cz + lenZ * 0.5 + 0.18 });
+    buildingColliders.push({ minX: cx - lenX * 0.5 - 0.18, maxX: cx + lenX * 0.5 + 0.18, minZ: cz - lenZ * 0.5 - 0.18, maxZ: cz + lenZ * 0.5 + 0.18, maxY: 1.5 });
   };
   addFenceRun(28.5, 695.0, 30.5, 0.22); // South fence
   addFenceRun(28.5, 745.0, 30.5, 0.22); // North fence
@@ -1657,7 +1662,7 @@ export function buildWorld(root) {
   landmarksGroup.add(new Mesh3D(geoCone(5.4, 2.5, 4), roofMat).setPos(24, 4.92, -7.2).setRot(0, Math.PI * 0.25, 0));
   landmarksGroup.add(new Mesh3D(geoBox(2.2, 2.7, 0.28), landmarkDoorFrame).setPos(24, 1.44, -4.65));
   landmarksGroup.add(new Mesh3D(geoBox(1.75, 2.38, 0.14), landmarkDoorGlow).setPos(24, 1.32, -4.55));
-  buildingColliders.push({ minX: 20.4, maxX: 27.6, minZ: -9.9, maxZ: -4.5 });
+  buildingColliders.push({ minX: 20.4, maxX: 27.6, minZ: -9.9, maxZ: -4.5, maxY: 4.8 });
   const ciderSignTex = createStorefrontSignTexture('MAPLE CIDER MILL', 'PRESS BARN · TASTING ROOM', '#2b160c', '#ffae34');
   landmarksGroup.add(new Mesh3D(geoPlane(4.8, 1.1), createMaterial({ map: ciderSignTex, emissiveMap: ciderSignTex, emissive: '#ffffff', emissiveIntensity: 0.82, doubleSided: true })).setPos(24, 3.35, -4.52));
   const orchardLight = new PointLight3D('#ffbe66', 10, 22).setPos(24, 2.8, -3.5);
@@ -1694,7 +1699,7 @@ export function buildWorld(root) {
   landmarksGroup.add(new Mesh3D(geoBox(1.75, 2.35, 0.14), landmarkDoorGlow).setPos(24, 1.32, 2154.78));
   const cabinSignTex = createStorefrontSignTexture('PINECREST LOOKOUT', 'RANGER CABIN · WEATHER RADIO', '#172920', '#34d399');
   landmarksGroup.add(new Mesh3D(geoPlane(4.6, 1.05), createMaterial({ map: cabinSignTex, emissiveMap: cabinSignTex, emissive: '#ffffff', emissiveIntensity: 0.85, doubleSided: true })).setPos(24, 3.25, 2154.82));
-  buildingColliders.push({ minX: 20.6, maxX: 27.4, minZ: 2149.2, maxZ: 2154.8 });
+  buildingColliders.push({ minX: 20.6, maxX: 27.4, minZ: 2149.2, maxZ: 2154.8, maxY: 4.6 });
   buildingDoors.push({
     id: 'door-lookout-cabin',
     name: 'Pinecrest Fire Lookout Cabin',
@@ -1721,7 +1726,7 @@ export function buildWorld(root) {
   landmarksGroup.add(new Mesh3D(geoBox(0.14, 2.35, 1.75), landmarkDoorGlow).setPos(-20.42, 1.32, 2160));
   const genSignTex = createStorefrontSignTexture('PINECREST GENERAL', 'TRAIL GEAR · PIE · JUKEBOX', '#1c1917', '#f59e0b');
   landmarksGroup.add(new Mesh3D(geoPlane(4.8, 1.05), createMaterial({ map: genSignTex, emissiveMap: genSignTex, emissive: '#ffffff', emissiveIntensity: 0.88, doubleSided: true })).setPos(-20.42, 3.25, 2160).setRot(0, Math.PI * 0.5, 0));
-  buildingColliders.push({ minX: -27.6, maxX: -20.5, minZ: 2155.6, maxZ: 2164.4 });
+  buildingColliders.push({ minX: -27.6, maxX: -20.5, minZ: 2155.6, maxZ: 2164.4, maxY: 4.1 });
   buildingDoors.push({
     id: 'door-general-store', name: 'Pinecrest General Store', interiorId: 'general-store',
     doorX: -19.2, doorZ: 2160, returnX: -18.0, returnZ: 2160, returnYaw: Math.PI * 0.5
@@ -1745,7 +1750,7 @@ export function buildWorld(root) {
   const lodgeLight = new PointLight3D('#ffae52', 14, 28).setPos(-18.5, 3.2, 2520);
   landmarksGroup.add(lodgeLight);
   lampLights.push({ light: lodgeLight, stationZ: 2520, baseIntensity: 14, range: 95 });
-  buildingColliders.push({ minX: -28.6, maxX: -20.5, minZ: 2514.5, maxZ: 2525.5 });
+  buildingColliders.push({ minX: -28.6, maxX: -20.5, minZ: 2514.5, maxZ: 2525.5, maxY: 5.8 });
   buildingDoors.push({
     id: 'door-ski-lodge', name: 'Summit Alpine Ski Lodge', interiorId: 'ski-lodge',
     doorX: -19.2, doorZ: 2520, returnX: -18.0, returnZ: 2520, returnYaw: Math.PI * 0.5
@@ -1765,6 +1770,7 @@ export function buildWorld(root) {
     landmarksGroup.add(new Mesh3D(geoCylinder(0.08, 0.08, 1.8, 6), warmTimberMat).setPos(tx, 0.95, 2500.5));
     landmarksGroup.add(new Mesh3D(geoCylinder(0.52, 0.52, 0.12, 14), snowRoofMat).setPos(tx, 1.85, 2500.5).setRot(Math.PI * 0.5, 0, 0));
     landmarksGroup.add(new Mesh3D(geoCylinder(0.26, 0.26, 0.15, 12), targetRedMat).setPos(tx, 1.85, 2500.5).setRot(Math.PI * 0.5, 0, 0));
+    obstacles.push({ minX: tx - 0.55, maxX: tx + 0.55, minZ: 2500.0, maxZ: 2501.0, bottomY: 0, topY: 2.35 });
   });
 
   // 5b. Glacier Observatory & Weather Dome (East, x = 24, z = 2520)
@@ -1774,7 +1780,7 @@ export function buildWorld(root) {
   landmarksGroup.add(new Mesh3D(geoBox(0.14, 2.4, 1.8), createMaterial({ color: '#bae6fd', emissive: '#38bdf8', emissiveIntensity: 1.5 })).setPos(19.86, 1.34, 2520));
   const obsSignTex = createStorefrontSignTexture('GLACIER OBSERVATORY', 'TELESCOPE · STAR SCANNER', '#0c192c', '#38bdf8');
   landmarksGroup.add(new Mesh3D(geoPlane(5.2, 1.1), createMaterial({ map: obsSignTex, emissiveMap: obsSignTex, emissive: '#ffffff', emissiveIntensity: 0.92, doubleSided: true })).setPos(19.82, 3.45, 2520).setRot(0, -Math.PI * 0.5, 0));
-  buildingColliders.push({ minX: 19.9, maxX: 29.4, minZ: 2515.0, maxZ: 2525.0 });
+  buildingColliders.push({ minX: 19.9, maxX: 29.4, minZ: 2515.0, maxZ: 2525.0, maxY: 7.2 });
   buildingDoors.push({
     id: 'door-observatory', name: 'Glacier Observatory', interiorId: 'observatory',
     doorX: 18.6, doorZ: 2520, returnX: 17.5, returnZ: 2520, returnYaw: -Math.PI * 0.5
@@ -1788,7 +1794,7 @@ export function buildWorld(root) {
   landmarksGroup.add(new Mesh3D(geoBox(0.14, 2.4, 1.8), createMaterial({ color: '#bbf7d0', emissive: '#34d399', emissiveIntensity: 1.5 })).setPos(-20.22, 1.34, 4200));
   const boatSignTex = createStorefrontSignTexture('AURORA BOATHOUSE', 'SMOKED SALMON · NORTHERN LIGHTS', '#062026', '#34d399');
   landmarksGroup.add(new Mesh3D(geoPlane(5.2, 1.1), createMaterial({ map: boatSignTex, emissiveMap: boatSignTex, emissive: '#ffffff', emissiveIntensity: 0.92, doubleSided: true })).setPos(-20.22, 3.35, 4200).setRot(0, Math.PI * 0.5, 0));
-  buildingColliders.push({ minX: -27.8, maxX: -20.3, minZ: 4195.2, maxZ: 4204.8 });
+  buildingColliders.push({ minX: -27.8, maxX: -20.3, minZ: 4195.2, maxZ: 4204.8, maxY: 5.0 });
   buildingDoors.push({
     id: 'door-boathouse', name: 'Aurora Bay Boathouse', interiorId: 'boathouse',
     doorX: -19.0, doorZ: 4200, returnX: -17.8, returnZ: 4200, returnYaw: Math.PI * 0.5
@@ -1811,7 +1817,7 @@ export function buildWorld(root) {
   const addSolidProp = (x, z, w, d, topY = 2.6, jumpable = false) => {
     const minX = x - w * 0.5, maxX = x + w * 0.5, minZ = z - d * 0.5, maxZ = z + d * 0.5;
     if (jumpable) obstacles.push({ minX, maxX, minZ, maxZ, bottomY: 0.0, topY });
-    else buildingColliders.push({ minX, maxX, minZ, maxZ });
+    else buildingColliders.push({ minX, maxX, minZ, maxZ, maxY: topY });
   };
   const actWoodMat = createMaterial({ map: createWoodPlankTexture('#8b5a2b', 2, 2), color: '#c49664', roughness: 0.78 });
   const actStoneMat = createMaterial({ color: '#94a3b8', roughness: 0.72 });
@@ -4031,7 +4037,7 @@ export function buildWorld(root) {
     northCity.add(new Mesh3D(geoBox(b.w + 0.4, 0.55, b.d + 0.4), b.neon).setPos(b.x, b.h + 0.28, b.z));
     northCity.add(new Mesh3D(geoBox(0.35, b.h * 0.85, 0.35), b.neon).setPos(b.x + faceSign * (b.w * 0.5 + 0.05), b.h * 0.5, b.z - b.d * 0.5 - 0.05));
     northCity.add(new Mesh3D(geoBox(0.35, b.h * 0.85, 0.35), b.neon).setPos(b.x + faceSign * (b.w * 0.5 + 0.05), b.h * 0.5, b.z + b.d * 0.5 + 0.05));
-    buildingColliders.push({ minX: b.x - b.w * 0.5 - 0.6, maxX: b.x + b.w * 0.5 + 0.6, minZ: b.z - b.d * 0.5 - 0.6, maxZ: b.z + b.d * 0.5 + 0.6 });
+    buildingColliders.push({ minX: b.x - b.w * 0.5 - 0.6, maxX: b.x + b.w * 0.5 + 0.6, minZ: b.z - b.d * 0.5 - 0.6, maxZ: b.z + b.d * 0.5 + 0.6, maxY: b.h + 0.56 });
 
     if (b.store) {
       const signTex = createStorefrontSignTexture(b.store.name, b.store.sub, b.store.bg, b.store.fg);
@@ -4147,7 +4153,7 @@ export function buildWorld(root) {
   [-15.4, 15.4].forEach((sideZ) => {
     const rz = 4200 + sideZ;
     northCity.add(new Mesh3D(geoBox(25.5, 0.10, 0.10), cyberMintMat).setPos(21.0, 1.18, rz));
-    buildingColliders.push({ minX: 8.5, maxX: 34.4, minZ: rz - 0.28, maxZ: rz + 0.28 });
+    buildingColliders.push({ minX: 8.5, maxX: 34.4, minZ: rz - 0.28, maxZ: rz + 0.28, maxY: 1.6 });
   });
   // Glowing Aurora Pier End Beacon (x = 33.5, z = 4200)
   northCity.add(new Mesh3D(geoCylinder(0.45, 0.72, 6.2, 10), ironMat).setPos(33.5, 3.3, 4200));

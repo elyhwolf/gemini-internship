@@ -23,7 +23,7 @@ import {
   getNearestStation,
   getStationById,
   isInAnyTunnel
-} from './world.js?v=59';
+} from './world.js?v=61';
 
 const CAM_MODES = ['third', 'first'];
 
@@ -63,6 +63,7 @@ const state = {
   outfits: Object.fromEntries(Object.keys(PLAYER_PROFILES).map((id) => [id, {}])),
   unlockedChars: new Set(Object.keys(PLAYER_PROFILES).filter((id) => PLAYER_PROFILES[id].unlockedByDefault !== false)),
   unlockedItems: new Set(),
+  claimedRewards: new Set(),
   teleportTokens: 0,
   tpFilter: 'all',
   tpSearch: '',
@@ -295,6 +296,7 @@ function saveGameProgress(manual = false) {
     outfits: state.outfits,
     unlockedChars: [...state.unlockedChars],
     unlockedItems: [...state.unlockedItems],
+    claimedRewards: [...state.claimedRewards],
     teleportTokens: state.teleportTokens,
     activeInterior: state.activeInterior,
     jail: { ...state.jail },
@@ -350,6 +352,9 @@ function applySavedGame(data) {
   }
   if (Array.isArray(data.unlockedItems)) {
     data.unlockedItems.forEach((iid) => state.unlockedItems.add(iid));
+  }
+  if (Array.isArray(data.claimedRewards)) {
+    data.claimedRewards.forEach((rid) => state.claimedRewards.add(rid));
   }
   if (typeof data.teleportTokens === 'number') {
     state.teleportTokens = Math.max(0, Math.floor(data.teleportTokens));
@@ -1244,10 +1249,26 @@ function getSurfaceHeight(x, z, curY, currentlyAboard) {
     }
   }
 
-  // Jumpable solid 3D obstacles (benches, kiosks, city planters, fountain rim!)
+  // Jumpable solid 3D obstacles (benches, kiosks, city planters, station canopy roofs!)
   for (const ob of world.obstacles) {
-    if (x >= ob.minX && x <= ob.maxX && z >= ob.minZ && z <= ob.maxZ && curY >= ob.topY - 0.16) {
+    if (x >= ob.minX && x <= ob.maxX && z >= ob.minZ && z <= ob.maxZ && curY >= ob.topY - 0.35) {
       h = Math.max(h, ob.topY);
+    }
+  }
+
+  // Landable Solid Building Roofs (fly with Titanium Metal Wings and land right on top of ANY building!)
+  for (const b of world.buildingColliders) {
+    if (!b.maxY || b.maxY > 200) continue;
+    if (x >= b.minX - 0.15 && x <= b.maxX + 0.15 && z >= b.minZ - 0.15 && z <= b.maxZ + 0.15 && curY >= b.maxY - 0.55) {
+      h = Math.max(h, b.maxY);
+    }
+  }
+
+  // Landable Flat-Topped Pillars / Spires / Fountain Pedestal
+  for (const cyl of world.solidCylinders) {
+    if (!cyl.maxY || cyl.maxY > 80) continue;
+    if (Math.hypot(x - cyl.x, z - cyl.z) <= cyl.r + 0.18 && curY >= cyl.maxY - 0.45) {
+      h = Math.max(h, cyl.maxY);
     }
   }
 
@@ -1414,9 +1435,10 @@ function solveHorizontalCollision(prevX, prevZ, nextX, nextZ, curY) {
       }
     }
 
-    // 3b. Jumpable Solid 3D Obstacles (benches, stainless kiosks, concrete street planters, railings, bleachers)
+    // 3b. Jumpable Solid 3D Obstacles (benches, stainless kiosks, concrete street planters, railings, canopy roofs!)
     for (const ob of world.obstacles) {
-      if (curY < ob.topY - 0.16) {
+      const botY = ob.bottomY || 0;
+      if (curY + 1.72 > botY && curY < ob.topY - 0.22) {
         const r = pushOutOfBox(x, z, ob, 0.28);
         x = r.x; z = r.z;
       }
@@ -1439,16 +1461,19 @@ function solveHorizontalCollision(prevX, prevZ, nextX, nextZ, curY) {
     }
 
     // 3c. ALL Solid Buildings, Station Fences, Tunnel Walls, Clocktower, West Skyline & Basketball Court Fences
+    // Solid at EVERY altitude below roof (zero noclip while flying!), fly cleanly over & land ON TOP above roof!
     for (const b of world.buildingColliders) {
       if (Math.abs(z - (b.minZ + b.maxZ) * 0.5) > (b.maxZ - b.minZ) * 0.5 + 2.0) continue;
-      const r = pushOutOfBox(x, z, b, 0.28);
+      const bTop = b.maxY || 999;
+      if (curY >= bTop - 0.28) continue;
+      const r = pushOutOfBox(x, z, b, 0.30);
       x = r.x; z = r.z;
     }
 
     // 3d. ALL Solid Cylinders (Canopy Columns, Lamp Posts, Masts, Streetlights, Fountain, Spire, Lighthouse, Hoops & Tree Trunks!)
     for (const cyl of world.solidCylinders) {
       if (Math.abs(z - cyl.z) > cyl.r + 1.2 || Math.abs(x - cyl.x) > cyl.r + 1.2) continue;
-      if (curY >= cyl.maxY - 0.15) continue;
+      if (curY + 1.72 <= (cyl.minY || 0) || curY >= cyl.maxY - 0.22) continue;
       const dx = x - cyl.x;
       const dcz = z - cyl.z;
       const dist = Math.hypot(dx, dcz);
@@ -2164,14 +2189,20 @@ function hitArcadeReflex() {
     arcadeState.speed = Math.min(2.6, arcadeState.speed + 0.14);
     arcadeState.zoneStart = 12 + Math.floor(Math.random() * 62);
     arcadeState.zoneWidth = Math.max(12, 22 - Math.floor(arcadeState.score / 200) * 2);
-    quests.credits += 25;
-    updateQuestTrackerUI();
+    let crNote = '';
+    if (!state.claimedRewards.has('arcade-reflex')) {
+      state.claimedRewards.add('arcade-reflex');
+      quests.credits += 25;
+      updateQuestTrackerUI();
+      saveGameProgress(false);
+      crNote = '+25 CR FIRST-TIME BONUS · ';
+    }
     audio.playSynthChord('arcade');
     document.getElementById('arcadeScoreVal').textContent = String(arcadeState.score);
     document.getElementById('arcadeBestVal').textContent = String(arcadeState.best);
     document.getElementById('arcadeTargetZone').style.left = `${arcadeState.zoneStart}%`;
     document.getElementById('arcadeTargetZone').style.width = `${arcadeState.zoneWidth}%`;
-    document.getElementById('arcadeStatus').textContent = `DIRECT HIT!! +25 CREDITS (STREAK ${arcadeState.score} PTS!)`;
+    document.getElementById('arcadeStatus').textContent = `DIRECT HIT!! ${crNote}STREAK ${arcadeState.score} PTS!`;
   } else {
     arcadeState.score = 0;
     arcadeState.speed = 1.15;
@@ -2226,10 +2257,17 @@ function triggerInteriorProp(prop) {
   } else if (prop.actionType === 'stars') {
     const discoveries = ['Andromeda Spiral Core', 'Orion Alpine Nebula', 'Aurora Borealis Magnetosphere', 'Cygnus Pulsar Cluster', 'Vega Ice Halo'];
     const pick = discoveries[Math.floor(Math.random() * discoveries.length)];
-    quests.credits += 40;
-    updateQuestTrackerUI();
     audio.playSynthChord('synth');
-    announcePA(`Glacier Observatory Discovery: Charted ${pick}! (+40 CR)`);
+    if (!state.claimedRewards.has('glacier-stars')) {
+      state.claimedRewards.add('glacier-stars');
+      quests.credits += 40;
+      updateQuestTrackerUI();
+      saveGameProgress(false);
+      announcePA(`Glacier Observatory Discovery: Charted ${pick}! (+40 CR one-time reward)`);
+    } else {
+      announcePA(`Glacier Observatory: Observed ${pick} through the alpine lens.`);
+    }
+    playableModals.openLens('aurora');
     return;
   } else if (prop.actionType === 'boost') {
     state.hp = 100;
@@ -2238,8 +2276,12 @@ function triggerInteriorProp(prop) {
     updateHealthUI();
     updateEnergyUI();
   } else if (prop.actionType === 'arcade') {
-    quests.credits += 15;
-    updateQuestTrackerUI();
+    if (!state.claimedRewards.has('interior-arcade')) {
+      state.claimedRewards.add('interior-arcade');
+      quests.credits += 15;
+      updateQuestTrackerUI();
+      saveGameProgress(false);
+    }
   } else if (prop.actionType === 'bowling') {
     startLiveActivity('bowling');
     return;
@@ -4756,6 +4798,9 @@ function detectInteractables() {
       for (const prop of room.props) {
         if (Math.hypot(px - prop.x, pz - prop.z) < (prop.radius || 2.3)) {
           let propLabel = prop.label;
+          if (prop.actionType === 'stars' && state.claimedRewards.has('glacier-stars')) {
+            propLabel = 'Scan Constellations with Glacier Telescope';
+          }
           if (prop.actionType === 'food' && prop.foodId && world.servedFoods[prop.foodId] && world.servedFoods[prop.foodId].served) {
             propLabel = `Eat ${prop.dishName} (Served on Counter)`;
           }
@@ -4881,6 +4926,9 @@ function detectInteractables() {
               } : null
             });
           } else {
+            const personKey = bestNpc.id || `commuter-${bestNpc.name || bestNpc.role || 'rider'}-${Math.round(bestNpc.homeZ || bestNpc.z || 0)}`;
+            quests.onTalkToPerson(personKey);
+            updateQuestTrackerUI();
             const pool = bestNpc.dialoguePool || ['Beautiful evening along the Nowhere Line.'];
             const line = pool[bestNpc.dialogueIdx % pool.length];
             bestNpc.dialogueIdx = (bestNpc.dialogueIdx + 1) % pool.length;
@@ -5000,24 +5048,26 @@ function detectInteractables() {
           updateQuestTrackerUI();
           const plate1 = `NWL-${String(204 + (bestCar.id.charCodeAt(bestCar.id.length - 1) % 790))}`;
           const plate2 = `NWL-${String(512 + ((partner?.id || '0').charCodeAt((partner?.id || '0').length - 1) % 480))}`;
-          const alreadyHelped = bestCar.accidentMediated || partner?.accidentMediated;
+          const alreadyHelped = bestCar.accidentMediated || partner?.accidentMediated || state.claimedRewards.has('accident-witness');
           openDialogue({
             initials: d1.initials,
             name: `${d1.name} & ${d2.name}`,
             role: `TRAFFIC FENDER-BENDER · ${bestCar.city.toUpperCase()}`,
             text: `${d1.name}: "Whoa—easy on the bumper! Everybody alright?"  ${d2.name}: "Yeah, just a scratch! Here's my Nowhere Mutual insurance card — plate ${plate2}. Let me snap a photo of ${plate1} too so we're all squared away."`,
             questLine: alreadyHelped
-              ? 'You already acted as a witness (+35 CR). Both drivers are wrapping up their paperwork.'
+              ? 'Both drivers are wrapping up their insurance exchange.'
               : 'Both drivers stepped out with their hazard lights blinking to swap insurance & license plates.',
             primaryLabel: alreadyHelped ? 'Continue Watching' : 'Act as Witness & Mediate (+35 CR)',
             onPrimary: () => {
               if (!alreadyHelped) {
                 bestCar.accidentMediated = true;
                 if (partner) partner.accidentMediated = true;
+                state.claimedRewards.add('accident-witness');
                 quests.credits += 35;
                 updateQuestTrackerUI();
+                saveGameProgress(false);
                 audio.playValidatorBeep();
-                announcePA(`Good Samaritan Witness! Earned +35 CR helping ${d1.name} & ${d2.name} exchange info.`);
+                announcePA(`Good Samaritan Witness! Earned +35 CR (one-time reward) helping ${d1.name} & ${d2.name}.`);
               }
               closeDialogue();
             }
@@ -5498,7 +5548,13 @@ function animate(now) {
       const diving = Boolean(state.keys['ControlLeft'] || state.keys['ControlRight'] || state.keys['KeyC']);
       const targetVy = state.keys['Space'] ? 9.8 : (diving ? -9.5 : -2.2);
       state.player.velY = lerp(state.player.velY, targetVy, Math.min(1, dt * 7.5));
-      const maxFlightY = isInAnyTunnel(state.player.pos.z, 2) ? 3.85 : 72.0;
+      let maxFlightY = isInAnyTunnel(state.player.pos.z, 2) ? 3.85 : 115.0;
+      // Prevent flying UP through the underside of an overhead station canopy or skybridge!
+      for (const ob of world.obstacles) {
+        if (ob.bottomY > 1.5 && state.player.pos.x >= ob.minX - 0.25 && state.player.pos.x <= ob.maxX + 0.25 && state.player.pos.z >= ob.minZ - 0.25 && state.player.pos.z <= ob.maxZ + 0.25 && state.player.pos.y + 1.72 <= ob.bottomY + 0.25) {
+          maxFlightY = Math.min(maxFlightY, ob.bottomY - 1.74);
+        }
+      }
       state.player.pos.y = Math.min(maxFlightY, state.player.pos.y + state.player.velY * dt);
       if (state.player.pos.y <= groundY) {
         state.player.pos.y = groundY;
