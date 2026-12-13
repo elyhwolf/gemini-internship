@@ -1,8 +1,8 @@
-import { TransitAudio } from './audio.js?v=32';
-import { OUTFIT_PRESETS, PLAYER_PROFILES, createCommuterCrowd, createHumanRig } from './characters.js?v=32';
-import { Node3D, Renderer3D, clamp, lerp } from './gl.js?v=32';
-import { QUEST_DEFS, QuestManager } from './quests.js?v=32';
-import { LightRail2066A } from './train.js?v=32';
+import { TransitAudio } from './audio.js?v=33';
+import { OUTFIT_PRESETS, PLAYER_PROFILES, createCommuterCrowd, createHumanRig } from './characters.js?v=33';
+import { Node3D, Renderer3D, clamp, lerp } from './gl.js?v=33';
+import { QUEST_DEFS, QuestManager } from './quests.js?v=33';
+import { LightRail2066A } from './train.js?v=33';
 import {
   LOOP_SHIFT_Z,
   LOOP_WRAP_NORTH_Z,
@@ -21,7 +21,7 @@ import {
   getNearestStation,
   getStationById,
   isInAnyTunnel
-} from './world.js?v=32';
+} from './world.js?v=33';
 
 const CAM_MODES = ['third', 'first'];
 
@@ -1805,7 +1805,7 @@ function startCarRide(car) {
   document.getElementById('carRideDriver').textContent = `Driver: ${car.driver.name}`;
   document.getElementById('carRideHud').hidden = false;
   audio.playDoorSwing(true);
-  announcePA(`Hopped into ${car.driver.name}'s ${car.carLabel}! Press V for Car/Chase Cam, T to chat, or E to step out.`);
+  announcePA(`Hopped into ${car.driver.name}'s ${car.carLabel}! Press T to chat or E to step out.`);
 }
 
 function exitCarRide() {
@@ -1825,6 +1825,9 @@ function exitCarRide() {
   state.player.pos.z = car.z;
   state.player.velY = 0;
   state.player.onGround = true;
+  // Smoothly glide back out from 1st-person car eye level to 3rd-person orbit!
+  state.cam.eye = { x: dropX, y: 1.48, z: car.z };
+  setCameraMode('third', true);
   audio.playDoorSwing(false);
   announcePA(`Stepped out of ${car.driver.name}'s ${car.carLabel} onto the sidewalk.`);
 }
@@ -1951,6 +1954,7 @@ function triggerBeatPad(idx) {
 function openBeatPadStudio() {
   clearHeldKeys();
   state.activityOpen = 'beatpad';
+  audio.setMusicPaused(true);
   const grid = document.getElementById('beatPadGrid');
   if (grid && !grid.children.length) {
     BEAT_PADS.forEach((p, idx) => {
@@ -2010,7 +2014,9 @@ function hitArcadeReflex() {
 }
 
 function closeAllActivities() {
+  const wasBeatPad = state.activityOpen === 'beatpad';
   state.activityOpen = null;
+  if (wasBeatPad) audio.setMusicPaused(false);
   if (stockTickInterval) { clearInterval(stockTickInterval); stockTickInterval = null; }
   ['stockModal', 'beatPadModal', 'arcadeModal'].forEach((id) => {
     const el = document.getElementById(id);
@@ -2658,8 +2664,8 @@ function boardTrainCabin() {
   state.player.pos.y = PLATFORM_Y;
   state.player.pos.z = train.z - 5.2;
   state.cam.yaw = 0;
-  state.cam.pitch = 0.04;
-  setCameraMode('first', true);
+  state.cam.pitch = 0.08;
+  setCameraMode('third', true);
   snapCameraNow();
   announcePA('Aboard Nowhere Transportation 2066A. Walk with WASD/Arrows, press C to sit in a seat, or F to drive.');
   return true;
@@ -2681,7 +2687,8 @@ function sitInNearestSeat() {
   state.player.pos.z = train.z + seat.localZ;
   state.player.yaw = seat.yaw;
   state.cam.yaw = seat.yaw;
-  state.cam.pitch = state.cameraMode === 'first' ? 0.02 : 0.16;
+  state.cam.pitch = 0.02;
+  setCameraMode('first', true);
   announcePA('Seated aboard Nowhere Transportation 2066A — recovering energy. Press C or move to stand up.');
   return true;
 }
@@ -2692,6 +2699,7 @@ function standUpFromSeat(silent = false) {
   state.player.pos.x = state.player.seatSide * 0.36;
   state.player.pos.y = PLATFORM_Y;
   state.player.pos.z = train.z + state.player.seatLocalZ;
+  setCameraMode('third', true);
   if (!silent) announcePA('Stood up in the 2066A aisle.');
 }
 
@@ -2719,6 +2727,7 @@ function toggleManualDrive() {
     train.manualDrive = false;
     state.player.seated = false;
     state.player.pos.z = train.z + 9.2;
+    setCameraMode('third', true);
     announcePA('Released operator controls. Walk freely inside the cabin, press C to sit, or step out with Arrow Keys.');
   } else {
     train.autoTargetStation = null;
@@ -2732,7 +2741,7 @@ function toggleManualDrive() {
     state.cam.pitch = 0.02;
     setCameraMode('first', true);
     audio.playHorn();
-    announcePA('Manual Drive Engaged — W/S Throttle & Brake, O Doors, Space Horn, V for 1st/3rd Person.');
+    announcePA('Manual Drive Engaged — W/S Throttle & Brake, O Doors, Space Horn, F to exit cab.');
   }
   updateDriveButtonUI();
 }
@@ -4095,7 +4104,14 @@ function animate(now) {
 
   if (document.getElementById('mapDialog').open) drawSystemMapCanvas();
 
-  // Camera Perspective Calculation (1st Person & 3rd Person only, including Inside-Car Cockpit & Chase!)
+  // Automatic Perspective: 1st-Person ONLY when driving the train, riding inside a city car, or sitting on the train!
+  // Smoothly returns to 3rd-Person everywhere else!
+  const desiredCamMode = (train.manualDrive || state.carRide.active || state.player.seated) ? 'first' : 'third';
+  if (state.cameraMode !== desiredCamMode) {
+    setCameraMode(desiredCamMode, true);
+  }
+
+  // Camera Perspective Calculation (Auto 1st-Person for driving/car/seated, smooth 3rd-Person everywhere else!)
   const pPos = state.player.pos;
   const targetH = state.player.seated ? 1.12 : 1.48;
   let camTarget = { x: pPos.x, y: pPos.y + targetH, z: pPos.z };
@@ -4177,7 +4193,7 @@ function animate(now) {
         z: pPos.z - Math.cos(state.cam.yaw) * Math.cos(state.cam.pitch) * dist
       };
       const resolved = resolveThirdPersonCamera(camTarget, desiredEye);
-      const k = Math.min(1, dt * 12);
+      const k = Math.min(1, dt * 8.5);
       const lerped = {
         x: lerp(state.cam.eye.x, resolved.x, k),
         y: lerp(state.cam.eye.y, resolved.y, k),
@@ -4399,15 +4415,10 @@ function animate(now) {
       return;
     }
 
-    // Riding inside a City Car: E to exit onto sidewalk, T to chat with the driver, V to toggle Inside/Chase camera!
+    // Riding inside a City Car: E to exit onto sidewalk, T to chat with the driver!
     if (state.carRide.active) {
       if (e.code === 'KeyE') { exitCarRide(); return; }
       if (e.code === 'KeyT') { chatWithCarDriver(state.carRide.car, true); return; }
-      if (e.code === 'KeyV') {
-        const idx = CAM_MODES.indexOf(state.cameraMode);
-        setCameraMode(CAM_MODES[(idx + 1) % CAM_MODES.length]);
-        return;
-      }
       return;
     }
 
@@ -4441,10 +4452,7 @@ function animate(now) {
       }
     }
 
-    if (e.code === 'KeyV') {
-      const idx = CAM_MODES.indexOf(state.cameraMode);
-      setCameraMode(CAM_MODES[(idx + 1) % CAM_MODES.length]);
-    } else if (e.code === 'KeyE') {
+    if (e.code === 'KeyE') {
       if (state.activeAction) state.activeAction.action();
     } else if (e.code === 'KeyC') {
       toggleSeatInTrain();
@@ -4547,53 +4555,53 @@ function animate(now) {
     state.cam.dist = clamp(state.cam.dist + e.deltaY * 0.005, 2.4, 14.0);
   }, { passive: true });
 
-sysMapCanvas.addEventListener('click', (e) => {
-  const rect = sysMapCanvas.getBoundingClientRect();
-  const mx = (e.clientX - rect.left) * (sysMapCanvas.width / rect.width);
-  const my = (e.clientY - rect.top) * (sysMapCanvas.height / rect.height);
+  sysMapCanvas.addEventListener('click', (e) => {
+    const rect = sysMapCanvas.getBoundingClientRect();
+    const mx = (e.clientX - rect.left) * (sysMapCanvas.width / rect.width);
+    const my = (e.clientY - rect.top) * (sysMapCanvas.height / rect.height);
 
-  // In World Map mode, let players click ANY landmark or building as well as stations!
-  if (state.mapMode === 'world') {
-    let bestLm = null, bestLmD = 15;
-    for (const lm of WORLD_MAP_LANDMARKS) {
-      const pt = worldToMapPoint(lm.x, lm.z);
-      const d = Math.hypot(mx - pt.x, my - pt.y);
-      if (d < bestLmD) { bestLmD = d; bestLm = lm; }
-    }
-    if (bestLm) {
-      updatePoiDossier({ id: bestLm.id, name: bestLm.name, x: bestLm.x, z: bestLm.z, zone: bestLm.zone, badge: 'LANDMARK', desc: bestLm.desc });
-      return;
+    // In World Map mode, let players click ANY landmark or building as well as stations!
+    if (state.mapMode === 'world') {
+      let bestLm = null, bestLmD = 15;
+      for (const lm of WORLD_MAP_LANDMARKS) {
+        const pt = worldToMapPoint(lm.x, lm.z);
+        const d = Math.hypot(mx - pt.x, my - pt.y);
+        if (d < bestLmD) { bestLmD = d; bestLm = lm; }
+      }
+      if (bestLm) {
+        updatePoiDossier({ id: bestLm.id, name: bestLm.name, x: bestLm.x, z: bestLm.z, zone: bestLm.zone, badge: 'LANDMARK', desc: bestLm.desc });
+        return;
+      }
+
+      let bestBld = null, bestBldD = 11;
+      for (const b of world.buildingDoors) {
+        const pt = worldToMapPoint(b.doorX, b.doorZ);
+        const d = Math.hypot(mx - pt.x, my - pt.y);
+        if (d < bestBldD) { bestBldD = d; bestBld = b; }
+      }
+      if (bestBld) {
+        const cat = getBuildingCategory(bestBld.interiorId);
+        const nearSt = getNearestStation(bestBld.doorZ);
+        updatePoiDossier({
+          id: bestBld.id,
+          name: bestBld.name,
+          x: bestBld.doorX,
+          z: bestBld.doorZ,
+          zone: nearSt.name.toUpperCase(),
+          badge: cat.tag,
+          desc: `Enterable building near ${nearSt.name}. Step through the street doors to explore its interior, interact with props & NPCs, or ride the 5-floor elevator.`
+        });
+        return;
+      }
     }
 
-    let bestBld = null, bestBldD = 11;
-    for (const b of world.buildingDoors) {
-      const pt = worldToMapPoint(b.doorX, b.doorZ);
-      const d = Math.hypot(mx - pt.x, my - pt.y);
-      if (d < bestBldD) { bestBldD = d; bestBld = b; }
+    let best = null, bestD = 34;
+    for (const n of MAP_NODES) {
+      const d = Math.hypot(mx - n.x, my - n.y);
+      if (d < bestD) { bestD = d; best = n; }
     }
-    if (bestBld) {
-      const cat = getBuildingCategory(bestBld.interiorId);
-      const nearSt = getNearestStation(bestBld.doorZ);
-      updatePoiDossier({
-        id: bestBld.id,
-        name: bestBld.name,
-        x: bestBld.doorX,
-        z: bestBld.doorZ,
-        zone: nearSt.name.toUpperCase(),
-        badge: cat.tag,
-        desc: `Enterable building near ${nearSt.name}. Step through the street doors to explore its interior, interact with props & NPCs, or ride the 5-floor elevator.`
-      });
-      return;
-    }
-  }
-
-  let best = null, bestD = 34;
-  for (const n of MAP_NODES) {
-    const d = Math.hypot(mx - n.x, my - n.y);
-    if (d < bestD) { bestD = d; best = n; }
-  }
-  if (best) updateStationDossier(best.id);
-});
+    if (best) updateStationDossier(best.id);
+  });
 
   document.getElementById('dossierRideBtn').addEventListener('click', () => {
     if (isInCountyJail()) {
@@ -4664,7 +4672,6 @@ sysMapCanvas.addEventListener('click', (e) => {
   document.getElementById('dlgDismissBtn').addEventListener('click', closeDialogue);
   document.getElementById('dlgCloseBtn').addEventListener('click', closeDialogue);
 
-  document.querySelectorAll('.cam-btn').forEach((b) => b.addEventListener('click', () => setCameraMode(b.dataset.cam)));
   document.querySelectorAll('.char-btn').forEach((b) => b.addEventListener('click', () => selectCharacter(b.dataset.char)));
   document.getElementById('interactBtn').addEventListener('click', () => { if (state.activeAction) state.activeAction.action(); });
 
@@ -4845,8 +4852,6 @@ sysMapCanvas.addEventListener('click', (e) => {
 
   const carChatBtn = document.getElementById('carChatBtn');
   if (carChatBtn) carChatBtn.addEventListener('click', () => { if (state.carRide.active) chatWithCarDriver(state.carRide.car, true); });
-  const carViewBtn = document.getElementById('carViewBtn');
-  if (carViewBtn) carViewBtn.addEventListener('click', () => setCameraMode(state.cameraMode === 'first' ? 'third' : 'first'));
   const carExitBtn = document.getElementById('carExitBtn');
   if (carExitBtn) carExitBtn.addEventListener('click', exitCarRide);
 

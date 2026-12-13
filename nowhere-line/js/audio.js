@@ -20,6 +20,7 @@ export class TransitAudio {
     this.ctx = null;
     this.enabled = true;
     this.started = false;
+    this.musicPaused = false;
     this.musicVolume = 0.62;
     this.sfxVolume = 0.82;
     this.activeTrack = 'main'; // 'main' | 'jail'
@@ -48,7 +49,7 @@ export class TransitAudio {
       if (this.ctx && this.ctx.state === 'suspended') {
         this.ctx.resume().catch(() => {});
       }
-      if (this.started && this.enabled && this.musicVolume > 0.001) {
+      if (this.started && this.enabled && !this.musicPaused && this.musicVolume > 0.001) {
         this._ensureActiveTrackPlaying();
       }
     };
@@ -174,7 +175,7 @@ export class TransitAudio {
 
   _playSlot(key) {
     const tr = this.tracks[key];
-    if (!tr || !this.enabled) return;
+    if (!tr || !this.enabled || this.musicPaused) return;
 
     if (tr.el && !tr.elFailed && !tr.usingFallback) {
       tr.el.volume = clamp01(this.musicVolume * tr.mix);
@@ -196,7 +197,7 @@ export class TransitAudio {
   }
 
   _ensureActiveTrackPlaying() {
-    if (!this.enabled || this.musicVolume <= 0.001) return;
+    if (!this.enabled || this.musicPaused || this.musicVolume <= 0.001) return;
     const key = this.activeTrack;
     const tr = this.tracks[key];
     if (!tr) return;
@@ -205,7 +206,7 @@ export class TransitAudio {
   }
 
   _applyVolumesImmediate() {
-    const master = this.enabled ? this.musicVolume : 0;
+    const master = (this.enabled && !this.musicPaused) ? this.musicVolume : 0;
     Object.keys(this.tracks).forEach((key) => {
       const tr = this.tracks[key];
       if (!tr) return;
@@ -221,6 +222,26 @@ export class TransitAudio {
     });
     if (this.musicBus && this.ctx) {
       this.musicBus.gain.setTargetAtTime(master, this.ctx.currentTime, 0.05);
+    }
+  }
+
+  setMusicPaused(paused) {
+    const next = Boolean(paused);
+    if (this.musicPaused === next) return;
+    this.musicPaused = next;
+    if (this.musicPaused) {
+      Object.keys(this.tracks).forEach((key) => {
+        const tr = this.tracks[key];
+        if (tr.el && !tr.el.paused) tr.el.pause();
+      });
+      if (this.musicBus && this.ctx) {
+        this.musicBus.gain.setTargetAtTime(0, this.ctx.currentTime, 0.05);
+      }
+    } else {
+      this._applyVolumesImmediate();
+      if (this.started && this.enabled && this.musicVolume > 0.001) {
+        this._ensureActiveTrackPlaying();
+      }
     }
   }
 
@@ -344,8 +365,8 @@ export class TransitAudio {
   }
 
   updateContinuous(dt, speedMph, distanceToTrain, zoneName, insideCabin) {
-    // 1. Smoothly crossfade active <-> inactive music tracks every frame
-    if (this.started && this.enabled) {
+    // 1. Smoothly crossfade active <-> inactive music tracks every frame (paused automatically during Beat Pad!)
+    if (this.started && this.enabled && !this.musicPaused) {
       const rate = Math.min(1, dt * 4.2);
       Object.keys(this.tracks).forEach((key) => {
         const tr = this.tracks[key];
