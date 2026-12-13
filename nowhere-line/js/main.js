@@ -2001,6 +2001,10 @@ function toggleManualDrive() {
     announcePA('Train controls are unavailable inside Nowhere County Jail — escape the cellblock first!');
     return;
   }
+  if (!train.manualDrive && (!state.player.aboardTrain || state.activeInterior)) {
+    announcePA('Step aboard NJ Transit 2066A first to take the operator cab controls.');
+    return;
+  }
   if (state.activeInterior) state.activeInterior = null;
   if (train.manualDrive) {
     train.manualDrive = false;
@@ -3157,28 +3161,45 @@ function animate(now) {
   doorBadge.textContent = train.doorsOpen ? 'DOORS OPEN' : 'DOORS SHUT';
   doorBadge.classList.toggle('is-open', train.doorsOpen);
 
-  // Contextual Cab Buttons: color shifts naturally with live state in that exact moment!
+  // Contextual Cab Buttons: Drive / Sit / Doors / Depart ONLY appear while inside Train 2066A!
+  // When outside the train, the ONLY button shown is Call Train 2066A (G)!
+  const inTrainNow = Boolean(!state.activeInterior && (state.player.aboardTrain || train.manualDrive));
+  const driveBtn = document.getElementById('driveToggleBtn');
   const doorsBtn = document.getElementById('doorsToggleBtn');
-  const movingFast = Math.abs(train.velocity) > 1.2;
-  doorsBtn.classList.toggle('is-doors-open', train.doorsOpen);
-  doorsBtn.classList.toggle('is-doors-locked', !train.doorsOpen && movingFast);
-  doorsBtn.classList.toggle('is-doors-closed', !train.doorsOpen && !movingFast);
-  doorsBtn.textContent = train.doorsOpen ? 'Close Doors (O)' : (movingFast ? 'Doors Locked' : 'Open Doors (O)');
-
   const sitBtn = document.getElementById('sitToggleBtn');
-  const canSitNow = state.player.aboardTrain && !train.manualDrive && !state.activeInterior;
+  const departBtn = document.getElementById('departNextBtn');
+
+  driveBtn.hidden = !inTrainNow;
+  doorsBtn.hidden = !inTrainNow;
+
+  const movingFast = Math.abs(train.velocity) > 1.2;
+  if (inTrainNow) {
+    doorsBtn.classList.toggle('is-doors-open', train.doorsOpen);
+    doorsBtn.classList.toggle('is-doors-locked', !train.doorsOpen && movingFast);
+    doorsBtn.classList.toggle('is-doors-closed', !train.doorsOpen && !movingFast);
+    doorsBtn.textContent = train.doorsOpen ? 'Close Doors (O)' : (movingFast ? 'Doors Locked' : 'Open Doors (O)');
+  }
+
+  const canSitNow = inTrainNow && !train.manualDrive;
   sitBtn.hidden = !canSitNow;
   if (canSitNow) {
     sitBtn.classList.toggle('is-seated', state.player.seated);
     sitBtn.textContent = state.player.seated ? 'Stand Up (C)' : 'Sit Down (C)';
   }
 
-  // Dynamically switch Depart Next -> Call 2066A Here whenever train is far away so you are NEVER stranded!
-  const trainFar = !state.player.aboardTrain && !state.activeInterior && Math.abs(train.z - nearestSt.z) > 65;
-  const departBtn = document.getElementById('departNextBtn');
-  departBtn.textContent = trainFar ? 'Call 2066A (G)' : (train.autoTargetStation ? 'En Route (G)' : 'Depart Next (G)');
-  departBtn.classList.toggle('is-call', trainFar);
-  departBtn.classList.toggle('is-transit', !trainFar && Boolean(train.autoTargetStation));
+  if (inTrainNow) {
+    departBtn.textContent = train.autoTargetStation ? 'En Route (G)' : 'Depart Next (G)';
+    departBtn.classList.remove('is-call');
+    departBtn.classList.toggle('is-transit', Boolean(train.autoTargetStation));
+  } else {
+    const trainAtPlatform = Math.abs(train.z - nearestSt.z) < 22 && Math.abs(train.velocity) < 0.8;
+    const callingHere = Boolean(train.autoTargetStation && train.autoTargetStation.id === nearestSt.id);
+    departBtn.textContent = callingHere
+      ? 'Calling 2066A...'
+      : (trainAtPlatform ? 'Call 2066A · Here (G)' : 'Call Train 2066A (G)');
+    departBtn.classList.add('is-call');
+    departBtn.classList.toggle('is-transit', callingHere);
+  }
 
   const ledEta = document.getElementById('ledEta');
   const ledDot = document.getElementById('ledDot');
@@ -3236,19 +3257,25 @@ function animate(now) {
    ============================================================================ */
 function dispatchOrCallTrain() {
   if (isInCountyJail()) {
-    announcePA('You cannot dispatch Train 2066A while inside Nowhere County Jail.');
+    announcePA('You cannot call Train 2066A while inside Nowhere County Jail.');
     return;
   }
-  const nearest = getNearestStation(state.activeInterior ? state.activeInterior.returnZ : state.player.pos.z);
-  const trainFar = !state.player.aboardTrain && !state.activeInterior && Math.abs(train.z - nearest.z) > 65;
-  if (trainFar) {
-    train.dispatchToStation(nearest.id, audio);
-    updateDriveButtonUI();
-    announcePA(`Dispatched NJ Transit 2066A express to ${nearest.name}.`);
-  } else {
+  const inTrainNow = Boolean(!state.activeInterior && (state.player.aboardTrain || train.manualDrive));
+  if (inTrainNow) {
     const next = train.departNextStation(audio);
     updateDriveButtonUI();
     announcePA(`NJ Transit 2066A departing for ${next.name}.`);
+    return;
+  }
+  // Outside the train: ALWAYS call Train 2066A to your nearest station!
+  const nearest = getNearestStation(state.activeInterior ? state.activeInterior.returnZ : state.player.pos.z);
+  if (Math.abs(train.z - nearest.z) < 22 && Math.abs(train.velocity) < 0.8) {
+    if (!train.doorsOpen) train.setDoors(true, audio);
+    announcePA(`NJ Transit 2066A is already waiting at ${nearest.name} platform — doors open for boarding!`);
+  } else {
+    train.dispatchToStation(nearest.id, audio);
+    updateDriveButtonUI();
+    announcePA(`Called NJ Transit 2066A express to ${nearest.name}.`);
   }
 }
 
@@ -3330,10 +3357,14 @@ window.addEventListener('keydown', (e) => {
       announcePA('Train door controls are unavailable inside Nowhere County Jail.');
       return;
     }
+    if (state.activeInterior || (!state.player.aboardTrain && !train.manualDrive)) {
+      announcePA('Step aboard NJ Transit 2066A to operate the sliding doors.');
+      return;
+    }
     const ok = train.setDoors(!train.doorsOpen, audio);
     if (!ok) announcePA('Bring Train 2066A to a stop before opening doors.');
   } else if (e.code === 'KeyL') {
-    if (isInCountyJail()) return;
+    if (isInCountyJail() || state.activeInterior || (!state.player.aboardTrain && !train.manualDrive)) return;
     train.toggleHeadlights();
     announcePA(`Train 2066A headlights ${train.headlightsOn ? 'ON' : 'OFF'}.`);
   } else if (e.code === 'Space' && train.manualDrive) {
@@ -3499,6 +3530,10 @@ document.getElementById('sitToggleBtn').addEventListener('click', toggleSeatInTr
 document.getElementById('doorsToggleBtn').addEventListener('click', () => {
   if (isInCountyJail()) {
     announcePA('Train door controls are unavailable inside Nowhere County Jail.');
+    return;
+  }
+  if (state.activeInterior || (!state.player.aboardTrain && !train.manualDrive)) {
+    announcePA('Step aboard NJ Transit 2066A to operate the sliding doors.');
     return;
   }
   const ok = train.setDoors(!train.doorsOpen, audio);

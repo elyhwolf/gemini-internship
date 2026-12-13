@@ -6,7 +6,7 @@
   <title>Nowhere Line — 3D Open-World Light Rail &amp; City</title>
   <meta name="description" content="Explore an 8-station 3D light-rail open world with a full walkable Downtown City, interactive people, story quests, a live schematic train map, and drivable NJ Transit 2066A.">
   <link rel="icon" type="image/svg+xml" href="/nowhere-line/assets/favicon.svg">
-  <link rel="stylesheet" href="/nowhere-line/style.css?v=20261212-v17">
+  <link rel="stylesheet" href="/nowhere-line/style.css?v=20261212-v18">
 </head>
 <body>
   <div class="viewport-frame" id="viewportFrame">
@@ -331,10 +331,10 @@
             <div class="speedo-bar-fill" id="speedoBarFill"></div>
           </div>
           <div class="train-actions-row">
-            <button type="button" class="mini-action-btn" id="driveToggleBtn" title="Take/Release Operator Controls (F)">Drive 2066A (F)</button>
+            <button type="button" class="mini-action-btn" id="driveToggleBtn" title="Take/Release Operator Controls (F)" hidden>Drive 2066A (F)</button>
             <button type="button" class="mini-action-btn is-seat-btn" id="sitToggleBtn" title="Sit / Stand in Passenger Seat (C)" hidden>Sit (C)</button>
-            <button type="button" class="mini-action-btn" id="doorsToggleBtn" title="Open/Close Sliding Doors (O)">Doors (O)</button>
-            <button type="button" class="mini-action-btn is-accent" id="departNextBtn" title="Auto-Depart to Next Station (G)">Depart Next (G)</button>
+            <button type="button" class="mini-action-btn" id="doorsToggleBtn" title="Open/Close Sliding Doors (O)" hidden>Doors (O)</button>
+            <button type="button" class="mini-action-btn is-accent is-call" id="departNextBtn" title="Call Train 2066A / Depart Next Station (G)">Call Train 2066A (G)</button>
           </div>
         </div>
       </div>
@@ -590,6 +590,6 @@
     </div>
   </div>
 
-  <script type="module" src="/nowhere-line/js/main.js?v=20261212-v17"></script>
+  <script type="module" src="/nowhere-line/js/main.js?v=20261212-v18"></script>
 </body>
 </html>
