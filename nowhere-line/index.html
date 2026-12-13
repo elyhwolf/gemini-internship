@@ -8,7 +8,7 @@
   <meta name="description"
     content="Explore a 12-station 3D light-rail open world with two walkable cities, interactive people, story quests, a live schematic train map, and drivable Nowhere Transportation 2066A.">
   <link rel="icon" type="image/svg+xml" href="/nowhere-line/assets/favicon.svg">
-  <link rel="stylesheet" href="/nowhere-line/style.css?v=20261212-v42">
+  <link rel="stylesheet" href="/nowhere-line/style.css?v=20261212-v44">
 </head>
 
 <body>
@@ -86,6 +86,15 @@
             <path d="M7.2 7V5.4a2.8 2.8 0 0 1 5.6 0V7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
           </svg>
           <span>SHOP</span>
+        </button>
+
+        <button type="button" class="hud-tp-btn" id="openTeleportBtn" title="Use One-Time Teleport Token (T)" aria-label="Teleport Anywhere">
+          <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true">
+            <circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 2" />
+            <circle cx="10" cy="10" r="2.6" fill="currentColor" />
+          </svg>
+          <span>TP</span>
+          <strong id="tpTokenCount">0</strong>
         </button>
 
         <button type="button" class="hud-icon-btn" id="openQuestsBtn" title="Quest Log (Q)" aria-label="Open Quests">
@@ -432,6 +441,8 @@
           <span class="sep">&middot;</span>
           <span><kbd>B</kbd> Shop</span>
           <span class="sep">&middot;</span>
+          <span><kbd>T</kbd> Teleport</span>
+          <span class="sep">&middot;</span>
           <span><kbd>M</kbd> Map</span>
         </div>
       </div>
@@ -616,6 +627,50 @@
     </dialog>
 
     <!-- =================================================================
+         ONE-TIME TELEPORT TOKEN DESTINATION PICKER (T)
+         ================================================================= -->
+    <dialog class="transit-dialog tp-dialog-wide" id="teleportDialog" aria-labelledby="tpDialogTitle">
+      <div class="dialog-sheet tp-sheet">
+        <div class="locker-topbar">
+          <div>
+            <span class="dialog-kicker">ONE-TIME WARP PASS &middot; INSTANT TRANSIT ANYWHERE</span>
+            <h2 id="tpDialogTitle">Teleport Destination Picker</h2>
+          </div>
+          <div class="locker-right-meta">
+            <div class="tp-tokens-pill">
+              <span>TOKENS</span>
+              <strong id="tpDialogTokens">0</strong>
+            </div>
+            <button type="button" class="dialog-close" id="closeTeleportBtn" aria-label="Close teleport picker">
+              <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                <path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="tp-toolbar">
+          <div class="tp-filter-tabs" id="tpFilterTabs">
+            <button type="button" class="tp-filter-btn is-active" data-tp-filter="all">All Locations</button>
+            <button type="button" class="tp-filter-btn" data-tp-filter="station">Stations (12)</button>
+            <button type="button" class="tp-filter-btn" data-tp-filter="building">Buildings</button>
+            <button type="button" class="tp-filter-btn" data-tp-filter="landmark">Landmarks</button>
+          </div>
+          <input type="search" class="tp-search-input" id="tpSearchInput" placeholder="Search stations, buildings, hotels, landmarks..." autocomplete="off">
+        </div>
+
+        <div class="tp-empty-banner" id="tpEmptyBanner" hidden>
+          <span>You have 0 Teleport Tokens. Buy a One-Time Teleport Token (350 CR) in the Credit Shop to warp anywhere!</span>
+          <button type="button" class="locker-confirm-buy" id="tpBuyMoreBtn">Open Credit Shop</button>
+        </div>
+
+        <div class="tp-dest-scroll">
+          <div class="tp-dest-grid" id="tpDestGrid"></div>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- =================================================================
          ORIGINAL NOWHERE LINE CORRIDOR INCIDENT OVERLAY ("OFF THE LINE")
          ================================================================= -->
     <div class="gameover-overlay" id="gameOverOverlay" hidden>
@@ -740,7 +795,7 @@
     </div>
   </div>
 
-  <script type="module" src="/nowhere-line/js/main.js?v=20261212-v43"></script>
+  <script type="module" src="/nowhere-line/js/main.js?v=20261212-v44"></script>
 </body>
 
 </html>

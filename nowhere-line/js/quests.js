@@ -296,6 +296,33 @@ export const QUEST_DEFS = {
     steps: {
       explore: 'Complete 15 quests across both cities to claim the 24K Sovereign Gold Crown & +2,200 CR!'
     }
+  },
+  'capybara-billionaire': {
+    id: 'capybara-billionaire',
+    title: 'Sanctuary Patron & Herd Master [INSANE]',
+    reward: 2500,
+    stationId: 'dream-alley',
+    steps: {
+      explore: 'Pet all 6 capybaras at Dream Alley Sanctuary AND explore 10 different buildings to unlock Uma!'
+    }
+  },
+  'street-king-gauntlet': {
+    id: 'street-king-gauntlet',
+    title: 'Court & Outlaw Gauntlet [INSANE]',
+    reward: 2800,
+    stationId: 'downtown-central',
+    steps: {
+      explore: 'Win 5 pickup basketball games AND evade or defeat 5 Train Inspectors to unlock Dante!'
+    }
+  },
+  'phantom-2066-trial': {
+    id: 'phantom-2066-trial',
+    title: 'Trial of the Phantom Conductor [INSANE]',
+    reward: 3500,
+    stationId: 'aurora-terminus',
+    steps: {
+      explore: 'Visit 12 stations, explore 15 interiors, talk to 14 NPCs, hit 75 MPH & complete 18 quests to unlock Phantom 2066!'
+    }
   }
 };
 
@@ -342,7 +369,10 @@ export class QuestManager {
       'social-butterfly-pro': { status: 'active', stage: 'explore' },
       'streetball-dynasty': { status: 'active', stage: 'explore' },
       'outlaw-most-wanted': { status: 'active', stage: 'explore' },
-      'nowhere-legend': { status: 'active', stage: 'explore' }
+      'nowhere-legend': { status: 'active', stage: 'explore' },
+      'capybara-billionaire': { status: 'active', stage: 'explore' },
+      'street-king-gauntlet': { status: 'active', stage: 'explore' },
+      'phantom-2066-trial': { status: 'active', stage: 'explore' }
     };
 
     this.trackedId = 'first-commute';
@@ -389,9 +419,26 @@ export class QuestManager {
     if (this.inspectorEscapes >= 3 && this.state['outlaw-most-wanted']?.status !== 'completed') {
       this._complete('outlaw-most-wanted');
     }
-    const doneWithoutLegend = Object.entries(this.state).filter(([k, v]) => k !== 'nowhere-legend' && v.status === 'completed').length;
+    const doneWithoutLegend = Object.entries(this.state).filter(([k, v]) => k !== 'nowhere-legend' && k !== 'phantom-2066-trial' && v.status === 'completed').length;
     if (doneWithoutLegend >= 15 && this.state['nowhere-legend']?.status !== 'completed') {
       this._complete('nowhere-legend');
+    }
+    if (this.pettedCapybaras.size >= 6 && this.visitedInteriors.size >= 10 && this.state['capybara-billionaire']?.status !== 'completed') {
+      this._complete('capybara-billionaire');
+    }
+    if (this.hoopsWins >= 5 && this.inspectorEscapes >= 5 && this.state['street-king-gauntlet']?.status !== 'completed') {
+      this._complete('street-king-gauntlet');
+    }
+    const doneForPhantom = Object.entries(this.state).filter(([k, v]) => k !== 'phantom-2066-trial' && v.status === 'completed').length;
+    if (
+      this.visitedStations.size >= 12
+      && this.visitedInteriors.size >= 15
+      && this.talkedNpcs.size >= 14
+      && this.hit75Mph
+      && doneForPhantom >= 18
+      && this.state['phantom-2066-trial']?.status !== 'completed'
+    ) {
+      this._complete('phantom-2066-trial');
     }
   }
 
@@ -500,6 +547,7 @@ export class QuestManager {
 
   onPetCapybara(capyId, capyName) {
     this.pettedCapybaras.add(capyId);
+    this._checkMasterQuests();
     const cq = this.state['capybara-whisperer'];
     if (cq && cq.status === 'active' && cq.stage === 'collect') {
       if (this.pettedCapybaras.size >= 3 && this.collectedYuzuCrate) {
@@ -780,8 +828,15 @@ export class QuestManager {
     } else if (id === 'outlaw-most-wanted') {
       objective = `Evade or defeat 3 Train Inspectors (${this.inspectorEscapes} / 3)`;
     } else if (id === 'nowhere-legend') {
-      const doneOther = Object.entries(this.state).filter(([k, v]) => k !== 'nowhere-legend' && v.status === 'completed').length;
+      const doneOther = Object.entries(this.state).filter(([k, v]) => k !== 'nowhere-legend' && k !== 'phantom-2066-trial' && v.status === 'completed').length;
       objective = `Complete 15 quests across both cities (${doneOther} / 15)`;
+    } else if (id === 'capybara-billionaire') {
+      objective = `Pet all 6 capybaras (${this.pettedCapybaras.size}/6) & explore 10 interiors (${this.visitedInteriors.size}/10)`;
+    } else if (id === 'street-king-gauntlet') {
+      objective = `Win 5 hoops games (${this.hoopsWins}/5) & beat/evade 5 Inspectors (${this.inspectorEscapes}/5)`;
+    } else if (id === 'phantom-2066-trial') {
+      const doneP = Object.entries(this.state).filter(([k, v]) => k !== 'phantom-2066-trial' && v.status === 'completed').length;
+      objective = `12 stn (${this.visitedStations.size}/12), 15 bldg (${this.visitedInteriors.size}/15), 14 NPC (${this.talkedNpcs.size}/14), 18 quests (${doneP}/18)`;
     } else if (id === 'capybara-whisperer' && q.stage === 'collect') {
       const pCount = Math.min(3, this.pettedCapybaras.size);
       objective = `Pet 3 capybaras (${pCount}/3) & grab Yuzu Crate (${this.collectedYuzuCrate ? 'Done' : '0/1'})`;

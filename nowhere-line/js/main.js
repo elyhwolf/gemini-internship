@@ -1,13 +1,8 @@
-import { TransitAudio } from './audio.js?v=39';
-import { OUTFIT_PRESETS, PLAYER_PROFILES, createCommuterCrowd, createHumanRig } from './characters.js?v=39';
-import { Node3D, Renderer3D, clamp, lerp } from './gl.js?v=39';
-import { QUEST_DEFS, QuestManager } from './quests.js?v=39';
-import { LightRail2066A } from './train.js?v=39';
-import { TransitAudio } from './audio.js?v=42';
-import { OUTFIT_PRESETS, PLAYER_PROFILES, createCommuterCrowd, createHumanRig } from './characters.js?v=42';
-import { Node3D, Renderer3D, clamp, lerp } from './gl.js?v=42';
-import { QUEST_DEFS, QuestManager } from './quests.js?v=42';
-import { LightRail2066A } from './train.js?v=42';
+import { TransitAudio } from './audio.js?v=44';
+import { OUTFIT_PRESETS, PLAYER_PROFILES, createCommuterCrowd, createHumanRig } from './characters.js?v=44';
+import { Node3D, Renderer3D, clamp, lerp } from './gl.js?v=44';
+import { QUEST_DEFS, QuestManager } from './quests.js?v=44';
+import { LightRail2066A } from './train.js?v=44';
 import {
   LOOP_SHIFT_Z,
   LOOP_WRAP_NORTH_Z,
@@ -26,8 +21,7 @@ import {
   getNearestStation,
   getStationById,
   isInAnyTunnel
-} from './world.js?v=39';
-} from './world.js?v=43';
+} from './world.js?v=44';
 
 const CAM_MODES = ['third', 'first'];
 
@@ -67,6 +61,9 @@ const state = {
   outfits: Object.fromEntries(Object.keys(PLAYER_PROFILES).map((id) => [id, {}])),
   unlockedChars: new Set(Object.keys(PLAYER_PROFILES).filter((id) => PLAYER_PROFILES[id].unlockedByDefault !== false)),
   unlockedItems: new Set(),
+  teleportTokens: 0,
+  tpFilter: 'all',
+  tpSearch: '',
   lockerTab: 'wardrobe',
   lockerCategory: 'coat',
   cameraMode: 'third',
@@ -226,6 +223,7 @@ function saveGameProgress(manual = false) {
     outfits: state.outfits,
     unlockedChars: [...state.unlockedChars],
     unlockedItems: [...state.unlockedItems],
+    teleportTokens: state.teleportTokens,
     activeInterior: state.activeInterior,
     jail: { ...state.jail },
     player: {
@@ -280,6 +278,10 @@ function applySavedGame(data) {
   if (Array.isArray(data.unlockedItems)) {
     data.unlockedItems.forEach((iid) => state.unlockedItems.add(iid));
   }
+  if (typeof data.teleportTokens === 'number') {
+    state.teleportTokens = Math.max(0, Math.floor(data.teleportTokens));
+  }
+  syncTeleportUI();
 
   if (data.charId && playerRigs[data.charId]) {
     state.unlockedChars.add(data.charId);
@@ -2575,9 +2577,23 @@ function syncQuestUnlocks(silent = false) {
       state.unlockedChars.add(p.id);
       newlyUnlocked.push(`Character: ${p.name}`);
     }
+  });
+  LOCKER_CATALOG.forEach((item) => {
+    if (item.questUnlock && !state.unlockedItems.has(item.id) && quests.state[item.questUnlock]?.status === 'completed') {
+      state.unlockedItems.add(item.id);
+      newlyUnlocked.push(item.name);
+    }
+  });
+  if (newlyUnlocked.length > 0) {
+    syncCharacterSwitcherHUD();
+    if (!silent) {
+      announcePA(`Quest Unlock Earned: ${newlyUnlocked.join(', ')}! Open Style Locker (U) to equip.`);
+    }
+    if (document.getElementById('wardrobeDialog')?.open) renderLockerUI();
   }
+}
 
-  function buildOutfitPatchForItem(item) {
+function buildOutfitPatchForItem(item) {
     if (item.slot === 'preset') {
       return {
         coat: item.coat,
@@ -2619,7 +2635,6 @@ function syncQuestUnlocks(silent = false) {
     saveGameProgress(false);
     if (document.getElementById('wardrobeDialog')?.open) renderLockerUI();
   }
-}
 
 let pendingPurchaseConfirm = null;
 
@@ -2669,27 +2684,9 @@ function openPurchaseConfirm({ title, desc, price, svgHtml, onConfirm }) {
         renderLockerUI();
         saveGameProgress(false);
       }
-      announcePA(`Purchased & equipped ${item.name} for ${item.price} CR!`);
-      renderLockerUI();
-      saveGameProgress(false);
-    }
-  });
-  return true;
-}
-quests.credits -= item.price;
-state.unlockedItems.add(item.id);
-audio.playValidatorBeep();
-updateQuestTrackerUI();
-if (item.slot === 'preset') {
-  applyOutfitToActiveCharacter(item);
-} else {
-  applyOutfitToActiveCharacter({ [item.slot]: item.color });
-}
-announcePA(`Purchased & equipped ${item.name} for ${item.price} CR!`);
-renderLockerUI();
-saveGameProgress(false);
-return true;
-}
+    });
+    return true;
+  }
 
 function purchaseCharacter(profile) {
   if (state.unlockedChars.has(profile.id)) return true;
@@ -2714,17 +2711,6 @@ function purchaseCharacter(profile) {
   });
   return true;
 }
-quests.credits -= price;
-state.unlockedChars.add(profile.id);
-audio.playValidatorBeep();
-syncCharacterSwitcherHUD();
-selectCharacter(profile.id);
-updateQuestTrackerUI();
-announcePA(`Unlocked & selected ${profile.name} for ${price} CR!`);
-renderLockerUI();
-saveGameProgress(false);
-return true;
-}
 
   function isItemEquipped(item) {
     const profile = PLAYER_PROFILES[state.charId];
@@ -2741,9 +2727,6 @@ return true;
     const cur = outfit[item.slot] !== undefined ? outfit[item.slot] : profile[item.slot];
     return cur === item.color;
   }
-  const cur = outfit[item.slot] !== undefined ? outfit[item.slot] : profile[item.slot];
-  return cur === item.color;
-}
 
 function renderLockerUI() {
   const profile = PLAYER_PROFILES[state.charId];
@@ -2780,33 +2763,33 @@ function renderLockerUI() {
           state.lockerCategory = cat.id;
           renderLockerUI();
         });
-      } else if (state.lockerTab === 'characters') {
-        const totalChars = Object.keys(PLAYER_PROFILES).length;
-        const ownedChars = state.unlockedChars.size;
-        const info = document.createElement('div');
-        info.className = 'locker-cat-btn is-active';
-        info.innerHTML = `<span>Commuter Roster</span><span class="cat-count">${ownedChars}/${totalChars}</span>`;
-        catWrap.appendChild(info);
-      } else {
-        const shopFilters = [
-          { id: 'all', label: 'All Shop Items' },
-          { id: 'luxury', label: 'Luxury & 3D Gear' },
-          { id: 'chars', label: 'Unlockable Characters' },
-          { id: 'coat', label: 'Outerwear & Coats' },
-          { id: 'preset', label: 'Full Outfit Sets' },
-          { id: 'gear', label: 'Shirts, Scarves & Gear' }
-        ];
-        if (!shopFilters.some((f) => f.id === state.shopFilter)) state.shopFilter = 'all';
-        shopFilters.forEach((f) => {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'locker-cat-btn' + (state.shopFilter === f.id ? ' is-active' : '');
-          btn.innerHTML = `<span>${f.label}</span>`;
-          btn.addEventListener('click', () => {
-            state.shopFilter = f.id;
-            renderLockerUI();
-          });
-          catWrap.appendChild(btn);
+        catWrap.appendChild(btn);
+      });
+    } else if (state.lockerTab === 'characters') {
+      const totalChars = Object.keys(PLAYER_PROFILES).length;
+      const ownedChars = state.unlockedChars.size;
+      const info = document.createElement('div');
+      info.className = 'locker-cat-btn is-active';
+      info.innerHTML = `<span>Commuter Roster</span><span class="cat-count">${ownedChars}/${totalChars}</span>`;
+      catWrap.appendChild(info);
+    } else {
+      const shopFilters = [
+        { id: 'all', label: 'All Shop Items' },
+        { id: 'luxury', label: 'Luxury & 3D Gear' },
+        { id: 'chars', label: 'Unlockable Characters' },
+        { id: 'coat', label: 'Outerwear & Coats' },
+        { id: 'preset', label: 'Full Outfit Sets' },
+        { id: 'gear', label: 'Shirts, Scarves & Gear' }
+      ];
+      if (!shopFilters.some((f) => f.id === state.shopFilter)) state.shopFilter = 'all';
+      shopFilters.forEach((f) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'locker-cat-btn' + (state.shopFilter === f.id ? ' is-active' : '');
+        btn.innerHTML = `<span>${f.label}</span>`;
+        btn.addEventListener('click', () => {
+          state.shopFilter = f.id;
+          renderLockerUI();
         });
         catWrap.appendChild(btn);
       });
@@ -2855,14 +2838,10 @@ function renderLockerUI() {
             <span>${subLine}</span>
           </div>
         `;
-        card.addEventListener('click', () => {
-          if (owned) {
-            applyOutfitToActiveCharacter(buildOutfitPatchForItem(item));
-            announcePA(`Equipped ${item.name}`);
-          } else {
-            applyOutfitToActiveCharacter({ [item.slot]: item.color });
-            announcePA(`Equipped ${item.name}`);
-          }
+      card.addEventListener('click', () => {
+        if (owned) {
+          applyOutfitToActiveCharacter(buildOutfitPatchForItem(item));
+          announcePA(`Equipped ${item.name}`);
         } else {
           purchaseLockerItem(item);
         }
@@ -2874,8 +2853,8 @@ function renderLockerUI() {
 
   // TAB 2: CHARACTERS
   if (state.lockerTab === 'characters') {
-    titleEl.textContent = 'PLAYABLE COMMUTERS & UNLOCKABLES';
-    hintEl.textContent = 'Unlock special commuters by completing their signature quests or buying them with Credits.';
+    titleEl.textContent = 'PLAYABLE COMMUTERS & INSANE-QUEST LEGENDS';
+    hintEl.textContent = 'Unlock special commuters via Quests, Credit Shop, or conquer INSANE Quests for exclusive legends!';
     Object.values(PLAYER_PROFILES).forEach((p) => {
       const owned = state.unlockedChars.has(p.id);
       const active = state.charId === p.id;
@@ -2883,10 +2862,10 @@ function renderLockerUI() {
       card.type = 'button';
       card.className = `locker-card is-char-card${active ? ' is-equipped' : ''}${!owned ? ' is-locked' : ''}`;
       const badgeClass = active ? 'is-equipped' : (owned ? 'is-owned' : 'is-quest');
-      const badgeText = active ? 'ACTIVE' : (owned ? 'SELECT' : `${p.price} CR`);
+      const badgeText = active ? 'ACTIVE' : (owned ? 'SELECT' : (p.questOnly ? 'INSANE QUEST' : `${p.price} CR`));
       const subText = owned
         ? `${p.role || 'Commuter'} · Speed ${p.speed.toFixed(1)}`
-        : `Quest: "${p.questName}" OR Buy ${p.price} CR`;
+        : (p.questOnly ? `Quest-Exclusive: "${p.questName}"` : `Quest: "${p.questName}" OR Buy ${p.price} CR`);
       card.innerHTML = `
           <div class="locker-rarity-bar is-${owned ? 'rare' : 'legendary'}"></div>
           <div class="locker-card-art is-portrait">
@@ -2903,6 +2882,12 @@ function renderLockerUI() {
         if (owned) {
           selectCharacter(p.id);
           renderLockerUI();
+        } else if (p.questOnly) {
+          if (p.questUnlock && QUEST_DEFS[p.questUnlock]) {
+            quests.trackedId = p.questUnlock;
+            updateQuestTrackerUI();
+          }
+          announcePA(`${p.name} is Quest-Exclusive! Complete "${p.questName}" to unlock — now tracked on your HUD.`);
         } else {
           purchaseCharacter(p);
         }
@@ -2914,11 +2899,57 @@ function renderLockerUI() {
 
   // TAB 3: CREDIT SHOP
   titleEl.textContent = 'NOWHERE CREDIT SHOP';
-  hintEl.textContent = `Spend mission Credits (${quests.credits} CR available) on exclusive outfits, gear & playable characters.`;
+  hintEl.textContent = `Spend mission Credits (${quests.credits} CR available) on Teleport Tokens, 3D luxury gear & characters.`;
+
+  // FEATURED CONSUMABLE: ONE-TIME TELEPORT TOKEN (350 CR)
+  if (state.shopFilter === 'all' || state.shopFilter === 'luxury') {
+    const tpPrice = 350;
+    const tpSvg = `<svg viewBox="0 0 110 92" aria-hidden="true">
+      <defs><radialGradient id="tp-glow" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#38bdf8" stop-opacity="0.75"/><stop offset="100%" stop-color="#0284c7" stop-opacity="0"/></radialGradient></defs>
+      <circle cx="55" cy="46" r="34" fill="url(#tp-glow)"/>
+      <circle cx="55" cy="46" r="24" fill="#0c192c" stroke="#38bdf8" stroke-width="2.6" stroke-dasharray="6 4"/>
+      <circle cx="55" cy="46" r="14" fill="none" stroke="#bae6fd" stroke-width="2"/>
+      <polygon points="55,32 61,46 55,60 49,46" fill="#38bdf8"/>
+    </svg>`;
+    const tpCard = document.createElement('button');
+    tpCard.type = 'button';
+    tpCard.className = 'locker-card is-locked';
+    tpCard.innerHTML = `
+      <div class="locker-rarity-bar is-legendary"></div>
+      <div class="locker-card-art">
+        ${tpSvg}
+        <span class="locker-card-badge ${quests.credits >= tpPrice ? 'is-price' : 'is-quest'}">${tpPrice} CR</span>
+      </div>
+      <div class="locker-card-info">
+        <strong>One-Time Teleport Token</strong>
+        <span>Warp instantly to ANY station, building interior, or landmark! (Owned: ${state.teleportTokens})</span>
+      </div>
+    `;
+    tpCard.addEventListener('click', () => {
+      openPurchaseConfirm({
+        title: 'Buy One-Time Teleport Token?',
+        desc: `Instantly teleport anywhere in Nowhere City or Northstar City — including inside any of the 53 buildings! You currently own ${state.teleportTokens}.`,
+        price: tpPrice,
+        svgHtml: tpSvg,
+        onConfirm: () => {
+          if (quests.credits < tpPrice) return;
+          quests.credits -= tpPrice;
+          state.teleportTokens += 1;
+          audio.playValidatorBeep();
+          syncTeleportUI();
+          updateQuestTrackerUI();
+          announcePA(`Purchased 1 Teleport Token! Press T or click TP (${state.teleportTokens}) to warp anywhere.`);
+          renderLockerUI();
+          saveGameProgress(false);
+        }
+      });
+    });
+    grid.appendChild(tpCard);
+  }
 
   const showChars = state.shopFilter === 'all' || state.shopFilter === 'chars';
   if (showChars) {
-    Object.values(PLAYER_PROFILES).filter((p) => p.unlockedByDefault === false).forEach((p) => {
+    Object.values(PLAYER_PROFILES).filter((p) => p.unlockedByDefault === false && !p.questOnly).forEach((p) => {
       const owned = state.unlockedChars.has(p.id);
       const canAfford = quests.credits >= (p.price || 750);
       const card = document.createElement('button');
@@ -2943,22 +2974,14 @@ function renderLockerUI() {
           purchaseCharacter(p);
         }
       });
-    }
-
-    const shopItems = LOCKER_CATALOG.filter((item) => {
-      if (item.price <= 0) return false;
-      if (state.shopFilter === 'chars') return false;
-      if (state.shopFilter === 'luxury') return ['hat', 'glasses', 'backGear', 'chain'].includes(item.slot) || item.price >= 800;
-      if (state.shopFilter === 'coat') return item.slot === 'coat';
-      if (state.shopFilter === 'preset') return item.slot === 'preset';
-      if (state.shopFilter === 'gear') return ['shirt', 'scarf', 'pants', 'shoes', 'bag'].includes(item.slot);
-      return true;
+      grid.appendChild(card);
     });
   }
 
   const shopItems = LOCKER_CATALOG.filter((item) => {
     if (item.price <= 0) return false;
     if (state.shopFilter === 'chars') return false;
+    if (state.shopFilter === 'luxury') return ['hat', 'glasses', 'backGear', 'chain'].includes(item.slot) || item.price >= 800;
     if (state.shopFilter === 'coat') return item.slot === 'coat';
     if (state.shopFilter === 'preset') return item.slot === 'preset';
     if (state.shopFilter === 'gear') return ['shirt', 'scarf', 'pants', 'shoes', 'bag'].includes(item.slot);
@@ -2983,15 +3006,13 @@ function renderLockerUI() {
           <span>${owned ? 'Click to wear now' : (item.questUnlock ? `${item.price} CR · Or unlock via "${item.questName}"` : item.desc)}</span>
         </div>
       `;
-      card.addEventListener('click', () => {
-        if (owned) {
-          applyOutfitToActiveCharacter(buildOutfitPatchForItem(item));
-          announcePA(`Equipped ${item.name}`);
-        } else {
-          purchaseLockerItem(item);
-        }
-      });
-      grid.appendChild(card);
+    card.addEventListener('click', () => {
+      if (owned) {
+        applyOutfitToActiveCharacter(buildOutfitPatchForItem(item));
+        announcePA(`Equipped ${item.name}`);
+      } else {
+        purchaseLockerItem(item);
+      }
     });
     grid.appendChild(card);
   });
@@ -3021,9 +3042,9 @@ function initWardrobeUI() {
       if (e.target === confirmOverlay) closePurchaseConfirm();
     });
   }
-});
-syncCharacterSwitcherHUD();
-renderLockerUI();
+  syncCharacterSwitcherHUD();
+  syncTeleportUI();
+  renderLockerUI();
 }
 
 function openWardrobe(initialTab = 'wardrobe') {
@@ -3035,6 +3056,133 @@ function openWardrobe(initialTab = 'wardrobe') {
   renderLockerUI();
   const dlg = document.getElementById('wardrobeDialog');
   if (!dlg.open) dlg.showModal();
+}
+
+/* ============================================================================
+   ONE-TIME TELEPORT TOKEN DESTINATION PICKER (KEY T)
+   ============================================================================ */
+function syncTeleportUI() {
+  const hudBadge = document.getElementById('tpTokenCount');
+  if (hudBadge) hudBadge.textContent = String(state.teleportTokens);
+  const dlgBadge = document.getElementById('tpDialogTokens');
+  if (dlgBadge) dlgBadge.textContent = String(state.teleportTokens);
+}
+
+function getTeleportDestinations() {
+  const list = [];
+  STATION_SPECS.forEach((st) => {
+    list.push({
+      id: `st-${st.id}`,
+      type: 'station',
+      tag: st.z >= TUNNEL_Z_END ? 'NORTHSTAR STATION' : 'NOWHERE STATION',
+      name: st.name,
+      sub: st.district || 'Rail Platform',
+      x: st.openEast ? 4.2 : -4.2,
+      y: PLATFORM_Y,
+      z: st.z
+    });
+  });
+  (world.buildingDoors || []).forEach((door, idx) => {
+    const nearSt = getNearestStation(door.z);
+    list.push({
+      id: `bldg-${door.interiorId}-${idx}`,
+      type: 'building',
+      tag: 'BUILDING INTERIOR',
+      name: door.name || door.buildingName || 'City Building',
+      sub: `Near ${nearSt.name} · Warps inside`,
+      door
+    });
+  });
+  const landmarks = [
+    { id: 'lm-capybara', name: 'Capybara Sanctuary & Petting Zoo', sub: 'Dream Alley · Uma’s Yuzu Hot Spring', x: 18.5, y: 0.25, z: 720 },
+    { id: 'lm-court', name: 'Nowhere Park Basketball Court', sub: 'Downtown Central · Pickup Hoops', x: 48.0, y: 0.25, z: 1368 },
+    { id: 'lm-fountain', name: 'Nowhere City Central Fountain', sub: 'Downtown Central Plaza', x: 42.0, y: 0.25, z: 1488 },
+    { id: 'lm-jail', name: 'Nowhere County Jail Yard', sub: 'East Avenue · Courthouse District', x: 84.0, y: 0.25, z: 1365 },
+    { id: 'lm-aurora-pier', name: 'Aurora Overlook Pier', sub: 'Aurora Terminus · Waterfront Fishing & Beacon', x: 24.0, y: 0.45, z: 4200 }
+  ];
+  landmarks.forEach((lm) => list.push({ ...lm, type: 'landmark', tag: 'OUTDOOR LANDMARK' }));
+  return list;
+}
+
+function executeTeleport(dest) {
+  if (state.teleportTokens <= 0) {
+    announcePA('No Teleport Tokens! Buy one in the Credit Shop (B) for 350 CR.');
+    return;
+  }
+  state.teleportTokens -= 1;
+  syncTeleportUI();
+  const dlg = document.getElementById('teleportDialog');
+  if (dlg && dlg.open) dlg.close();
+
+  if (state.carRide.active) exitCarRide(false);
+  if (train.manualDrive) toggleManualDrive();
+  state.player.seated = false;
+  state.player.aboardTrain = false;
+  state.jail.imprisoned = false;
+  state.encounter.mode = 'none';
+
+  audio.playSynthChord('dj');
+  audio.playDoorChime(true);
+
+  if (dest.type === 'building' && dest.door) {
+    state.activeInterior = null;
+    state.player.pos.x = dest.door.x;
+    state.player.pos.y = 0.25;
+    state.player.pos.z = dest.door.z;
+    enterBuilding(dest.door);
+    announcePA(`Teleported inside ${dest.name}! (${state.teleportTokens} token${state.teleportTokens === 1 ? '' : 's'} left)`);
+  } else {
+    state.activeInterior = null;
+    state.player.pos.x = dest.x;
+    state.player.pos.y = dest.y;
+    state.player.pos.z = dest.z;
+    state.player.velY = 0;
+    state.player.grounded = true;
+    audio.setMusicTrack(dest.z >= TUNNEL_Z_END - 12 ? 'northstar' : 'main');
+    announcePA(`Teleported to ${dest.name}! (${state.teleportTokens} token${state.teleportTokens === 1 ? '' : 's'} left)`);
+  }
+  updateQuestTrackerUI();
+  saveGameProgress(false);
+}
+
+function renderTeleportList() {
+  syncTeleportUI();
+  const emptyBanner = document.getElementById('tpEmptyBanner');
+  if (emptyBanner) emptyBanner.hidden = state.teleportTokens > 0;
+  document.querySelectorAll('.tp-filter-btn').forEach((b) => {
+    b.classList.toggle('is-active', b.dataset.tpFilter === state.tpFilter);
+  });
+  const grid = document.getElementById('tpDestGrid');
+  if (!grid) return;
+  grid.innerHTML = '';
+  const q = (state.tpSearch || '').trim().toLowerCase();
+  const items = getTeleportDestinations().filter((d) => {
+    if (state.tpFilter !== 'all' && d.type !== state.tpFilter) return false;
+    if (q && !d.name.toLowerCase().includes(q) && !d.sub.toLowerCase().includes(q) && !d.tag.toLowerCase().includes(q)) return false;
+    return true;
+  });
+  items.forEach((dest) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'tp-dest-card';
+    btn.disabled = state.teleportTokens <= 0;
+    const tagClass = dest.type === 'building' ? 'is-building' : (dest.type === 'landmark' ? 'is-landmark' : '');
+    btn.innerHTML = `
+      <span class="tp-dest-tag ${tagClass}">${dest.tag}</span>
+      <strong>${dest.name}</strong>
+      <span>${dest.sub}</span>
+    `;
+    btn.addEventListener('click', () => executeTeleport(dest));
+    grid.appendChild(btn);
+  });
+}
+
+function openTeleportDialog() {
+  if (state.dead) return;
+  clearHeldKeys();
+  renderTeleportList();
+  const dlg = document.getElementById('teleportDialog');
+  if (dlg && !dlg.open) dlg.showModal();
 }
 
 /* ============================================================================
@@ -4001,18 +4149,15 @@ function detectInteractables() {
     }
   }
 
-  // 6. Hail & Stop Passing City Cars (Talk to Driver & Ride Inside!)
   // 6. Hail & Stop Passing City Cars (OR Watch/Mediate Live Fender-Bender Info Exchange!)
   if (!found && !state.activeInterior && !state.player.aboardTrain && !state.carRide.active) {
     let bestCar = null;
-    let bestD = 5.4;
     let bestD = 5.8;
     for (const car of world.trafficCars) {
       const d = Math.hypot(px - car.x, pz - car.z);
       if (d < bestD) { bestD = d; bestCar = car; }
     }
-    if (bestCar) {
-      if (bestCar && bestCar.phase === 'accident') {
+    if (bestCar && bestCar.phase === 'accident') {
         const partnerName = bestCar.accidentPartner?.driver?.name || 'Other Driver';
         found = {
           key: 'E',
@@ -4229,6 +4374,7 @@ function detectInteractables() {
     const modalOpen = document.getElementById('mapDialog').open
       || document.getElementById('questDialog').open
       || document.getElementById('wardrobeDialog').open
+      || document.getElementById('teleportDialog').open
       || state.elevatorOpen
       || state.elevatorRide.active
       || Boolean(state.activityOpen)
@@ -5474,6 +5620,10 @@ function detectInteractables() {
       const dlg = document.getElementById('wardrobeDialog');
       if (dlg.open && state.lockerTab === 'shop') dlg.close();
       else openWardrobe('shop');
+    } else if (e.code === 'KeyT' && !state.carRide.active) {
+      const dlg = document.getElementById('teleportDialog');
+      if (dlg.open) dlg.close();
+      else openTeleportDialog();
     } else if (e.code === 'KeyF') {
       toggleManualDrive();
     } else if (e.code === 'KeyG') {
@@ -5728,6 +5878,25 @@ function detectInteractables() {
   document.getElementById('openWardrobeBtn').addEventListener('click', () => openWardrobe('wardrobe'));
   document.getElementById('openShopBtn').addEventListener('click', () => openWardrobe('shop'));
   document.getElementById('closeWardrobeBtn').addEventListener('click', () => document.getElementById('wardrobeDialog').close());
+  document.getElementById('openTeleportBtn').addEventListener('click', openTeleportDialog);
+  document.getElementById('closeTeleportBtn').addEventListener('click', () => document.getElementById('teleportDialog').close());
+  document.getElementById('teleportDialog').addEventListener('click', (e) => {
+    if (e.target === document.getElementById('teleportDialog')) document.getElementById('teleportDialog').close();
+  });
+  document.getElementById('tpBuyMoreBtn').addEventListener('click', () => {
+    document.getElementById('teleportDialog').close();
+    openWardrobe('shop');
+  });
+  document.getElementById('tpSearchInput').addEventListener('input', (e) => {
+    state.tpSearch = e.target.value || '';
+    renderTeleportList();
+  });
+  document.querySelectorAll('.tp-filter-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.tpFilter = btn.dataset.tpFilter || 'all';
+      renderTeleportList();
+    });
+  });
   document.getElementById('wardrobeDialog').addEventListener('click', (e) => {
     if (e.target === document.getElementById('wardrobeDialog')) document.getElementById('wardrobeDialog').close();
   });
