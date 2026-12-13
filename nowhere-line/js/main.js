@@ -1,6 +1,6 @@
 import { TransitAudio } from './audio.js?v=48';
 import { OUTFIT_PRESETS, PLAYER_PROFILES, createCommuterCrowd, createHumanRig } from './characters.js?v=54';
-import { PIECE_SVGS, ParkChessGame } from './chess.js?v=56';
+import { PIECE_SVGS, ParkChessGame } from './chess.js?v=58';
 import { Node3D, Renderer3D, clamp, lerp } from './gl.js?v=48';
 import { QUEST_DEFS, QuestManager } from './quests.js?v=48';
 import { LightRail2066A } from './train.js?v=48';
@@ -3341,9 +3341,13 @@ function renderParkChessBoard() {
       sq.className = cls;
 
       const piece = parkChess.board[r][c];
+      let html = '';
+      if (c === 0) html += `<span class="chess-coord is-rank">${8 - r}</span>`;
+      if (r === 7) html += `<span class="chess-coord is-file">${'abcdefgh'[c]}</span>`;
       if (piece) {
-        sq.innerHTML = `<span class="chess-piece is-${piece[0]}">${PIECE_SVGS[piece[1]]}</span>`;
+        html += `<span class="chess-piece is-${piece[0]}">${PIECE_SVGS[piece[1]]}</span>`;
       }
+      sq.innerHTML = html;
 
       sq.addEventListener('click', () => onChessSquareClick(r, c));
       boardEl.appendChild(sq);
@@ -4899,24 +4903,19 @@ function animate(now) {
         : PLAYER_PROFILES[state.charId].speed * (state.player.aboardTrain ? 0.65 : 1.0);
       moveSpeed = baseSpd * (sprinting ? (isFlyingNow ? 1.5 : 1.62) : 1.0);
 
-      // Sub-stepped horizontal collision (when flying high above buildings, soar freely over the skyline!)
+      // ALWAYS run sub-stepped horizontal collision (even while flying!) so you can NEVER noclip through buildings or walls!
       const totalDx = dirX * moveSpeed * dt;
       const totalDz = dirZ * moveSpeed * dt;
-      if (isFlyingNow && state.player.pos.y > 4.2) {
-        state.player.pos.x = clamp(state.player.pos.x + totalDx, -120, 145);
-        state.player.pos.z = clamp(state.player.pos.z + totalDz, WORLD_Z_MIN + 8, WORLD_Z_MAX - 8);
-      } else {
-        const subSteps = Math.max(1, Math.ceil(Math.hypot(totalDx, totalDz) / 0.24));
-        let cx = state.player.pos.x;
-        let cz = state.player.pos.z;
-        for (let s = 0; s < subSteps; s++) {
-          const solved = solveHorizontalCollision(cx, cz, cx + totalDx / subSteps, cz + totalDz / subSteps, state.player.pos.y);
-          cx = solved.x;
-          cz = solved.z;
-        }
-        state.player.pos.x = cx;
-        state.player.pos.z = cz;
+      const subSteps = Math.max(1, Math.ceil(Math.hypot(totalDx, totalDz) / 0.24));
+      let cx = state.player.pos.x;
+      let cz = state.player.pos.z;
+      for (let s = 0; s < subSteps; s++) {
+        const solved = solveHorizontalCollision(cx, cz, cx + totalDx / subSteps, cz + totalDz / subSteps, state.player.pos.y);
+        cx = solved.x;
+        cz = solved.z;
       }
+      state.player.pos.x = cx;
+      state.player.pos.z = cz;
 
       const targetYaw = Math.atan2(dirX, dirZ);
       let diff = targetYaw - state.player.yaw;
