@@ -97,7 +97,12 @@ const state = {
     crossoverVelZ: 0,
     defenderStunTimer: 0,
     blockJumpTimer: 0,
+    followThroughTimer: 0,
+    reachTimer: 0,
+    npcFollowTimer: 0,
     npcJumpY: 0,
+    velX: 0,
+    velZ: 0,
     feedbackTimer: 0,
     greenFlashTimer: 0,
     ballPos: { x: 49, y: 0.38, z: 1368 },
@@ -614,20 +619,22 @@ function evaluateHoopsShotSetup() {
   let fillSpeed = 1.08;
 
   if (dist < 2.85) {
-    shotType = 'LAYUP';
+    shotType = 'IN THE PAINT';
     baseWindow = 0.24;
-    fillSpeed = 1.32;
+    fillSpeed = 1.30;
   } else if (arcMetric >= 1.0) {
     pts = 3;
     if (dist > 11.4) {
-      shotType = 'DEEP 3PT';
+      shotType = 'LIMITLESS 3PT';
       baseWindow = 0.085;
       fillSpeed = 1.18;
     } else {
       shotType = '3PT ARC';
-      baseWindow = 0.125;
-      fillSpeed = 1.12;
+      baseWindow = 0.13;
+      fillSpeed = 1.10;
     }
+  } else {
+    shotType = 'MID-RANGE';
   }
 
   // Real-time 2K26 Defender Contest % based on Devon's closeout & angle to the rim
@@ -658,9 +665,10 @@ function evaluateHoopsShotSetup() {
   const greenEnd = clamp(greenStart + winWidth, greenStart + 0.055, 0.94);
 
   let coverageLabel = 'WIDE OPEN';
-  if (contestPct >= 62) coverageLabel = `${contestPct}% SMOTHERED`;
-  else if (contestPct >= 26) coverageLabel = `${contestPct}% CONTESTED`;
-  else if (contestPct >= 10) coverageLabel = `${contestPct}% OPEN`;
+  if (contestPct >= 68) coverageLabel = `SMOTHERED (${contestPct}%)`;
+  else if (contestPct >= 34) coverageLabel = `HEAVY CONTEST (${contestPct}%)`;
+  else if (contestPct >= 14) coverageLabel = `LIGHT CONTEST (${contestPct}%)`;
+  else if (contestPct >= 6) coverageLabel = `OPEN (${contestPct}%)`;
 
   return { dist, pts, shotType, contestPct, coverageLabel, greenStart, greenEnd, fillSpeed };
 }
@@ -737,7 +745,12 @@ function startPickupBasketball() {
   h.crossoverCooldown = 0;
   h.defenderStunTimer = 0;
   h.blockJumpTimer = 0;
+  h.followThroughTimer = 0;
+  h.reachTimer = 0;
+  h.npcFollowTimer = 0;
   h.npcJumpY = 0;
+  h.velX = 0;
+  h.velZ = 0;
   h.feedbackTimer = 0;
   h.greenFlashTimer = 0;
   h.npcShotTimer = 2.8;
@@ -904,6 +917,7 @@ function releaseBasketballShot(autoLate = false) {
   h.flightStart = startPos;
   h.flightTarget = targetPos;
   h.shotClock = 24;
+  h.followThroughTimer = 0.56;
 
   // Release feedback & 2K26 green flash!
   showHoopsFeedback(timingGrade, `${setup.coverageLabel} · ${setup.shotType}`, feedbackTone);
@@ -912,8 +926,8 @@ function releaseBasketballShot(autoLate = false) {
     h.greenFlashTimer = 0.72;
     document.getElementById('hoopsHud').classList.add('is-green-flash');
     document.getElementById('hoopsCallout').textContent = setup.pts === 3
-      ? 'GREEN BEAN FROM DOWNTOWN!'
-      : (setup.shotType === 'LAYUP' ? 'GREEN FINISH AT THE RIM!' : 'GREEN RELEASE — SPLASH!');
+      ? 'GREEN RELEASE — FROM DOWNTOWN!'
+      : (setup.shotType === 'IN THE PAINT' ? 'GREEN FINISH AT THE CUP!' : 'GREEN RELEASE — PURE MID-RANGE!');
   } else {
     document.getElementById('hoopsCallout').textContent = `${timingGrade} · ${setup.coverageLabel}`;
   }
@@ -936,6 +950,7 @@ function tryStealBasketball() {
   const h = state.hoops;
   if (!h.active || h.possession !== 'npc' || h.stealCooldown > 0) return;
   h.stealCooldown = 0.85;
+  h.reachTimer = 0.34;
   const devon = crowd.namedMap['devon'];
   if (!devon) return;
   const d = Math.hypot(state.player.pos.x - devon.x, state.player.pos.z - devon.z);
@@ -945,11 +960,11 @@ function tryStealBasketball() {
       h.shotClock = 24;
       h.takeover = Math.min(100, h.takeover + 18);
       audio.playBallBounce(1.2);
-      showHoopsFeedback('CLEAN STEAL', 'LOCKDOWN DEFENSE · YOUR BALL', 'is-green');
-      document.getElementById('hoopsCallout').textContent = 'STRIPPED! TRANSITION BUCKET — HOLD SPACE TO SHOOT!';
+      showHoopsFeedback('ON-BALL STRIP!', 'LOCKDOWN DEFENSE · YOUR BALL', 'is-green');
+      document.getElementById('hoopsCallout').textContent = 'CLEAN STEAL! PUSH IN TRANSITION — HOLD SPACE TO SHOOT!';
     } else {
-      showHoopsFeedback('REACH MISS', 'STAY IN FRONT OF DEVON', 'is-warn');
-      document.getElementById('hoopsCallout').textContent = 'POKE MISSED — HOLD POSITION & PRESS SPACE TO BLOCK!';
+      showHoopsFeedback('REACH-IN MISS', 'STAY SQUARE IN FRONT OF DEVON', 'is-warn');
+      document.getElementById('hoopsCallout').textContent = 'POKE MISSED — STAY SQUARE & PRESS SPACE TO CONTEST!';
     }
   }
 }
@@ -2488,7 +2503,57 @@ function animate(now) {
     }
     updateEnergyUI();
 
-    if (isMoving) {
+    if (state.hoops.active) {
+      // Smooth NBA 2K26 athletic court momentum & deceleration (zero jerky start/stop!)
+      let targetVx = 0, targetVz = 0;
+      if (isMoving) {
+        const len = Math.hypot(fInput, rInput);
+        const nf = fInput / len, nr = rInput / len;
+        const forwardX = Math.sin(state.cam.yaw);
+        const forwardZ = Math.cos(state.cam.yaw);
+        const rightX = -Math.cos(state.cam.yaw);
+        const rightZ = Math.sin(state.cam.yaw);
+        const takeoverSpd = state.hoops.takeover >= 100 ? 1.12 : 1.0;
+        const baseSpd = PLAYER_PROFILES[state.charId].speed * 1.16 * takeoverSpd;
+        const capSpd = baseSpd * (sprinting ? 1.56 : 1.0);
+        targetVx = (forwardX * nf + rightX * nr) * capSpd;
+        targetVz = (forwardZ * nf + rightZ * nr) * capSpd;
+      }
+      const accelLerp = Math.min(1, dt * (isMoving ? 11.5 : 13.5));
+      state.hoops.velX = lerp(state.hoops.velX, targetVx, accelLerp);
+      state.hoops.velZ = lerp(state.hoops.velZ, targetVz, accelLerp);
+      moveSpeed = Math.hypot(state.hoops.velX, state.hoops.velZ);
+
+      if (moveSpeed > 0.04) {
+        const totalDx = state.hoops.velX * dt;
+        const totalDz = state.hoops.velZ * dt;
+        const subSteps = Math.max(1, Math.ceil(Math.hypot(totalDx, totalDz) / 0.24));
+        let cx = state.player.pos.x;
+        let cz = state.player.pos.z;
+        for (let s = 0; s < subSteps; s++) {
+          const solved = solveHorizontalCollision(cx, cz, cx + totalDx / subSteps, cz + totalDz / subSteps, state.player.pos.y);
+          cx = solved.x;
+          cz = solved.z;
+        }
+        state.player.pos.x = cx;
+        state.player.pos.z = cz;
+        state.cam.headBob += dt * (sprinting ? 13.5 : 8.5);
+        if (state.player.onGround && moveSpeed > 1.2) audio.playFootstep('stone', sprinting);
+      }
+
+      // Authentic 2K26 facing: lock onto ball-handler on defense, face run direction on offense!
+      const devonDef = crowd.namedMap['devon'];
+      let targetYaw = state.player.yaw;
+      if (state.hoops.possession === 'npc' && devonDef) {
+        targetYaw = Math.atan2(devonDef.x - state.player.pos.x, devonDef.z - state.player.pos.z);
+      } else if (moveSpeed > 0.35 && !state.hoops.charging) {
+        targetYaw = Math.atan2(state.hoops.velX, state.hoops.velZ);
+      }
+      let diff = targetYaw - state.player.yaw;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      state.player.yaw += diff * Math.min(1, dt * 14);
+    } else if (isMoving) {
       const len = Math.hypot(fInput, rInput);
       fInput /= len; rInput /= len;
 
@@ -2500,8 +2565,7 @@ function animate(now) {
       const dirX = forwardX * fInput + rightX * rInput;
       const dirZ = forwardZ * fInput + rightZ * rInput;
 
-      const takeoverSpd = (state.hoops.active && state.hoops.takeover >= 100) ? 1.12 : 1.0;
-      const baseSpd = PLAYER_PROFILES[state.charId].speed * (state.player.aboardTrain ? 0.65 : (state.hoops.active ? 1.18 * takeoverSpd : 1.0));
+      const baseSpd = PLAYER_PROFILES[state.charId].speed * (state.player.aboardTrain ? 0.65 : 1.0);
       moveSpeed = baseSpd * (sprinting ? 1.62 : 1.0);
 
       // Sub-stepped horizontal collision so fast sprinting can NEVER tunnel through thin walls, doors, or fences!
@@ -2619,7 +2683,27 @@ function animate(now) {
   activeRig.root.setPos(state.player.pos.x, state.player.pos.y, state.player.pos.z);
   activeRig.root.rotation.y = state.player.yaw;
   activeRig.root.visible = state.cameraMode === 'third' && !train.manualDrive;
-  activeRig.animate(dt, moveSpeed, sprinting, !state.player.onGround, state.player.seated);
+  if (state.hoops.active) {
+    const h = state.hoops;
+    let bMode = 'dribble';
+    if (h.charging) bMode = 'shoot';
+    else if (h.followThroughTimer > 0) bMode = 'followThrough';
+    else if (h.possession === 'npc' || (h.possession === 'rebound' && h.shooter === 'npc')) bMode = 'defense';
+    activeRig.animateBasketball(dt, {
+      mode: bMode,
+      speed: moveSpeed,
+      sprinting,
+      airborne: !state.player.onGround,
+      hand: h.dribbleHand,
+      bouncePhase: h.bounceTimer,
+      crossover: h.crossoverTimer,
+      meter: h.meter,
+      blocking: h.blockJumpTimer > 0,
+      reaching: h.reachTimer > 0
+    });
+  } else {
+    activeRig.animate(dt, moveSpeed, sprinting, !state.player.onGround, state.player.seated);
+  }
 
   const focusZ = state.activeInterior
     ? state.activeInterior.returnZ
@@ -2708,6 +2792,9 @@ function animate(now) {
     if (h.crossoverCooldown > 0) h.crossoverCooldown = Math.max(0, h.crossoverCooldown - dt);
     if (h.defenderStunTimer > 0) h.defenderStunTimer = Math.max(0, h.defenderStunTimer - dt);
     if (h.blockJumpTimer > 0) h.blockJumpTimer = Math.max(0, h.blockJumpTimer - dt);
+    if (h.followThroughTimer > 0) h.followThroughTimer = Math.max(0, h.followThroughTimer - dt);
+    if (h.reachTimer > 0) h.reachTimer = Math.max(0, h.reachTimer - dt);
+    if (h.npcFollowTimer > 0) h.npcFollowTimer = Math.max(0, h.npcFollowTimer - dt);
     if (h.npcJumpY > 0) h.npcJumpY = Math.max(0, h.npcJumpY - dt * 2.2);
 
     if (h.feedbackTimer > 0) {
@@ -2824,22 +2911,27 @@ function animate(now) {
         h.lastBounceSin = sinVal;
       }
 
-      // Devon plays realistic 2K26 on-ball defense (reacts to crossover ankle-breakers!)
+      // Devon plays realistic 2K26 on-ball defense (slide stance, vertical contest, ankle-breaker stagger!)
       if (devon) {
         const tx = lerp(state.player.pos.x, c.northHoop.x, 0.24);
         const tz = clamp(state.player.pos.z + 1.95, c.minZ + 1.2, c.northHoop.z - 0.9);
         const ddx = tx - devon.x, ddz = tz - devon.z;
         const dd = Math.hypot(ddx, ddz);
         const defCap = h.defenderStunTimer > 0 ? 1.15 : (h.charging ? 5.6 : 4.55);
+        let defSpd = 0;
         if (dd > 0.16) {
-          const sp = Math.min(defCap, dd * 4.2);
-          devon.x += (ddx / dd) * sp * dt;
-          devon.z += (ddz / dd) * sp * dt;
-          devon.rig.animate(dt, sp, sp > 3.8, false, false);
-        } else {
-          devon.rig.animate(dt, 0, false, false, false);
+          defSpd = Math.min(defCap, dd * 4.2);
+          devon.x += (ddx / dd) * defSpd * dt;
+          devon.z += (ddz / dd) * defSpd * dt;
         }
-        const contestHop = (h.charging && h.meter > 0.55 && dd < 2.4 && h.defenderStunTimer <= 0) ? 0.38 : 0;
+        const contestHop = (h.charging && h.meter > 0.52 && dd < 2.5 && h.defenderStunTimer <= 0) ? 0.42 : 0;
+        devon.rig.animateBasketball(dt, {
+          mode: 'defense',
+          speed: defSpd,
+          airborne: contestHop > 0.05,
+          blocking: contestHop > 0.05,
+          stunned: h.defenderStunTimer > 0
+        });
         devon.rig.root.setPos(devon.x, 0.22 + contestHop, devon.z).setRot(0, Math.atan2(state.player.pos.x - devon.x, state.player.pos.z - devon.z), 0);
       }
       if (tasha) {
@@ -2860,21 +2952,26 @@ function animate(now) {
       covEl.className = `hoops-coverage-badge ${playerContestPct >= 45 ? '' : 'is-contested'}`;
       document.getElementById('shotMeterLabel').textContent = 'DEFENSE · PRESS SPACE TO BLOCK OR E TO STEAL';
 
-      // Devon weaves smoothly toward the South Hoop (z = 1354.6)
+      // Devon weaves smoothly toward the South Hoop (z = 1354.6) with authentic dribbling stroke!
       const tgtX = c.southHoop.x + Math.sin(now * 0.0022) * 3.9;
       const tgtZ = c.southHoop.z + 4.4;
       const ddx = tgtX - devon.x, ddz = tgtZ - devon.z;
       const dd = Math.hypot(ddx, ddz);
+      let devonSpd = 0;
       if (dd > 0.35) {
-        const sp = 4.35;
-        devon.x += (ddx / dd) * sp * dt;
-        devon.z += (ddz / dd) * sp * dt;
-        devon.rig.animate(dt, sp, false, false, false);
-      } else {
-        devon.rig.animate(dt, 0, false, false, false);
+        devonSpd = 4.35;
+        devon.x += (ddx / dd) * devonSpd * dt;
+        devon.z += (ddz / dd) * devonSpd * dt;
       }
-      devon.rig.root.setPos(devon.x, 0.22 + h.npcJumpY, devon.z).setRot(0, Math.atan2(c.southHoop.x - devon.x, c.southHoop.z - devon.z), 0);
       h.bounceTimer += dt * 7.8;
+      devon.rig.animateBasketball(dt, {
+        mode: h.npcShotTimer < 0.35 ? 'shoot' : 'dribble',
+        speed: devonSpd,
+        hand: 1,
+        bouncePhase: h.bounceTimer,
+        meter: h.npcShotTimer < 0.35 ? clamp((0.35 - h.npcShotTimer) / 0.35, 0, 1) : 0
+      });
+      devon.rig.root.setPos(devon.x, 0.22 + h.npcJumpY, devon.z).setRot(0, Math.atan2(c.southHoop.x - devon.x, c.southHoop.z - devon.z), 0);
       h.ballPos.x = devon.x + 0.38;
       h.ballPos.y = 0.24 + Math.abs(Math.sin(h.bounceTimer)) * 0.82;
       h.ballPos.z = devon.z - 0.34;
@@ -2883,6 +2980,7 @@ function animate(now) {
       if (h.npcShotTimer <= 0) {
         h.npcShotTimer = 2.8;
         h.npcJumpY = 0.52;
+        h.npcFollowTimer = 0.55;
         const closeBlock = h.blockJumpTimer > 0 && defDist < 2.55;
         if (closeBlock && Math.random() < 0.72) {
           // Swatted into a live rebound!

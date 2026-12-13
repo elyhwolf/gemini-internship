@@ -1496,3 +1496,198 @@ export function createDynamicCabinMonitor() {
   update('HIT AVENUE', 0, true, false);
   return { texture: tex, update };
 }
+
+/* ============================================================================
+   REALISTIC AUTOMOTIVE PBR TEXTURES (METALLIC PAINT, GRILLE, GLASS, ALLOY RIMS)
+   ============================================================================ */
+export function createCarPaintTexture(baseHex, isTaxi = false, neonStripe = null) {
+  const c = makeCanvas(512, 256);
+  const ctx = c.getContext('2d');
+  const rand = mulberry32(baseHex.split('').reduce((a, ch) => a + ch.charCodeAt(0) * 31, 911));
+
+  // Clear-coat vertical light-catch gradient
+  const grad = ctx.createLinearGradient(0, 0, 0, 256);
+  grad.addColorStop(0, '#ffffff');
+  grad.addColorStop(0.18, baseHex);
+  grad.addColorStop(0.68, baseHex);
+  grad.addColorStop(1, '#111419');
+  ctx.fillStyle = baseHex;
+  ctx.fillRect(0, 0, 512, 256);
+  ctx.globalAlpha = 0.24;
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 512, 256);
+  ctx.globalAlpha = 1.0;
+
+  // Metallic micro-flake clear-coat shimmer
+  for (let i = 0; i < 4200; i++) {
+    ctx.fillStyle = rand() > 0.5 ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)';
+    ctx.fillRect(rand() * 512, rand() * 256, 2, 1);
+  }
+
+  // Crisp automotive body character line + door panel seams + recessed door handles
+  ctx.strokeStyle = 'rgba(0,0,0,0.45)';
+  ctx.lineWidth = 3;
+  [128, 256, 384].forEach((x) => {
+    ctx.beginPath(); ctx.moveTo(x, 12); ctx.lineTo(x, 244); ctx.stroke();
+  });
+  ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(0, 96); ctx.lineTo(512, 96); ctx.stroke();
+
+  // Chrome/dark door handles
+  ctx.fillStyle = '#0f131a';
+  ctx.fillRect(216, 76, 28, 10);
+  ctx.fillRect(344, 76, 28, 10);
+  ctx.fillStyle = 'rgba(226,232,240,0.65)';
+  ctx.fillRect(218, 78, 24, 4);
+  ctx.fillRect(346, 78, 24, 4);
+
+  // Lower dark rocker-panel protective trim
+  ctx.fillStyle = '#14171d';
+  ctx.fillRect(0, 218, 512, 38);
+
+  if (isTaxi) {
+    // Classic NYC checkered yellow-cab stripe & medallion stencil
+    for (let x = 0; x < 512; x += 16) {
+      ctx.fillStyle = (x / 16) % 2 === 0 ? '#111418' : '#f8fafc';
+      ctx.fillRect(x, 146, 16, 14);
+      ctx.fillStyle = (x / 16) % 2 === 0 ? '#f8fafc' : '#111418';
+      ctx.fillRect(x, 160, 16, 14);
+    }
+    ctx.fillStyle = '#111418';
+    ctx.font = '800 22px "DIN Condensed", sans-serif';
+    ctx.fillText('NOWHERE CAB · 420', 148, 134);
+  } else if (neonStripe) {
+    ctx.fillStyle = neonStripe;
+    ctx.fillRect(0, 152, 512, 10);
+  }
+
+  return new Texture2D(c, 1, 1);
+}
+
+export function createCarFrontGrilleTexture() {
+  const c = makeCanvas(512, 256);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#14171d';
+  ctx.fillRect(0, 0, 512, 256);
+
+  // Chrome outer grille bezel
+  ctx.strokeStyle = '#cbd5e1';
+  ctx.lineWidth = 8;
+  ctx.strokeRect(46, 26, 420, 118);
+
+  // Horizontal dark metallic intake slats
+  for (let y = 40; y <= 132; y += 14) {
+    ctx.fillStyle = '#252c38';
+    ctx.fillRect(54, y, 404, 6);
+    ctx.fillStyle = 'rgba(255,255,255,0.16)';
+    ctx.fillRect(54, y, 404, 2);
+  }
+
+  // Center brushed-silver automotive emblem
+  ctx.fillStyle = '#e2e8f0';
+  ctx.beginPath(); ctx.arc(256, 85, 22, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#0f172a';
+  ctx.beginPath(); ctx.arc(256, 85, 16, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(244, 85); ctx.lineTo(268, 85); ctx.stroke();
+
+  // Crisp state license plate below grille
+  ctx.fillStyle = '#f8f2d8';
+  ctx.fillRect(184, 166, 144, 62);
+  ctx.strokeStyle = '#1e3a8a';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(186, 168, 140, 58);
+  ctx.fillStyle = '#1e3a8a';
+  ctx.fillRect(188, 170, 136, 14);
+  ctx.fillStyle = '#0f172a';
+  ctx.font = '800 28px ui-monospace, Menlo, monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('NL-2066', 256, 206);
+
+  return new Texture2D(c, 1, 1);
+}
+
+export function createCarGlassTexture() {
+  const c = makeCanvas(256, 256);
+  const ctx = c.getContext('2d');
+  const grad = ctx.createLinearGradient(0, 0, 256, 256);
+  grad.addColorStop(0, '#2a3c52');
+  grad.addColorStop(0.35, '#121b28');
+  grad.addColorStop(0.55, '#3b516b');
+  grad.addColorStop(1, '#0b1018');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 256, 256);
+
+  // Diagonal sky-reflection sheen across laminated windshield glass
+  ctx.fillStyle = 'rgba(220, 238, 255, 0.22)';
+  ctx.beginPath();
+  ctx.moveTo(28, 0); ctx.lineTo(96, 0); ctx.lineTo(22, 256); ctx.lineTo(0, 256);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = 'rgba(220, 238, 255, 0.12)';
+  ctx.beginPath();
+  ctx.moveTo(118, 0); ctx.lineTo(146, 0); ctx.lineTo(72, 256); ctx.lineTo(48, 256);
+  ctx.closePath(); ctx.fill();
+
+  // Dark ceramic frit border & windshield wiper accents
+  ctx.strokeStyle = '#090b10';
+  ctx.lineWidth = 14;
+  ctx.strokeRect(7, 7, 242, 242);
+  return new Texture2D(c, 1, 1);
+}
+
+export function createAlloyWheelTexture() {
+  const c = makeCanvas(256, 256);
+  const ctx = c.getContext('2d');
+  // Deep matte rubber tire sidewall
+  ctx.fillStyle = '#121418';
+  ctx.fillRect(0, 0, 256, 256);
+
+  // Subtle tire tread/sidewall ring
+  ctx.strokeStyle = '#242933';
+  ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.arc(128, 128, 114, 0, Math.PI * 2); ctx.stroke();
+
+  // Machined metallic alloy rim barrel
+  ctx.fillStyle = '#1b2029';
+  ctx.beginPath(); ctx.arc(128, 128, 86, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#cbd5e1';
+  ctx.lineWidth = 10;
+  ctx.beginPath(); ctx.arc(128, 128, 82, 0, Math.PI * 2); ctx.stroke();
+
+  // Brake caliper highlight behind spokes
+  ctx.fillStyle = '#dc2626';
+  ctx.fillRect(156, 108, 18, 40);
+
+  // 5-Spoke machined aluminum alloy spokes
+  ctx.strokeStyle = '#e2e8f0';
+  ctx.lineWidth = 13;
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(128 + Math.cos(a) * 18, 128 + Math.sin(a) * 18);
+    ctx.lineTo(128 + Math.cos(a) * 76, 128 + Math.sin(a) * 76);
+    ctx.stroke();
+  }
+  // Center hubcap + lug nuts
+  ctx.fillStyle = '#94a3b8';
+  ctx.beginPath(); ctx.arc(128, 128, 22, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#0f172a';
+  ctx.beginPath(); ctx.arc(128, 128, 10, 0, Math.PI * 2); ctx.fill();
+  return new Texture2D(c, 1, 1);
+}
+
+export function createHeadlightPoolTexture() {
+  const c = makeCanvas(256, 256);
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(128, 240, 8, 128, 150, 130);
+  g.addColorStop(0, 'rgba(255, 244, 210, 0.55)');
+  g.addColorStop(0.45, 'rgba(255, 232, 180, 0.22)');
+  g.addColorStop(1, 'rgba(255, 230, 175, 0.0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 256, 256);
+  return new Texture2D(c, 1, 1);
+}

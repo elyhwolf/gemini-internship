@@ -16,15 +16,20 @@ import {
   parseRGB
 } from './gl.js';
 import {
+  createAlloyWheelTexture,
   createBallastTexture,
   createBarkTexture,
   createBasketballCourtTexture,
   createBasketballTexture,
   createBrushedSteelTexture,
+  createCarFrontGrilleTexture,
+  createCarGlassTexture,
+  createCarPaintTexture,
   createConcreteTexture,
   createContactShadowTexture,
   createCorrugatedRoofTexture,
   createFoliageTexture,
+  createHeadlightPoolTexture,
   createJailBlockTexture,
   createKioskTexture,
   createLedBoardTexture,
@@ -908,37 +913,123 @@ export function buildWorld(root) {
     }
   }
 
-  // 10 Live Moving 3D AI City Cars cruising up & down Nowhere Boulevard & East Avenue!
-  const carColors = ['#f5b82e', '#d13434', '#2563eb', '#e2e8f0', '#1e293b', '#10b981', '#f5b82e', '#94a3b8', '#7c3aed', '#e2e8f0'];
-  const wheelMat = createMaterial({ color: '#111317', roughness: 0.9 });
-  const headMat = createMaterial({ color: '#fff8d6', unlit: true, castShadow: false });
-  const tailMat = createMaterial({ color: '#ef4444', unlit: true, castShadow: false });
-  const shadowMat = createMaterial({ map: createContactShadowTexture(), transparent: true, opacity: 0.82, unlit: true, depthWrite: false, castShadow: false });
+  // Photorealistic Multi-Part 3D City Vehicles (Yellow Cabs, Sedans, SUVs & Northstar Cyber-Coupes!)
+  const wheelTireMat = createMaterial({ color: '#111419', roughness: 0.90, metalness: 0.04 });
+  const alloyRimMat = createMaterial({ map: createAlloyWheelTexture(), roughness: 0.24, metalness: 0.82 });
+  const carGlassMat = createMaterial({ map: createCarGlassTexture(), roughness: 0.08, metalness: 0.72 });
+  const carGrilleMat = createMaterial({ map: createCarFrontGrilleTexture(), roughness: 0.34, metalness: 0.65 });
+  const bumperMat = createMaterial({ color: '#14171e', roughness: 0.62, metalness: 0.18 });
+  const chromeTrimMat = createMaterial({ color: '#e2e8f0', roughness: 0.14, metalness: 0.94 });
+  const headMat = createMaterial({ color: '#fffdf2', emissive: '#fff4cf', emissiveIntensity: 3.1, castShadow: false });
+  const tailMat = createMaterial({ color: '#ff3b3b', emissive: '#ef4444', emissiveIntensity: 2.8, castShadow: false });
+  const drlAmberMat = createMaterial({ color: '#ffd080', emissive: '#f59e0b', emissiveIntensity: 2.2, castShadow: false });
+  const taxiSignMat = createMaterial({ color: '#fff2b2', emissive: '#facc15', emissiveIntensity: 2.6, castShadow: false });
+  const shadowMat = createMaterial({ map: createContactShadowTexture(), transparent: true, opacity: 0.90, unlit: true, depthWrite: false, castShadow: false });
+  const headPoolMat = createMaterial({ map: createHeadlightPoolTexture(), transparent: true, opacity: 0.72, unlit: true, depthWrite: false, castShadow: false });
 
-  for (let i = 0; i < 10; i++) {
+  function buildRealisticCar({ color, isTaxi = false, isSuv = false, neonMat = null, neonHex = null }) {
     const car = new Node3D();
+    const paintMat = createMaterial({
+      map: createCarPaintTexture(color, isTaxi, neonHex),
+      roughness: 0.14,
+      metalness: 0.72,
+      bumpScale: 0.12
+    });
+
+    // 1. Deep Grounded Ambient-Occlusion Shadow + Projected Road Headlight Cone!
+    car.add(new Mesh3D(geoPlane(2.72, 5.35), shadowMat).setPos(0, 0.21, 0).setRot(-Math.PI / 2, 0, 0));
+    car.add(new Mesh3D(geoPlane(2.8, 5.2), headPoolMat).setPos(0, 0.22, 4.65).setRot(-Math.PI / 2, 0, 0));
+
+    // 2. Sculpted Lower Aerodynamic Chassis, Rocker Panels & Bumpers
+    car.add(new Mesh3D(geoBox(1.94, 0.22, 4.58), bumperMat).setPos(0, 0.44, 0));
+    car.add(new Mesh3D(geoBox(1.96, 0.56, 4.46), paintMat).setPos(0, 0.80, 0));
+    // Sculpted Hood Deck (Front) & Rear Trunk / Hatch
+    car.add(new Mesh3D(geoBox(1.86, 0.14, 1.38), paintMat).setPos(0, 1.10, 1.46).setRot(0.06, 0, 0));
+    if (!isSuv) {
+      car.add(new Mesh3D(geoBox(1.86, 0.12, 0.95), paintMat).setPos(0, 1.11, -1.68).setRot(-0.04, 0, 0));
+    }
+
+    // 3. Tapered Greenhouse Cabin, Sloped Windshield, Rear Glass, Roof & Side Mirrors
+    const cabLen = isSuv ? 2.75 : 2.18;
+    const cabZ = isSuv ? -0.45 : -0.18;
+    const cabH = isSuv ? 0.68 : 0.56;
+    const cabY = 1.08 + cabH * 0.5;
+    car.add(new Mesh3D(geoBox(1.66, cabH, cabLen), carGlassMat).setPos(0, cabY, cabZ));
+    // Painted Roof Cap & Chrome Side Window Beltline Trim
+    car.add(new Mesh3D(geoBox(1.62, 0.08, cabLen - 0.18), paintMat).setPos(0, cabY + cabH * 0.5 + 0.02, cabZ));
+    // Sloped Laminated Front Windshield & Rear Glass Panels
+    car.add(new Mesh3D(geoBox(1.62, 0.68, 0.07), carGlassMat).setPos(0, cabY - 0.02, cabZ + cabLen * 0.5 + 0.14).setRot(-0.46, 0, 0));
+    if (!isSuv) {
+      car.add(new Mesh3D(geoBox(1.60, 0.64, 0.07), carGlassMat).setPos(0, cabY - 0.02, cabZ - cabLen * 0.5 - 0.14).setRot(0.46, 0, 0));
+    }
+    // Side-View Wing Mirrors
+    [-1.04, 1.04].forEach((mx) => {
+      car.add(new Mesh3D(geoBox(0.18, 0.11, 0.16), paintMat).setPos(mx, 1.14, 0.68));
+    });
+
+    // NYC Yellow Cab Illuminated Roof Medallion Light Box!
+    if (isTaxi) {
+      car.add(new Mesh3D(geoBox(0.68, 0.20, 0.24), taxiSignMat).setPos(0, cabY + cabH * 0.5 + 0.15, 0.05));
+    }
+    if (neonMat) {
+      car.add(new Mesh3D(geoBox(1.78, 0.07, 4.1), neonMat).setPos(0, 0.30, 0));
+    }
+
+    // 4. Detailed Front Fascia (Textured Chrome Grille + License Plate + Dual LED Headlights + Amber Markers)
+    car.add(new Mesh3D(geoPlane(1.18, 0.44), carGrilleMat).setPos(0, 0.72, 2.25));
+    [-0.68, 0.68].forEach((hx) => {
+      car.add(new Mesh3D(geoBox(0.36, 0.15, 0.09), headMat).setPos(hx, 0.84, 2.22));
+      car.add(new Mesh3D(geoBox(0.12, 0.10, 0.08), drlAmberMat).setPos(hx + Math.sign(hx) * 0.22, 0.82, 2.18));
+    });
+
+    // 5. Detailed Rear Fascia (Full-Width Ruby LED Brake Bar + License Plate + Twin Chrome Exhausts)
+    car.add(new Mesh3D(geoBox(1.76, 0.14, 0.09), tailMat).setPos(0, 0.86, -2.23));
+    car.add(new Mesh3D(geoBox(0.46, 0.22, 0.05), chromeTrimMat).setPos(0, 0.62, -2.24));
+    [-0.56, 0.56].forEach((ex) => {
+      car.add(new Mesh3D(geoCylinder(0.055, 0.055, 0.18, 8), chromeTrimMat).setPos(ex, 0.38, -2.28).setRot(Math.PI * 0.5, 0, 0));
+    });
+
+    // 6. Four Spinning Multi-Part Wheels (Deep Rubber Tire + Textured 5-Spoke Machined Alloy Rims!)
+    const wheels = [];
+    const tireGeo = geoCylinder(0.35, 0.35, 0.24, 14);
+    const rimGeo = geoCylinder(0.31, 0.31, 0.26, 14);
+    [-0.95, 0.95].forEach((wx) => {
+      [-1.38, 1.38].forEach((wz) => {
+        const wNode = new Node3D().setPos(wx, 0.50, wz);
+        wNode.add(new Mesh3D(tireGeo, wheelTireMat).setRot(0, 0, Math.PI * 0.5));
+        wNode.add(new Mesh3D(rimGeo, alloyRimMat).setRot(0, 0, Math.PI * 0.5));
+        car.add(wNode);
+        wheels.push(wNode);
+      });
+    });
+
+    return { node: car, wheels };
+  }
+
+  // 10 Realistic Live Moving 3D AI City Cars cruising up & down Nowhere Boulevard & East Avenue!
+  const downtownCarSpecs = [
+    { color: '#f5b82e', isTaxi: true, isSuv: false },
+    { color: '#b91c1c', isTaxi: false, isSuv: false },
+    { color: '#1d4ed8', isTaxi: false, isSuv: true },
+    { color: '#e2e8f0', isTaxi: false, isSuv: false },
+    { color: '#1e293b', isTaxi: false, isSuv: true },
+    { color: '#0f766e', isTaxi: false, isSuv: false },
+    { color: '#f5b82e', isTaxi: true, isSuv: false },
+    { color: '#64748b', isTaxi: false, isSuv: true },
+    { color: '#4c1d95', isTaxi: false, isSuv: false },
+    { color: '#f1f5f9', isTaxi: false, isSuv: true }
+  ];
+
+  for (let i = 0; i < downtownCarSpecs.length; i++) {
     const laneIdx = i % 4;
     const laneX = laneIdx === 0 ? 18.6 : (laneIdx === 1 ? 25.4 : (laneIdx === 2 ? 72.6 : 79.4));
     const dir = laneIdx % 2 === 0 ? 1 : -1;
     const speed = 9.5 + (i % 4) * 2.8;
-    const bodyMat = createMaterial({ color: carColors[i], roughness: 0.16, metalness: 0.68 });
-
-    // Ground contact shadow + car chassis + glass cabin + headlights/taillights + wheels
-    car.add(new Mesh3D(geoPlane(2.4, 4.9), shadowMat).setPos(0, 0.21, 0).setRot(-Math.PI / 2, 0, 0));
-    car.add(new Mesh3D(geoBox(1.95, 0.72, 4.4), bodyMat).setPos(0, 0.76, 0));
-    car.add(new Mesh3D(geoBox(1.68, 0.62, 2.25), createMaterial({ color: '#1e293b', roughness: 0.14, metalness: 0.6 })).setPos(0, 1.38, -0.15));
-    [-0.96, 0.96].forEach((wx) => {
-      [-1.35, 1.35].forEach((wz) => car.add(new Mesh3D(geoCylinder(0.34, 0.34, 0.22, 8), wheelMat).setPos(wx, 0.48, wz).setRot(0, 0, Math.PI / 2)));
-    });
-    [-0.65, 0.65].forEach((hx) => {
-      car.add(new Mesh3D(geoBox(0.32, 0.16, 0.08), headMat).setPos(hx, 0.78, 2.22));
-      car.add(new Mesh3D(geoBox(0.32, 0.16, 0.08), tailMat).setPos(hx, 0.78, -2.22));
-    });
-
+    const built = buildRealisticCar(downtownCarSpecs[i]);
     const startZ = 1350 + i * 52;
-    car.setPos(laneX, 0, startZ).setRot(0, dir > 0 ? 0 : Math.PI, 0);
-    cityGroup.add(car);
-    trafficCars.push({ node: car, x: laneX, z: startZ, dir, speed });
+    built.node.setPos(laneX, 0, startZ).setRot(0, dir > 0 ? 0 : Math.PI, 0);
+    cityGroup.add(built.node);
+    trafficCars.push({ node: built.node, wheels: built.wheels, x: laneX, z: startZ, dir, speed, minZ: 1335, maxZ: 1885 });
   }
 
   root.add(cityGroup);
@@ -1536,16 +1627,16 @@ export function buildWorld(root) {
     const x = lane === 0 ? 18.8 : (lane === 1 ? 25.2 : (lane === 2 ? 72.8 : 79.2));
     const dir = (lane === 0 || lane === 2) ? 1 : -1;
     const z = 3100 + i * 82;
-    const car = new Node3D().setPos(x, 0.65, z);
-    const bodyMat = createMaterial({ color: neonCarColors[i % neonCarColors.length], roughness: 0.22, metalness: 0.72 });
-    car.add(new Mesh3D(geoBox(1.88, 0.78, 4.3), bodyMat));
-    car.add(new Mesh3D(geoBox(1.62, 0.56, 2.15), glassMat).setPos(0, 0.58, -0.15 * dir));
-    // Neon underglow & crisp headlights/taillights
-    car.add(new Mesh3D(geoBox(1.7, 0.08, 3.8), i % 2 === 0 ? cyberCyanMat : cyberPinkMat).setPos(0, -0.34, 0));
-    car.add(new Mesh3D(geoBox(1.5, 0.2, 0.1), headMat).setPos(0, 0.05, dir * 2.18));
-    car.add(new Mesh3D(geoBox(1.5, 0.2, 0.1), tailMat).setPos(0, 0.05, -dir * 2.18));
-    northCity.add(car);
-    trafficCars.push({ node: car, x, z, dir, speed: 12.5 + (i % 4) * 2.6, minZ: 3085, maxZ: 3935 });
+    const isCyan = i % 2 === 0;
+    const built = buildRealisticCar({
+      color: neonCarColors[i % neonCarColors.length],
+      isSuv: i % 3 === 0,
+      neonMat: isCyan ? cyberCyanMat : cyberPinkMat,
+      neonHex: isCyan ? '#22d3ee' : '#ec4899'
+    });
+    built.node.setPos(x, 0, z).setRot(0, dir > 0 ? 0 : Math.PI, 0);
+    northCity.add(built.node);
+    trafficCars.push({ node: built.node, wheels: built.wheels, x, z, dir, speed: 12.5 + (i % 4) * 2.6, minZ: 3085, maxZ: 3935 });
   }
 
   // AURORA TERMINUS WATERFRONT (z = 4200): Northern Bay, Illuminated Overlook Pier, Aurora Sky Ribbons & Rail End Buffer!
@@ -1776,7 +1867,7 @@ export function buildWorld(root) {
       rainPoints.dirty = true;
     }
 
-    // Animate live city traffic cars along Nowhere Boulevard (Downtown) AND Starlight Ave (Northstar City)!
+    // Animate live city traffic cars & spinning alloy wheels along Nowhere Boulevard & Starlight Ave!
     for (const car of trafficCars) {
       const cMin = car.minZ !== undefined ? car.minZ : 1335;
       const cMax = car.maxZ !== undefined ? car.maxZ : 1885;
@@ -1784,6 +1875,10 @@ export function buildWorld(root) {
       if (car.z > cMax) car.z = cMin;
       else if (car.z < cMin) car.z = cMax;
       car.node.position.z = car.z;
+      if (car.wheels) {
+        const spin = (car.speed * dt) / 0.35;
+        for (const w of car.wheels) w.rotation.x += spin;
+      }
     }
 
     // Gently undulate Aurora Borealis ribbons above Aurora Terminus!

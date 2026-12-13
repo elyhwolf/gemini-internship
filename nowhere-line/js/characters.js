@@ -241,6 +241,10 @@ export function createHumanRig(profile) {
       }
     },
     animate(dt, speed, sprinting = false, airborne = false, seated = false) {
+      // Reset basketball Z-roll angles smoothly when returning to normal locomotion
+      this.torso.rotation.z *= 0.82;
+      this.leftArm.pivot.rotation.z *= 0.82;
+      this.rightArm.pivot.rotation.z *= 0.82;
       if (this.questMarker && this.questMarker.visible) {
         const t = performance.now() * 0.003;
         this.questMarker.rotation.y = t;
@@ -309,6 +313,141 @@ export function createHumanRig(profile) {
         this.torso.rotation.y = Math.sin(idle * 0.6) * 0.035;
         this.headGroup.rotation.y = Math.sin(idle * 0.4) * 0.08;
         this.pelvis.position.y = this.basePelvisY + Math.sin(idle) * 0.012;
+      }
+    },
+    animateBasketball(dt, opts) {
+      const k = Math.min(1, dt * 15);
+      const blend = (cur, tgt) => cur + (tgt - cur) * k;
+      const mode = opts.mode || 'dribble';
+      const speed = opts.speed || 0;
+      const sprinting = Boolean(opts.sprinting);
+      const hand = opts.hand === -1 ? -1 : 1; // 1 = right hand, -1 = left hand
+      const bouncePhase = opts.bouncePhase || 0;
+      const meter = opts.meter || 0;
+
+      // Leg locomotion (athletic court footwork)
+      if (mode === 'shoot') {
+        const dip = Math.sin(Math.min(1, meter / 0.35) * Math.PI);
+        const ext = Math.max(0, (meter - 0.32) / 0.55);
+        this.pelvis.position.y = blend(this.pelvis.position.y, this.basePelvisY - dip * 0.14 * s + ext * 0.04 * s);
+        this.leftLeg.pivot.rotation.x = blend(this.leftLeg.pivot.rotation.x, -0.32 * dip + 0.06 * ext);
+        this.rightLeg.pivot.rotation.x = blend(this.rightLeg.pivot.rotation.x, -0.38 * dip - 0.04 * ext);
+        this.leftLeg.knee.rotation.x = blend(this.leftLeg.knee.rotation.x, 0.68 * dip + 0.08);
+        this.rightLeg.knee.rotation.x = blend(this.rightLeg.knee.rotation.x, 0.72 * dip + 0.08);
+      } else if (opts.airborne) {
+        this.pelvis.position.y = blend(this.pelvis.position.y, this.basePelvisY + 0.04 * s);
+        this.leftLeg.pivot.rotation.x = blend(this.leftLeg.pivot.rotation.x, -0.22);
+        this.rightLeg.pivot.rotation.x = blend(this.rightLeg.pivot.rotation.x, 0.16);
+        this.leftLeg.knee.rotation.x = blend(this.leftLeg.knee.rotation.x, 0.36);
+        this.rightLeg.knee.rotation.x = blend(this.rightLeg.knee.rotation.x, 0.24);
+      } else if (speed > 0.15) {
+        const rate = sprinting ? 14.5 : (mode === 'defense' ? 11.2 : 9.8);
+        this.walkPhase += dt * rate;
+        const amp = mode === 'defense' ? 0.36 : (sprinting ? 0.76 : 0.48);
+        const sw = Math.sin(this.walkPhase) * amp;
+        this.leftLeg.pivot.rotation.x = blend(this.leftLeg.pivot.rotation.x, sw - (mode === 'defense' ? 0.24 : 0.08));
+        this.rightLeg.pivot.rotation.x = blend(this.rightLeg.pivot.rotation.x, -sw - (mode === 'defense' ? 0.24 : 0.08));
+        this.leftLeg.knee.rotation.x = blend(this.leftLeg.knee.rotation.x, Math.max(0.24, -Math.cos(this.walkPhase) * 0.85));
+        this.rightLeg.knee.rotation.x = blend(this.rightLeg.knee.rotation.x, Math.max(0.24, Math.cos(this.walkPhase) * 0.85));
+        const crouch = mode === 'defense' ? 0.13 : 0.07;
+        this.pelvis.position.y = blend(this.pelvis.position.y, this.basePelvisY - crouch * s + Math.abs(Math.sin(this.walkPhase)) * 0.055 * s);
+      } else {
+        const crouch = mode === 'defense' ? 0.14 : 0.06;
+        this.pelvis.position.y = blend(this.pelvis.position.y, this.basePelvisY - crouch * s);
+        this.leftLeg.pivot.rotation.x = blend(this.leftLeg.pivot.rotation.x, mode === 'defense' ? -0.28 : -0.10);
+        this.rightLeg.pivot.rotation.x = blend(this.rightLeg.pivot.rotation.x, mode === 'defense' ? -0.28 : -0.10);
+        this.leftLeg.knee.rotation.x = blend(this.leftLeg.knee.rotation.x, mode === 'defense' ? 0.56 : 0.22);
+        this.rightLeg.knee.rotation.x = blend(this.rightLeg.knee.rotation.x, mode === 'defense' ? 0.56 : 0.22);
+      }
+
+      // Upper-body authentic NBA basketball mechanics!
+      if (mode === 'shoot') {
+        const lift = Math.min(1, meter / 0.82);
+        const shootArm = this.rightArm;
+        const guideArm = this.leftArm;
+        this.torso.rotation.x = blend(this.torso.rotation.x, 0.12 - lift * 0.18);
+        this.torso.rotation.y = blend(this.torso.rotation.y, -0.16); // Slight athletic shooting shoulder alignment!
+        this.torso.rotation.z = blend(this.torso.rotation.z, 0);
+        this.headGroup.rotation.y = blend(this.headGroup.rotation.y, 0.14);
+
+        shootArm.pivot.rotation.x = blend(shootArm.pivot.rotation.x, -0.82 - lift * 1.75);
+        shootArm.pivot.rotation.z = blend(shootArm.pivot.rotation.z, 0.12);
+        shootArm.forePivot.rotation.x = blend(shootArm.forePivot.rotation.x, -1.42 + lift * 0.96);
+
+        guideArm.pivot.rotation.x = blend(guideArm.pivot.rotation.x, -0.78 - lift * 1.38);
+        guideArm.pivot.rotation.z = blend(guideArm.pivot.rotation.z, -0.18);
+        guideArm.forePivot.rotation.x = blend(guideArm.forePivot.rotation.x, -1.25 + lift * 0.52);
+      } else if (mode === 'followThrough') {
+        // High gooseneck follow-through after releasing the jumper!
+        this.torso.rotation.x = blend(this.torso.rotation.x, -0.05);
+        this.torso.rotation.y = blend(this.torso.rotation.y, -0.12);
+        this.torso.rotation.z = blend(this.torso.rotation.z, 0);
+        this.rightArm.pivot.rotation.x = blend(this.rightArm.pivot.rotation.x, -2.68);
+        this.rightArm.pivot.rotation.z = blend(this.rightArm.pivot.rotation.z, 0.08);
+        this.rightArm.forePivot.rotation.x = blend(this.rightArm.forePivot.rotation.x, -0.16);
+        this.leftArm.pivot.rotation.x = blend(this.leftArm.pivot.rotation.x, -1.75);
+        this.leftArm.pivot.rotation.z = blend(this.leftArm.pivot.rotation.z, -0.22);
+        this.leftArm.forePivot.rotation.x = blend(this.leftArm.forePivot.rotation.x, -0.45);
+      } else if (mode === 'dribble') {
+        const pump = Math.abs(Math.sin(bouncePhase));
+        const activeArm = hand === 1 ? this.rightArm : this.leftArm;
+        const guardArm = hand === 1 ? this.leftArm : this.rightArm;
+        const crossLean = opts.crossover > 0 ? hand * 0.24 : 0;
+
+        this.torso.rotation.x = blend(this.torso.rotation.x, sprinting ? 0.26 : 0.16);
+        this.torso.rotation.y = blend(this.torso.rotation.y, hand * 0.14);
+        this.torso.rotation.z = blend(this.torso.rotation.z, crossLean);
+        this.headGroup.rotation.y = blend(this.headGroup.rotation.y, -hand * 0.12);
+
+        // Active hand pumps smoothly down with the ball bounce and catches cleanly at the top
+        activeArm.pivot.rotation.x = blend(activeArm.pivot.rotation.x, -0.52 - pump * 0.42);
+        activeArm.pivot.rotation.z = blend(activeArm.pivot.rotation.z, hand * 0.26);
+        activeArm.forePivot.rotation.x = blend(activeArm.forePivot.rotation.x, -0.95 + (1 - pump) * 0.58);
+
+        // Off-hand shields the ball from the on-ball defender
+        guardArm.pivot.rotation.x = blend(guardArm.pivot.rotation.x, -0.62);
+        guardArm.pivot.rotation.z = blend(guardArm.pivot.rotation.z, -hand * 0.42);
+        guardArm.forePivot.rotation.x = blend(guardArm.forePivot.rotation.x, -0.82);
+      } else if (mode === 'defense') {
+        if (opts.stunned) {
+          // Ankle-broken stagger lean!
+          this.torso.rotation.x = blend(this.torso.rotation.x, -0.16);
+          this.torso.rotation.z = blend(this.torso.rotation.z, 0.34);
+          this.leftArm.pivot.rotation.x = blend(this.leftArm.pivot.rotation.x, -1.1);
+          this.rightArm.pivot.rotation.x = blend(this.rightArm.pivot.rotation.x, -0.6);
+          this.leftArm.pivot.rotation.z = blend(this.leftArm.pivot.rotation.z, -0.78);
+          this.rightArm.pivot.rotation.z = blend(this.rightArm.pivot.rotation.z, 0.78);
+        } else if (opts.blocking) {
+          // Full vertical shot contest / rim-protection swat!
+          this.torso.rotation.x = blend(this.torso.rotation.x, -0.06);
+          this.torso.rotation.z = blend(this.torso.rotation.z, 0);
+          this.leftArm.pivot.rotation.x = blend(this.leftArm.pivot.rotation.x, -2.85);
+          this.rightArm.pivot.rotation.x = blend(this.rightArm.pivot.rotation.x, -2.92);
+          this.leftArm.pivot.rotation.z = blend(this.leftArm.pivot.rotation.z, -0.14);
+          this.rightArm.pivot.rotation.z = blend(this.rightArm.pivot.rotation.z, 0.14);
+          this.leftArm.forePivot.rotation.x = blend(this.leftArm.forePivot.rotation.x, -0.10);
+          this.rightArm.forePivot.rotation.x = blend(this.rightArm.forePivot.rotation.x, -0.10);
+        } else if (opts.reaching) {
+          // Crisp on-ball steal swipe
+          this.torso.rotation.x = blend(this.torso.rotation.x, 0.32);
+          this.torso.rotation.y = blend(this.torso.rotation.y, 0.28);
+          this.rightArm.pivot.rotation.x = blend(this.rightArm.pivot.rotation.x, -1.52);
+          this.rightArm.forePivot.rotation.x = blend(this.rightArm.forePivot.rotation.x, -0.18);
+          this.leftArm.pivot.rotation.x = blend(this.leftArm.pivot.rotation.x, -0.58);
+          this.leftArm.pivot.rotation.z = blend(this.leftArm.pivot.rotation.z, -0.55);
+        } else {
+          // Authentic wide defensive slide stance with active hands!
+          const handWave = Math.sin(performance.now() * 0.008) * 0.12;
+          this.torso.rotation.x = blend(this.torso.rotation.x, 0.24);
+          this.torso.rotation.y = blend(this.torso.rotation.y, 0);
+          this.torso.rotation.z = blend(this.torso.rotation.z, 0);
+          this.leftArm.pivot.rotation.x = blend(this.leftArm.pivot.rotation.x, -0.82 + handWave);
+          this.rightArm.pivot.rotation.x = blend(this.rightArm.pivot.rotation.x, -0.82 - handWave);
+          this.leftArm.pivot.rotation.z = blend(this.leftArm.pivot.rotation.z, -0.62);
+          this.rightArm.pivot.rotation.z = blend(this.rightArm.pivot.rotation.z, 0.62);
+          this.leftArm.forePivot.rotation.x = blend(this.leftArm.forePivot.rotation.x, -0.58);
+          this.rightArm.forePivot.rotation.x = blend(this.rightArm.forePivot.rotation.x, -0.58);
+        }
       }
     }
   };
