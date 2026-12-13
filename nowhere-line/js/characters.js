@@ -344,7 +344,6 @@ export function createHumanRig(profile) {
   torso.add(new Mesh3D(geoBox(0.056 * s, 0.042 * s, 0.022 * s), buckleMat).setPos(0, 0.06 * s, 0.134 * s));
   // Clean layered collar / scarf wrap around base of neck
   torso.add(new Mesh3D(geoCylinder(0.086 * s, 0.122 * s, 0.072 * s, 16), scarfMat).setPos(0, 0.562 * s, 0).setScale(1.04, 1.0, 0.94));
-  torso.add(new Mesh3D(geoBox(0.055 * s, 0.15 * s, 0.020 * s), scarfMat).setPos(-0.045 * s, 0.49 * s, 0.142 * s).setRot(0.06, 0, -0.14));
 
   // Transit Fare Inspector / Corrections Officer uniform details
   if (profile.isInspector || profile.isGuard) {
