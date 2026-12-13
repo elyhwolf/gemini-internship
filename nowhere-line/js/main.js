@@ -1,8 +1,8 @@
-import { TransitAudio } from './audio.js?v=34';
-import { OUTFIT_PRESETS, PLAYER_PROFILES, createCommuterCrowd, createHumanRig } from './characters.js?v=34';
-import { Node3D, Renderer3D, clamp, lerp } from './gl.js?v=34';
-import { QUEST_DEFS, QuestManager } from './quests.js?v=34';
-import { LightRail2066A } from './train.js?v=34';
+import { TransitAudio } from './audio.js?v=35';
+import { OUTFIT_PRESETS, PLAYER_PROFILES, createCommuterCrowd, createHumanRig } from './characters.js?v=35';
+import { Node3D, Renderer3D, clamp, lerp } from './gl.js?v=35';
+import { QUEST_DEFS, QuestManager } from './quests.js?v=35';
+import { LightRail2066A } from './train.js?v=35';
 import {
   LOOP_SHIFT_Z,
   LOOP_WRAP_NORTH_Z,
@@ -21,7 +21,7 @@ import {
   getNearestStation,
   getStationById,
   isInAnyTunnel
-} from './world.js?v=34';
+} from './world.js?v=35';
 
 const CAM_MODES = ['third', 'first'];
 
@@ -1192,6 +1192,14 @@ function solveHorizontalCollision(prevX, prevZ, nextX, nextZ, curY) {
       }
       const nRes = pushOutOfNpcs(x, z, curY);
       x = nRes.x; z = nRes.z;
+      // Re-enforce furniture/chair colliders AFTER NPC push so no NPC can ever push you into a chair or table!
+      if (room.colliders) {
+        for (const c of room.colliders) {
+          if (c.active === false) continue;
+          const r = pushOutOfBox(x, z, c, P_RAD);
+          x = r.x; z = r.z;
+        }
+      }
     }
     // Final strict clamp after collider/NPC push so player can NEVER escape room or elevator cab!
     x = clamp(x, minAllowX, room.bounds.maxX);
@@ -1232,21 +1240,42 @@ function solveHorizontalCollision(prevX, prevZ, nextX, nextZ, curY) {
   const nearDoor = inNorthDoor || inSouthDoor;
 
   if (state.player.aboardTrain) {
-    if (train.doorProgress > 0.45 && nearDoor) {
-      // Strictly guide exit cleanly through the open doorway slot (no clipping through door jambs!)
-      const doorCenterZ = inNorthDoor ? train.z + 5.4 : train.z - 5.4;
-      if (Math.abs(x) > 0.72) {
-        z = clamp(z, doorCenterZ - 1.05, doorCenterZ + 1.05);
+    // 3-pass solid train cabin solver: NPCs + ALL 20 individual passenger seats + strict walkable aisle (NEVER clip into any chair!)
+    const inOpenDoorway = train.doorProgress > 0.45 && nearDoor;
+    const doorCenterZ = inNorthDoor ? train.z + 5.4 : train.z - 5.4;
+
+    for (let iter = 0; iter < 3; iter++) {
+      // 1. Push out of standing/seated passengers inside the train
+      const nRes = pushOutOfNpcs(x, z, curY);
+      x = nRes.x; z = nRes.z;
+
+      // 2. Solid per-seat colliders for all 20 blue passenger seats (seats span x = ±0.64..±1.20)
+      if (!state.player.seated && train.seats) {
+        for (const seat of train.seats) {
+          const sx = seat.side * 0.92;
+          const sz = train.z + seat.localZ;
+          const rS = pushOutOfBox(x, z, { minX: sx - 0.30, maxX: sx + 0.30, minZ: sz - 0.28, maxZ: sz + 0.28 }, 0.24);
+          x = rS.x; z = rS.z;
+        }
       }
-      if (Math.abs(x) > 1.54) {
-        state.player.aboardTrain = false;
-        state.player.seated = false;
-        announcePA(`Stepped onto ${getNearestStation(z).name} platform.`);
+
+      // 3. Enforce strict center aisle bounds ([-0.40, +0.40]) OR clean open doorway vestibule exit!
+      if (inOpenDoorway) {
+        if (Math.abs(x) > 0.42) {
+          z = clamp(z, doorCenterZ - 1.02, doorCenterZ + 1.02);
+        }
+      } else {
+        x = clamp(x, -0.40, 0.40);
       }
-      return pushOutOfNpcs(x, clamp(z, train.z - 11.4, train.z + 11.4), curY);
+      z = clamp(z, train.z - 11.2, train.z + 11.2);
     }
-    // Keep strictly inside the walkable center aisle & clear of front cab desk (z <= +11.4)
-    return pushOutOfNpcs(clamp(x, -0.68, 0.68), clamp(z, train.z - 11.4, train.z + 11.4), curY);
+
+    if (inOpenDoorway && Math.abs(x) > 1.54) {
+      state.player.aboardTrain = false;
+      state.player.seated = false;
+      announcePA(`Stepped onto ${getNearestStation(z).name} platform.`);
+    }
+    return { x, z };
   }
 
   // 3. 5-pass ZERO-NOCLIP outdoor solver (2-sided platform slabs, fences, buildings, tunnel walls, clocktower, court, poles, trees, cars, train & people!)

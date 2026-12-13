@@ -14,7 +14,7 @@ import {
   lerp,
   lerpRGB,
   parseRGB
-} from './gl.js?v=34';
+} from './gl.js?v=35';
 import {
   createAlloyWheelTexture,
   createBallastTexture,
@@ -49,7 +49,7 @@ import {
   createTerrainTexture,
   createWaterTexture,
   createWoodPlankTexture
-} from './textures.js?v=34';
+} from './textures.js?v=35';
 
 export const STATION_SPECS = [
   {
@@ -2210,6 +2210,7 @@ export function buildWorld(root) {
   // Cell B Furnishings (for fellow inmate Vinnie)
   jailRoom.add(new Mesh3D(geoBox(2.4, 0.45, 1.1), bunkMat).setPos(-3.4, 0.45, -4.5));
   jailRoom.add(new Mesh3D(geoBox(2.2, 0.18, 0.96), mattressMat).setPos(-3.4, 0.76, -4.5));
+  jailColliders.push({ minX: jailCx - 4.7, maxX: jailCx - 2.1, minZ: jailCz - 5.15, maxZ: jailCz - 3.85 });
 
   // Security Control Desk & Glowing Sallyport Override Panel (East Wing, local x = +8.2, z = -2.0 -> world 508.2, 218.0)
   jailRoom.add(new Mesh3D(geoBox(3.6, 1.05, 1.2), bunkMat).setPos(8.2, 0.56, -2.0));
