@@ -1,6 +1,6 @@
-import { Mesh3D, Node3D, createMaterial, geoBox, geoCone, geoCylinder, geoPlane, geoSphere, parseRGB } from './gl.js?v=44';
-import { createContactShadowTexture, createDenimTexture, createFabricWeaveTexture, createHumanFaceTexture } from './textures.js?v=44';
-import { PLATFORM_Y, STATION_SPECS } from './world.js?v=44';
+import { Mesh3D, Node3D, createMaterial, geoBox, geoCone, geoCylinder, geoPlane, geoSphere, parseRGB } from './gl.js?v=48';
+import { createContactShadowTexture, createDenimTexture, createFabricWeaveTexture, createHumanFaceTexture } from './textures.js?v=48';
+import { PLATFORM_Y, STATION_SPECS } from './world.js?v=48';
 
 export const PLAYER_PROFILES = {
   noah: {
@@ -318,22 +318,33 @@ export function createHumanRig(profile) {
   const torso = new Node3D();
   pelvis.add(torso);
 
-  // Cohesive, realistic human upper body (smooth athletic chest-to-waist taper, no overlapping Franken-boxes!)
-  torso.add(new Mesh3D(geoCylinder(0.188 * s, 0.152 * s, 0.52 * s, 16), coatMat).setPos(0, 0.30 * s, 0).setScale(1.12, 1.0, 0.74));
-  // Crisp shirt front placket cleanly proud of the jacket chest
-  torso.add(new Mesh3D(geoBox(0.095 * s, 0.44 * s, 0.028 * s), shirtMat).setPos(0, 0.32 * s, 0.132 * s));
+  // Cohesive, realistic human upper body (athletic chest-to-waist taper + natural trapezius slope!)
+  torso.add(new Mesh3D(geoCylinder(0.190 * s, 0.148 * s, 0.52 * s, 18), coatMat).setPos(0, 0.30 * s, 0).setScale(1.13, 1.0, 0.74));
+  // Smooth anatomical trapezius / collarbone slope connecting shoulders into the neck (zero flat shelf!)
+  torso.add(new Mesh3D(geoCylinder(0.088 * s, 0.194 * s, 0.088 * s, 16), coatMat).setPos(0, 0.575 * s, 0).setScale(1.10, 1.0, 0.72));
+  // Tailored shirt V-front + angled open coat lapels & jacket buttons!
+  torso.add(new Mesh3D(geoBox(0.088 * s, 0.42 * s, 0.026 * s), shirtMat).setPos(0, 0.32 * s, 0.128 * s));
+  [-1, 1].forEach((side) => {
+    torso.add(new Mesh3D(geoBox(0.048 * s, 0.28 * s, 0.022 * s), coatMat).setPos(side * 0.068 * s, 0.40 * s, 0.136 * s).setRot(0, side * -0.18, side * 0.22));
+    // Tailored hip pocket flaps
+    torso.add(new Mesh3D(geoBox(0.095 * s, 0.026 * s, 0.018 * s), coatMat).setPos(side * 0.115 * s, 0.14 * s, 0.128 * s).setRot(0, side * 0.32, 0));
+  });
+  [0.26, 0.17].forEach((by) => {
+    torso.add(new Mesh3D(geoCylinder(0.012 * s, 0.012 * s, 0.014 * s, 8), buckleMat).setPos(0.032 * s, by * s, 0.144 * s).setRot(Math.PI * 0.5, 0, 0));
+  });
   // Tailored jacket lower hem smoothly continuing down to hips
-  torso.add(new Mesh3D(geoCylinder(0.162 * s, 0.188 * s, 0.22 * s, 14), coatMat).setPos(0, -0.02 * s, 0).setScale(1.12, 1.0, 0.78));
+  torso.add(new Mesh3D(geoCylinder(0.158 * s, 0.186 * s, 0.22 * s, 16), coatMat).setPos(0, -0.02 * s, 0).setScale(1.13, 1.0, 0.78));
 
   // Natural sloping deltoid shoulders (sleek & proportioned!)
-  [-0.205, 0.205].forEach((shx) => {
-    torso.add(new Mesh3D(geoSphere(0.078 * s, 10, 8), coatMat).setPos(shx * s, 0.50 * s, 0).setScale(1.05, 0.9, 0.92));
+  [-0.206, 0.206].forEach((shx) => {
+    torso.add(new Mesh3D(geoSphere(0.080 * s, 12, 10), coatMat).setPos(shx * s, 0.50 * s, 0).setScale(1.06, 0.92, 0.92));
   });
   // Structured leather belt + subtle buckle
-  torso.add(new Mesh3D(geoCylinder(0.166 * s, 0.168 * s, 0.048 * s, 14), beltMat).setPos(0, 0.06 * s, 0).setScale(1.13, 1.0, 0.78));
-  torso.add(new Mesh3D(geoBox(0.056 * s, 0.044 * s, 0.022 * s), buckleMat).setPos(0, 0.06 * s, 0.132 * s));
-  // Clean collar / scarf ring around base of neck
-  torso.add(new Mesh3D(geoCylinder(0.092 * s, 0.125 * s, 0.075 * s, 14), scarfMat).setPos(0, 0.555 * s, 0).setScale(1.04, 1.0, 0.94));
+  torso.add(new Mesh3D(geoCylinder(0.164 * s, 0.166 * s, 0.046 * s, 16), beltMat).setPos(0, 0.06 * s, 0).setScale(1.14, 1.0, 0.78));
+  torso.add(new Mesh3D(geoBox(0.056 * s, 0.042 * s, 0.022 * s), buckleMat).setPos(0, 0.06 * s, 0.134 * s));
+  // Clean layered collar / scarf wrap around base of neck
+  torso.add(new Mesh3D(geoCylinder(0.086 * s, 0.122 * s, 0.072 * s, 16), scarfMat).setPos(0, 0.562 * s, 0).setScale(1.04, 1.0, 0.94));
+  torso.add(new Mesh3D(geoBox(0.055 * s, 0.15 * s, 0.020 * s), scarfMat).setPos(-0.045 * s, 0.49 * s, 0.142 * s).setRot(0.06, 0, -0.14));
 
   // Transit Fare Inspector / Corrections Officer uniform details
   if (profile.isInspector || profile.isGuard) {
@@ -349,10 +360,13 @@ export function createHumanRig(profile) {
     torso.add(new Mesh3D(geoBox(0.05 * s, 0.062 * s, 0.018 * s), badgeMat).setPos(-0.105 * s, 0.43 * s, 0.136 * s));
   }
 
-  // Commuter backpack (cleanly fitted flush to upper back)
+  // Commuter backpack (cleanly fitted flush to upper back + sculpted shoulder straps!)
   const bagMesh = new Node3D();
   bagMesh.add(new Mesh3D(geoBox(0.25 * s, 0.34 * s, 0.11 * s), bagMat).setPos(0, 0.30 * s, -0.17 * s));
   bagMesh.add(new Mesh3D(geoBox(0.20 * s, 0.13 * s, 0.035 * s), bagMat).setPos(0, 0.22 * s, -0.23 * s));
+  [-0.135, 0.135].forEach((sx) => {
+    bagMesh.add(new Mesh3D(geoBox(0.036 * s, 0.36 * s, 0.022 * s), bagMat).setPos(sx * s, 0.36 * s, 0.126 * s).setRot(-0.06, 0, sx * 0.2));
+  });
   bagMesh.visible = profile.bag !== 'none';
   torso.add(bagMesh);
 
@@ -432,34 +446,44 @@ export function createHumanRig(profile) {
   goldChainNode.add(new Mesh3D(geoCylinder(0.038 * s, 0.038 * s, 0.016 * s, 12), goldLuxuryMat).setPos(0, 0.43 * s, 0.142 * s).setRot(Math.PI * 0.5, 0, 0));
   torso.add(goldChainNode);
 
-  // Realistic Smooth Human Head with Painted Anatomical Face Texture (ZERO doll eyeballs or hair-in-eyes!)
-  const headGroup = new Node3D().setPos(0, 0.59 * s, 0.004 * s);
+  // Realistic Sculpted Human Head with 1024x512 Anatomical Face Texture + 3D Nose, Jawline & Multi-Volume Hair!
+  const headGroup = new Node3D().setPos(0, 0.595 * s, 0.004 * s);
   torso.add(headGroup);
-  // Natural anatomical neck
-  headGroup.add(new Mesh3D(geoCylinder(0.046 * s, 0.056 * s, 0.105 * s, 12), skinMat).setPos(0, 0.045 * s, 0));
-  // Single smooth sculpted oval cranium + painted face texture (u=0.25 faces +Z forward!)
-  headGroup.add(new Mesh3D(geoSphere(0.114 * s, 24, 18), faceMat).setPos(0, 0.19 * s, 0).setScale(0.86, 1.07, 0.94));
+  // Natural anatomical neck with sternocleidomastoid taper
+  headGroup.add(new Mesh3D(geoCylinder(0.048 * s, 0.062 * s, 0.11 * s, 14), skinMat).setPos(0, 0.045 * s, -0.004 * s));
+  // Smooth sculpted cranium + painted 2x retina face texture (u=0.25 faces +Z forward!)
+  headGroup.add(new Mesh3D(geoSphere(0.114 * s, 28, 22), faceMat).setPos(0, 0.192 * s, 0).setScale(0.86, 1.07, 0.94));
+  // Subtle sculpted 3D nose bridge & rounded tip so side & 3/4 silhouettes look genuinely human!
+  headGroup.add(new Mesh3D(geoCone(0.014 * s, 0.042 * s, 8), skinMat).setPos(0, 0.178 * s, 0.104 * s).setRot(0.32, 0, 0).setScale(0.82, 1.0, 0.95));
+  headGroup.add(new Mesh3D(geoSphere(0.0125 * s, 8, 6), skinMat).setPos(0, 0.162 * s, 0.110 * s).setScale(1.05, 0.78, 0.88));
+  // Subtle sculpted chin taper for realistic profile
+  headGroup.add(new Mesh3D(geoSphere(0.044 * s, 10, 8), skinMat).setPos(0, 0.095 * s, 0.056 * s).setScale(1.12, 0.72, 0.85));
   // Subtle proportioned ears (flush to sides of skull)
   [-0.098, 0.098].forEach((earX) => {
-    headGroup.add(new Mesh3D(geoSphere(0.018 * s, 8, 6), skinMat).setPos(earX * s, 0.184 * s, -0.008 * s).setScale(0.5, 1.25, 0.85));
+    headGroup.add(new Mesh3D(geoSphere(0.018 * s, 10, 8), skinMat).setPos(earX * s, 0.184 * s, -0.008 * s).setScale(0.48, 1.28, 0.85));
   });
 
-  // Clean 3D hair crown strictly on TOP/BACK of skull (NEVER overlapping forehead or eyes!)
+  // Sculpted Multi-Volume 3D Hair (strictly above forehead / behind ears so NEVER overlapping eyes!)
   if (profile.isInspector || profile.isGuard) {
     const capMat = createMaterial({ color: '#111827', roughness: 0.55 });
     headGroup.add(new Mesh3D(geoCylinder(0.112 * s, 0.104 * s, 0.064 * s, 14), capMat).setPos(0, 0.285 * s, 0));
     headGroup.add(new Mesh3D(geoBox(0.148 * s, 0.014 * s, 0.095 * s), capMat).setPos(0, 0.258 * s, 0.088 * s).setRot(0.16, 0, 0));
     headGroup.add(new Mesh3D(geoBox(0.032 * s, 0.032 * s, 0.014 * s), buckleMat).setPos(0, 0.282 * s, 0.108 * s));
   } else if (style === 'layered') {
-    // Natural shoulder-length back hair volume strictly behind the ears (z < -0.02!)
-    headGroup.add(new Mesh3D(geoSphere(0.102 * s, 14, 10), hairMat).setPos(0, 0.235 * s, -0.025 * s).setScale(0.92, 0.82, 0.94));
-    headGroup.add(new Mesh3D(geoCylinder(0.088 * s, 0.098 * s, 0.18 * s, 12), hairMat).setPos(0, 0.125 * s, -0.068 * s).setScale(1.05, 1.0, 0.58));
+    // Rich layered crown + flowing back hair volume + side framing locks behind ears
+    headGroup.add(new Mesh3D(geoSphere(0.108 * s, 16, 12), hairMat).setPos(0, 0.246 * s, -0.022 * s).setScale(0.95, 0.84, 0.96));
+    headGroup.add(new Mesh3D(geoCylinder(0.090 * s, 0.106 * s, 0.21 * s, 14), hairMat).setPos(0, 0.122 * s, -0.068 * s).setScale(1.08, 1.0, 0.58));
+    [-0.088, 0.088].forEach((lx) => {
+      headGroup.add(new Mesh3D(geoCylinder(0.026 * s, 0.020 * s, 0.16 * s, 10), hairMat).setPos(lx * s, 0.14 * s, -0.028 * s));
+    });
   } else if (style === 'fade') {
-    // Sleek cropped top crown strictly above hairline
-    headGroup.add(new Mesh3D(geoCylinder(0.084 * s, 0.092 * s, 0.044 * s, 14), hairMat).setPos(0, 0.295 * s, -0.006 * s).setScale(0.96, 1.0, 1.02));
+    // Crisp high-top fade crown + subtle back nape blend
+    headGroup.add(new Mesh3D(geoCylinder(0.086 * s, 0.094 * s, 0.048 * s, 16), hairMat).setPos(0, 0.296 * s, -0.005 * s).setScale(0.97, 1.0, 1.03));
+    headGroup.add(new Mesh3D(geoSphere(0.096 * s, 12, 10), hairMat).setPos(0, 0.245 * s, -0.032 * s).setScale(0.92, 0.72, 0.82));
   } else {
-    // Subtle natural swept top hair volume strictly above forehead
-    headGroup.add(new Mesh3D(geoSphere(0.082 * s, 12, 8), hairMat).setPos(0.006 * s, 0.288 * s, -0.004 * s).setScale(1.08, 0.56, 1.12).setRot(-0.14, 0, 0));
+    // Sculpted modern swept quiff + natural side/back crown volume
+    headGroup.add(new Mesh3D(geoSphere(0.088 * s, 14, 10), hairMat).setPos(0.008 * s, 0.292 * s, 0.004 * s).setScale(1.10, 0.58, 1.15).setRot(-0.15, 0, 0));
+    headGroup.add(new Mesh3D(geoSphere(0.098 * s, 14, 10), hairMat).setPos(0, 0.252 * s, -0.030 * s).setScale(0.95, 0.78, 0.88));
   }
 
   // 3D Wearable Headwear (Beanie, Baseball Cap, Fedora, Velvet Top Hat, 24K Gold Crown, Cyber Helmet)

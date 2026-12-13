@@ -1,8 +1,8 @@
-import { TransitAudio } from './audio.js?v=44';
-import { OUTFIT_PRESETS, PLAYER_PROFILES, createCommuterCrowd, createHumanRig } from './characters.js?v=44';
-import { Node3D, Renderer3D, clamp, lerp } from './gl.js?v=44';
-import { QUEST_DEFS, QuestManager } from './quests.js?v=47';
-import { LightRail2066A } from './train.js?v=44';
+import { TransitAudio } from './audio.js?v=48';
+import { OUTFIT_PRESETS, PLAYER_PROFILES, createCommuterCrowd, createHumanRig } from './characters.js?v=48';
+import { Node3D, Renderer3D, clamp, lerp } from './gl.js?v=48';
+import { QUEST_DEFS, QuestManager } from './quests.js?v=48';
+import { LightRail2066A } from './train.js?v=48';
 import {
   LOOP_SHIFT_Z,
   LOOP_WRAP_NORTH_Z,
@@ -21,7 +21,7 @@ import {
   getNearestStation,
   getStationById,
   isInAnyTunnel
-} from './world.js?v=44';
+} from './world.js?v=48';
 
 const CAM_MODES = ['third', 'first'];
 
@@ -2531,25 +2531,59 @@ function renderCharacterSvg(profile, outfit = {}) {
   const chainSvg = outfit.chain === 'gold-chain'
     ? `<path d="M47 64 Q60 84 73 64" fill="none" stroke="#fbbf24" stroke-width="3" stroke-dasharray="3 1.5"/><circle cx="60" cy="79" r="4.5" fill="#fbbf24" stroke="#fef08a" stroke-width="1"/>`
     : '';
+  const hairBackSvg = (profile.hairStyle === 'layered' || profile.hairStyle === 'long')
+    ? `<path d="M38 35 C38 15 82 15 82 35 L84 65 Q78 68 74 62 L74 36 C70 25 50 25 46 36 L46 62 Q42 68 36 65 Z" fill="${hair}"/>`
+    : '';
+  const hairFrontSvg = (profile.hairStyle === 'layered' || profile.hairStyle === 'long')
+    ? `<path d="M41 34 C41 16 79 16 79 34 C74 25 66 23 60 24 C53 23 46 26 41 34 Z" fill="${hair}"/><path d="M47 21 Q60 17 73 22" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="2" stroke-linecap="round"/>`
+    : profile.hairStyle === 'fade'
+      ? `<path d="M43 31 C43 17 77 17 77 31 L75 24 Q60 20 45 24 Z" fill="${hair}"/><path d="M48 21 Q60 18 72 21" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="1.8" stroke-linecap="round"/>`
+      : `<path d="M41 33 C41 15 79 15 79 33 C74 24 65 21 58 22 C50 23 45 26 41 33 Z" fill="${hair}"/><path d="M48 20 Q60 16 72 21" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="2" stroke-linecap="round"/>`;
   return `<svg viewBox="0 0 120 132" aria-hidden="true">
       <defs>
         <radialGradient id="bg-${profile.id}" cx="50%" cy="35%" r="65%">
-          <stop offset="0%" stop-color="${scarf}" stop-opacity="0.28"/>
+          <stop offset="0%" stop-color="${scarf}" stop-opacity="0.30"/>
           <stop offset="100%" stop-color="#0b1019" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="coat-${profile.id}" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${coat}"/>
+          <stop offset="100%" stop-color="#090d16" stop-opacity="0.55"/>
+        </linearGradient>
+        <radialGradient id="face-${profile.id}" cx="46%" cy="38%" r="62%">
+          <stop offset="0%" stop-color="#ffffff" stop-opacity="0.16"/>
+          <stop offset="70%" stop-color="#000000" stop-opacity="0"/>
+          <stop offset="100%" stop-color="#1a0d08" stop-opacity="0.24"/>
         </radialGradient>
       </defs>
       <rect width="120" height="132" fill="url(#bg-${profile.id})"/>
       ${backSvg}
-      <path d="M22 132 L28 74 Q32 62 48 60 L72 60 Q88 62 92 74 L98 132 Z" fill="${coat}" stroke="rgba(255,255,255,0.18)" stroke-width="1.3"/>
-      <polygon points="48,60 60,96 72,60" fill="${shirt}"/>
-      <rect x="43" y="55" width="34" height="10" rx="5" fill="${scarf}"/>
+      ${hairBackSvg}
+      <path d="M18 132 L25 76 Q30 62 47 59 L73 59 Q90 62 95 76 L102 132 Z" fill="${coat}" stroke="rgba(255,255,255,0.18)" stroke-width="1.2"/>
+      <path d="M18 132 L25 76 Q30 62 47 59 L73 59 Q90 62 95 76 L102 132 Z" fill="url(#coat-${profile.id})" opacity="0.45"/>
+      <polygon points="48,60 60,98 72,60" fill="${shirt}"/>
+      <path d="M47 60 L57 94 L42 84 Z" fill="${coat}" stroke="rgba(255,255,255,0.16)" stroke-width="0.9"/>
+      <path d="M73 60 L63 94 L78 84 Z" fill="${coat}" stroke="rgba(255,255,255,0.16)" stroke-width="0.9"/>
+      <rect x="43" y="55" width="34" height="9.5" rx="4.5" fill="${scarf}"/>
+      <path d="M47 63 L54 63 L52 79 L45 78 Z" fill="${scarf}" opacity="0.92"/>
       ${chainSvg}
-      <rect x="54" y="47" width="12" height="12" rx="4" fill="${skin}"/>
-      <ellipse cx="60" cy="36" rx="17" ry="19" fill="${skin}"/>
-      ${hairShape}
-      <circle cx="53.5" cy="37" r="2" fill="#18181b"/>
-      <circle cx="66.5" cy="37" r="2" fill="#18181b"/>
-      <path d="M55 46 Q60 49 65 46" fill="none" stroke="#6b3f2a" stroke-width="1.6" stroke-linecap="round"/>
+      <path d="M53 46 L67 46 L68 60 Q60 64 52 60 Z" fill="${skin}"/>
+      <path d="M53 50 Q60 55 67 50 L67 56 Q60 59 53 56 Z" fill="rgba(24,12,8,0.22)"/>
+      <ellipse cx="42.5" cy="38" rx="3.2" ry="5.5" fill="${skin}"/>
+      <ellipse cx="77.5" cy="38" rx="3.2" ry="5.5" fill="${skin}"/>
+      <path d="M43 32 C43 17 77 17 77 32 C77 45 71 54 60 55.5 C49 54 43 45 43 32 Z" fill="${skin}"/>
+      <path d="M43 32 C43 17 77 17 77 32 C77 45 71 54 60 55.5 C49 54 43 45 43 32 Z" fill="url(#face-${profile.id})"/>
+      ${hairFrontSvg}
+      <path d="M47.5 32.5 Q52.5 30.2 56.8 32.2" fill="none" stroke="${hair}" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M63.2 32.2 Q67.5 30.2 72.5 32.5" fill="none" stroke="${hair}" stroke-width="1.8" stroke-linecap="round"/>
+      <ellipse cx="52.5" cy="36.5" rx="3.8" ry="2.2" fill="#f1f5f9"/>
+      <ellipse cx="67.5" cy="36.5" rx="3.8" ry="2.2" fill="#f1f5f9"/>
+      <circle cx="52.5" cy="36.5" r="1.9" fill="#3a281d"/><circle cx="52.5" cy="36.5" r="1.0" fill="#090b10"/><circle cx="53.2" cy="35.8" r="0.55" fill="#ffffff"/>
+      <circle cx="67.5" cy="36.5" r="1.9" fill="#3a281d"/><circle cx="67.5" cy="36.5" r="1.0" fill="#090b10"/><circle cx="68.2" cy="35.8" r="0.55" fill="#ffffff"/>
+      <path d="M48.6 35.8 Q52.5 33.8 56.4 35.8" fill="none" stroke="#181312" stroke-width="1.1"/>
+      <path d="M63.6 35.8 Q67.5 33.8 71.4 35.8" fill="none" stroke="#181312" stroke-width="1.1"/>
+      <path d="M59.5 36.5 L58.8 42.5 Q60 44 61.5 42.5" fill="none" stroke="rgba(68,36,24,0.38)" stroke-width="1.2" stroke-linecap="round"/>
+      <path d="M55 47.2 Q58 46.2 60 47 Q62 46.2 65 47.2 Q60 50.2 55 47.2 Z" fill="rgba(128,58,48,0.52)"/>
+      <path d="M55.2 47.4 Q60 48.3 64.8 47.4" fill="none" stroke="rgba(64,28,20,0.55)" stroke-width="0.9"/>
       ${glassesSvg}
       ${hatSvg}
       <rect x="38" y="114" width="44" height="18" fill="${pants}" opacity="0.88"/>
