@@ -1,8 +1,8 @@
-import { TransitAudio } from './audio.js?v=40';
-import { OUTFIT_PRESETS, PLAYER_PROFILES, createCommuterCrowd, createHumanRig } from './characters.js?v=40';
-import { Node3D, Renderer3D, clamp, lerp } from './gl.js?v=40';
-import { QUEST_DEFS, QuestManager } from './quests.js?v=40';
-import { LightRail2066A } from './train.js?v=40';
+import { TransitAudio } from './audio.js?v=42';
+import { OUTFIT_PRESETS, PLAYER_PROFILES, createCommuterCrowd, createHumanRig } from './characters.js?v=42';
+import { Node3D, Renderer3D, clamp, lerp } from './gl.js?v=42';
+import { QUEST_DEFS, QuestManager } from './quests.js?v=42';
+import { LightRail2066A } from './train.js?v=42';
 import {
   LOOP_SHIFT_Z,
   LOOP_WRAP_NORTH_Z,
@@ -21,7 +21,7 @@ import {
   getNearestStation,
   getStationById,
   isInAnyTunnel
-} from './world.js?v=40';
+} from './world.js?v=42';
 
 const CAM_MODES = ['third', 'first'];
 
@@ -2164,6 +2164,10 @@ function exitCarRide(atAvenueEnd = false) {
      VISUAL LOCKER, UNLOCKABLE CHARACTERS & CREDIT SHOP (KEYS U / B)
      ============================================================================ */
   const LOCKER_CATEGORIES = [
+    { id: 'hat', label: 'Headwear & Crowns', sub: 'Caps, fedoras, helmets & crowns' },
+    { id: 'glasses', label: 'Eyewear & Shades', sub: 'Aviators & cyber visors' },
+    { id: 'backGear', label: 'Back Gear & Luxury', sub: 'Jetpacks, wings, capes & guitars' },
+    { id: 'chain', label: 'Jewelry & Chains', sub: '24K gold medallions' },
     { id: 'coat', label: 'Outerwear & Coats', sub: 'Jackets, trenches & parkas' },
     { id: 'shirt', label: 'Shirts & Knits', sub: 'Tees, hoodies & sweaters' },
     { id: 'scarf', label: 'Scarves & Collars', sub: 'Neckwear & rail accents' },
@@ -2174,6 +2178,33 @@ function exitCarRide(atAvenueEnd = false) {
   ];
 
   const LOCKER_CATALOG = [
+    // --- HEADWEAR & CROWNS (3D VISIBLE ON CHARACTER!) ---
+    { id: 'hat-none', slot: 'hat', hatStyle: 'none', name: 'No Headwear', color: 'none', accent: '#64748b', rarity: 'common', price: 0, desc: 'Show your natural hairstyle.' },
+    { id: 'hat-beanie', slot: 'hat', hatStyle: 'beanie', name: 'Alpine Knit Beanie', color: '#1e3a5f', accent: '#f59e0b', rarity: 'rare', price: 180, desc: 'Warm ribbed 3D knit beanie with cuff.' },
+    { id: 'hat-cap', slot: 'hat', hatStyle: 'cap', name: 'Nowhere Street Cap', color: '#111827', accent: '#ef4444', rarity: 'rare', price: 240, desc: 'Structured 3D streetwear baseball cap.' },
+    { id: 'hat-fedora', slot: 'hat', hatStyle: 'fedora', name: 'Midtown Noir Fedora', color: '#1e293b', accent: '#fbbf24', rarity: 'epic', price: 520, desc: 'Classic wide-brim transit fedora with gold band.' },
+    { id: 'hat-helmet', slot: 'hat', hatStyle: 'helmet', name: 'Northstar Cyber Helmet', color: '#0f172a', accent: '#22d3ee', rarity: 'epic', price: 980, questUnlock: 'iron-commuter-marathon', questName: 'Grand Twin-City Iron Marathon', desc: 'Full 3D neon-visor futuristic helmet.' },
+    { id: 'hat-tophat', slot: 'hat', hatStyle: 'tophat', name: 'Executive Velvet Top Hat', color: '#18181b', accent: '#fbbf24', rarity: 'legendary', price: 1650, desc: 'Tall 3D velvet top hat with gilded satin ribbon.' },
+    { id: 'hat-crown', slot: 'hat', hatStyle: 'crown', name: '24K Sovereign Gold Crown', color: '#fbbf24', accent: '#ef4444', rarity: 'legendary', price: 2800, questUnlock: 'nowhere-legend', questName: 'Nowhere Line Grandmaster', desc: 'Solid 24K gold 3D crown set with a glowing ruby.' },
+
+    // --- EYEWEAR & SHADES (3D VISIBLE ON CHARACTER!) ---
+    { id: 'glasses-none', slot: 'glasses', glassStyle: 'none', name: 'No Eyewear', color: 'none', accent: '#64748b', rarity: 'common', price: 0, desc: 'Unequip sunglasses or visors.' },
+    { id: 'glasses-aviators', slot: 'glasses', glassStyle: 'aviators', name: 'Gold Aviator Shades', color: '#0f172a', accent: '#fbbf24', rarity: 'rare', price: 340, desc: '3D gold-bridge dark aviator sunglasses.' },
+    { id: 'glasses-neon', slot: 'glasses', glassStyle: 'neon-shades', name: 'Northstar Cyber Visor', color: '#22d3ee', accent: '#ec4899', rarity: 'epic', price: 620, desc: 'Glowing 3D cyan wraparound AR visor.' },
+    { id: 'glasses-gold', slot: 'glasses', glassStyle: 'gold-frames', name: '24K Vintage Wire Frames', color: '#fbbf24', accent: '#fef08a', rarity: 'epic', price: 780, questUnlock: 'high-roller-mogul', questName: 'High-Roller Building Mogul', desc: 'Polished 3D gold round frames.' },
+
+    // --- BACK GEAR & LUXURY WEARABLES (3D VISIBLE ON BACK!) ---
+    { id: 'back-none', slot: 'backGear', backStyle: 'none', name: 'Standard Back (No Gear)', color: 'none', accent: '#64748b', rarity: 'common', price: 0, desc: 'Unequip specialty back gear.' },
+    { id: 'back-guitar', slot: 'backGear', backStyle: 'guitar', name: 'Acoustic Busker Guitar', color: '#b45309', accent: '#fde68a', rarity: 'epic', price: 1250, questUnlock: 'social-butterfly-pro', questName: 'Twin-City Syndicate Network', desc: '3D acoustic guitar slung diagonally on your back.' },
+    { id: 'back-katana', slot: 'backGear', backStyle: 'katana', name: 'Northstar Cyber Katana', color: '#0f172a', accent: '#ec4899', rarity: 'epic', price: 1850, questUnlock: 'outlaw-most-wanted', questName: 'Most Wanted: Triple Escape', desc: '3D lacquered katana scabbard with neon hilt.' },
+    { id: 'back-cape', slot: 'backGear', backStyle: 'cape', name: 'Royal Crimson Transit Cape', color: '#991b1b', accent: '#fbbf24', rarity: 'legendary', price: 2200, desc: 'Sweeping 3D crimson velvet cape with gold clasps.' },
+    { id: 'back-jetpack', slot: 'backGear', backStyle: 'jetpack', name: 'Twin-Thruster Cyber Jetpack', color: '#334155', accent: '#22d3ee', rarity: 'legendary', price: 3200, desc: 'Chrome 3D jetpack with glowing cyan plasma nozzles.' },
+    { id: 'back-wings', slot: 'backGear', backStyle: 'wings', name: 'Holographic Aurora Wings', color: '#0ea5e9', accent: '#38bdf8', rarity: 'legendary', price: 4500, desc: 'Ultra-rare translucent 3D glowing aurora cyber-wings.' },
+
+    // --- JEWELRY & CHAINS (3D VISIBLE ON CHEST!) ---
+    { id: 'chain-none', slot: 'chain', chainStyle: 'none', name: 'No Chain', color: 'none', accent: '#64748b', rarity: 'common', price: 0, desc: 'Unequip chest jewelry.' },
+    { id: 'chain-gold', slot: 'chain', chainStyle: 'gold-chain', name: '24K Cuban Link Gold Chain', color: '#fbbf24', accent: '#fef08a', rarity: 'legendary', price: 1450, questUnlock: 'streetball-dynasty', questName: 'Undisputed Court Dynasty', desc: 'Heavy 3D solid gold Cuban link chain & medallion.' },
+
     // --- COATS / OUTERWEAR ---
     { id: 'coat-slate', slot: 'coat', name: 'Metro Slate Overcoat', color: '#262b35', accent: '#64748b', rarity: 'common', price: 0, desc: 'Standard commuter wool overcoat.' },
     { id: 'coat-camel', slot: 'coat', name: 'Autumn Trench', color: '#b89468', accent: '#7c5c34', rarity: 'common', price: 0, desc: 'Double-breasted camel trench coat.' },
@@ -2185,6 +2216,8 @@ function exitCarRide(atAvenueEnd = false) {
     { id: 'coat-crimson', slot: 'coat', name: 'Crimson Express Coat', color: '#7f1d1d', accent: '#fca5a5', rarity: 'rare', price: 280, desc: 'Tailored scarlet wool commuter coat.' },
     { id: 'coat-velvet', slot: 'coat', name: 'Northstar Velvet Blazer', color: '#581c87', accent: '#c084fc', rarity: 'epic', price: 320, desc: 'Neon-district evening blazer.' },
     { id: 'coat-graphite', slot: 'coat', name: 'Obsidian Tech Bomber', color: '#1f242d', accent: '#38bdf8', rarity: 'rare', price: 250, desc: 'Matte ballistic nylon flight bomber.' },
+    { id: 'coat-aurora-luxury', slot: 'coat', name: 'Aurora Iridescent Parka', color: '#0f766e', accent: '#2dd4bf', rarity: 'epic', price: 880, desc: 'High-tech polar weave shimmer shell.' },
+    { id: 'coat-gilded', slot: 'coat', name: '24K Gilded Executive Coat', color: '#b45309', accent: '#fde047', rarity: 'legendary', price: 1150, desc: 'Gold-threaded VIP penthouse overcoat.' },
 
     // --- SHIRTS / KNITS ---
     { id: 'shirt-white', slot: 'shirt', name: 'Crisp Cotton Tee', color: '#f8fafc', accent: '#cbd5e1', rarity: 'common', price: 0, desc: 'Clean everyday commuter tee.' },
@@ -2232,8 +2265,9 @@ function exitCarRide(atAvenueEnd = false) {
     { id: 'preset-classic', slot: 'preset', name: 'Classic Commuter', coat: '#262b35', shirt: '#f1f5f9', scarf: '#c8722c', pants: '#1a1e26', shoes: '#523420', bag: '#633c22', rarity: 'common', price: 0, desc: 'Hit Avenue signature transit look.' },
     { id: 'preset-freshfit', slot: 'preset', name: 'Midtown Fresh Fit', coat: '#166534', shirt: '#f8fafc', scarf: '#f59e0b', pants: '#1e3a5f', shoes: '#e5e7eb', bag: '#1a1d22', rarity: 'rare', price: 320, questUnlock: 'fresh-fit', questName: 'Midtown Fresh Fit', desc: 'Curated by the Midtown Style Studio.' },
     { id: 'preset-aurora', slot: 'preset', name: 'Aurora Borealis Set', coat: '#0f766e', shirt: '#f0fdfa', scarf: '#2dd4bf', pants: '#0f172a', shoes: '#e2e8f0', bag: '#134e4a', rarity: 'legendary', price: 480, questUnlock: 'aurora-loop-run', questName: 'Aurora Loop Run', desc: 'Full maritime & aurora expedition kit.' },
-    { id: 'preset-noir', slot: 'preset', name: 'Midnight Noir Executive', coat: '#111318', shirt: '#18181b', scarf: '#dc2626', pants: '#090b0f', shoes: '#18181b', bag: '#1a1d22', rarity: 'epic', price: 420, desc: 'Sleek monochrome downtown executive fit.' },
-    { id: 'preset-cyber', slot: 'preset', name: 'Northstar Cyber Runner', coat: '#1e1b4b', shirt: '#0ea5e9', scarf: '#ec4899', pants: '#0f172a', shoes: '#38bdf8', bag: '#4c1d95', rarity: 'legendary', price: 450, desc: 'Full neon-district runner ensemble.' }
+    { id: 'preset-noir', slot: 'preset', name: 'Midnight Noir Executive', coat: '#111318', shirt: '#18181b', scarf: '#dc2626', pants: '#090b0f', shoes: '#18181b', bag: '#1a1d22', hat: 'fedora', hatColor: '#111318', hatAccent: '#dc2626', glasses: 'aviators', rarity: 'epic', price: 420, desc: 'Sleek monochrome downtown executive fit with Fedora & Aviators.' },
+    { id: 'preset-cyber', slot: 'preset', name: 'Northstar Cyber Runner', coat: '#1e1b4b', shirt: '#0ea5e9', scarf: '#ec4899', pants: '#0f172a', shoes: '#38bdf8', bag: 'none', backGear: 'katana', backColor: '#0f172a', backAccent: '#22d3ee', glasses: 'neon-shades', glassesColor: '#22d3ee', rarity: 'legendary', price: 1650, desc: 'Full neon-district runner fit with Cyber Visor & Katana.' },
+    { id: 'preset-sovereign', slot: 'preset', name: 'Sovereign Billionaire Set', coat: '#18181b', shirt: '#fef3c7', scarf: '#fbbf24', pants: '#0f172a', shoes: '#fbbf24', bag: 'none', hat: 'crown', hatColor: '#fbbf24', hatAccent: '#ef4444', glasses: 'aviators', backGear: 'cape', backColor: '#991b1b', backAccent: '#fbbf24', chain: 'gold-chain', rarity: 'legendary', price: 3800, desc: 'The ultimate luxury flex: 24K Crown, Aviators, Royal Cape & Gold Chain.' }
   ];
 
   // Pre-unlock starter items
@@ -2244,6 +2278,125 @@ function exitCarRide(atAvenueEnd = false) {
   function renderItemSvg(item) {
     const c = item.color === 'none' ? '#334155' : (item.color || item.coat || '#334155');
     const a = item.accent || item.scarf || '#94a3b8';
+    if (item.slot === 'hat') {
+      if (item.hatStyle === 'none') {
+        return `<svg viewBox="0 0 110 92" aria-hidden="true"><circle cx="55" cy="46" r="24" fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.28)" stroke-width="1.8" stroke-dasharray="5 4"/><line x1="39" y1="30" x2="71" y2="62" stroke="#94a3b8" stroke-width="2.4" stroke-linecap="round"/></svg>`;
+      }
+      if (item.hatStyle === 'crown') {
+        return `<svg viewBox="0 0 110 92" aria-hidden="true">
+          <path d="M22 66 L26 30 L42 46 L55 20 L68 46 L84 30 L88 66 Z" fill="${c}" stroke="#fef08a" stroke-width="1.6" stroke-linejoin="round"/>
+          <rect x="22" y="64" width="66" height="10" rx="3" fill="#d97706" stroke="#fef08a" stroke-width="1.3"/>
+          <circle cx="55" cy="54" r="5" fill="${a}"/><circle cx="38" cy="57" r="3.2" fill="#38bdf8"/><circle cx="72" cy="57" r="3.2" fill="#38bdf8"/>
+        </svg>`;
+      }
+      if (item.hatStyle === 'tophat') {
+        return `<svg viewBox="0 0 110 92" aria-hidden="true">
+          <ellipse cx="55" cy="70" rx="36" ry="8" fill="${c}" stroke="rgba(255,255,255,0.24)" stroke-width="1.4"/>
+          <path d="M34 22 L76 22 L73 68 L37 68 Z" fill="${c}" stroke="rgba(255,255,255,0.22)" stroke-width="1.4"/>
+          <rect x="36" y="56" width="38" height="9" fill="${a}"/>
+        </svg>`;
+      }
+      if (item.hatStyle === 'fedora') {
+        return `<svg viewBox="0 0 110 92" aria-hidden="true">
+          <ellipse cx="55" cy="64" rx="40" ry="9" fill="${c}" stroke="rgba(255,255,255,0.24)" stroke-width="1.4"/>
+          <path d="M32 62 L38 30 Q55 22 72 30 L78 62 Z" fill="${c}" stroke="rgba(255,255,255,0.22)" stroke-width="1.4"/>
+          <rect x="34" y="52" width="42" height="7" rx="2" fill="${a}"/>
+        </svg>`;
+      }
+      if (item.hatStyle === 'helmet') {
+        return `<svg viewBox="0 0 110 92" aria-hidden="true">
+          <path d="M26 56 C26 24 84 24 84 56 L80 74 L30 74 Z" fill="${c}" stroke="rgba(255,255,255,0.28)" stroke-width="1.5"/>
+          <rect x="32" y="42" width="46" height="14" rx="5" fill="${a}" opacity="0.92"/>
+          <line x1="38" y1="47" x2="72" y2="47" stroke="#ffffff" stroke-width="2" opacity="0.7"/>
+        </svg>`;
+      }
+      if (item.hatStyle === 'cap') {
+        return `<svg viewBox="0 0 110 92" aria-hidden="true">
+          <path d="M26 58 C26 30 78 30 78 58 Z" fill="${c}" stroke="rgba(255,255,255,0.25)" stroke-width="1.5"/>
+          <path d="M52 54 L94 60 Q92 68 50 64 Z" fill="${a}" stroke="rgba(255,255,255,0.22)" stroke-width="1.3"/>
+        </svg>`;
+      }
+      // beanie
+      return `<svg viewBox="0 0 110 92" aria-hidden="true">
+        <circle cx="55" cy="22" r="7" fill="${a}"/>
+        <path d="M28 60 C28 28 82 28 82 60 Z" fill="${c}" stroke="rgba(255,255,255,0.24)" stroke-width="1.5"/>
+        <rect x="25" y="56" width="60" height="14" rx="5" fill="${a}" stroke="rgba(255,255,255,0.2)" stroke-width="1.3"/>
+      </svg>`;
+    }
+    if (item.slot === 'glasses') {
+      if (item.glassStyle === 'none') {
+        return `<svg viewBox="0 0 110 92" aria-hidden="true"><circle cx="55" cy="46" r="24" fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.28)" stroke-width="1.8" stroke-dasharray="5 4"/><line x1="39" y1="30" x2="71" y2="62" stroke="#94a3b8" stroke-width="2.4" stroke-linecap="round"/></svg>`;
+      }
+      if (item.glassStyle === 'neon-shades') {
+        return `<svg viewBox="0 0 110 92" aria-hidden="true">
+          <rect x="18" y="36" width="74" height="22" rx="6" fill="${c}" stroke="#ffffff" stroke-width="1.8"/>
+          <line x1="26" y1="44" x2="84" y2="44" stroke="${a}" stroke-width="3.5" opacity="0.9"/>
+        </svg>`;
+      }
+      if (item.glassStyle === 'gold-frames') {
+        return `<svg viewBox="0 0 110 92" aria-hidden="true">
+          <circle cx="37" cy="48" r="14" fill="rgba(254,240,138,0.16)" stroke="${c}" stroke-width="3"/>
+          <circle cx="73" cy="48" r="14" fill="rgba(254,240,138,0.16)" stroke="${c}" stroke-width="3"/>
+          <line x1="51" y1="48" x2="59" y2="48" stroke="${c}" stroke-width="3"/>
+        </svg>`;
+      }
+      // aviators
+      return `<svg viewBox="0 0 110 92" aria-hidden="true">
+        <path d="M22 38 L49 38 L47 56 Q35 64 24 54 Z" fill="${c}" stroke="${a}" stroke-width="2.4"/>
+        <path d="M61 38 L88 38 L86 54 Q75 64 63 56 Z" fill="${c}" stroke="${a}" stroke-width="2.4"/>
+        <line x1="20" y1="38" x2="90" y2="38" stroke="${a}" stroke-width="2.6"/>
+      </svg>`;
+    }
+    if (item.slot === 'backGear') {
+      if (item.backStyle === 'none') {
+        return `<svg viewBox="0 0 110 92" aria-hidden="true"><circle cx="55" cy="46" r="24" fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.28)" stroke-width="1.8" stroke-dasharray="5 4"/><line x1="39" y1="30" x2="71" y2="62" stroke="#94a3b8" stroke-width="2.4" stroke-linecap="round"/></svg>`;
+      }
+      if (item.backStyle === 'jetpack') {
+        return `<svg viewBox="0 0 110 92" aria-hidden="true">
+          <rect x="33" y="20" width="18" height="44" rx="7" fill="${c}" stroke="rgba(255,255,255,0.3)" stroke-width="1.5"/>
+          <rect x="59" y="20" width="18" height="44" rx="7" fill="${c}" stroke="rgba(255,255,255,0.3)" stroke-width="1.5"/>
+          <rect x="46" y="30" width="18" height="22" rx="3" fill="#1e293b"/>
+          <polygon points="36,64 48,64 42,82" fill="${a}"/><polygon points="62,64 74,64 68,82" fill="${a}"/>
+        </svg>`;
+      }
+      if (item.backStyle === 'wings') {
+        return `<svg viewBox="0 0 110 92" aria-hidden="true">
+          <path d="M53 46 L14 20 L20 48 L36 58 L24 72 L53 58 Z" fill="${c}" opacity="0.85" stroke="${a}" stroke-width="1.6"/>
+          <path d="M57 46 L96 20 L90 48 L74 58 L86 72 L57 58 Z" fill="${c}" opacity="0.85" stroke="${a}" stroke-width="1.6"/>
+        </svg>`;
+      }
+      if (item.backStyle === 'cape') {
+        return `<svg viewBox="0 0 110 92" aria-hidden="true">
+          <path d="M36 18 L74 18 L86 80 L24 80 Z" fill="${c}" stroke="rgba(255,255,255,0.22)" stroke-width="1.5"/>
+          <rect x="34" y="16" width="42" height="7" rx="3" fill="${a}"/>
+          <circle cx="36" cy="20" r="4" fill="${a}"/><circle cx="74" cy="20" r="4" fill="${a}"/>
+        </svg>`;
+      }
+      if (item.backStyle === 'katana') {
+        return `<svg viewBox="0 0 110 92" aria-hidden="true">
+          <line x1="26" y1="76" x2="78" y2="24" stroke="${c}" stroke-width="8" stroke-linecap="round"/>
+          <line x1="72" y1="30" x2="86" y2="16" stroke="${a}" stroke-width="6" stroke-linecap="round"/>
+          <line x1="65" y1="23" x2="79" y2="37" stroke="#fbbf24" stroke-width="4" stroke-linecap="round"/>
+        </svg>`;
+      }
+      // guitar
+      return `<svg viewBox="0 0 110 92" aria-hidden="true">
+        <line x1="58" y1="44" x2="84" y2="16" stroke="${a}" stroke-width="6" stroke-linecap="round"/>
+        <circle cx="44" cy="58" r="16" fill="${c}" stroke="${a}" stroke-width="1.6"/>
+        <circle cx="55" cy="46" r="11" fill="${c}" stroke="${a}" stroke-width="1.4"/>
+        <circle cx="49" cy="52" r="5" fill="#0f172a"/>
+      </svg>`;
+    }
+    if (item.slot === 'chain') {
+      if (item.chainStyle === 'none') {
+        return `<svg viewBox="0 0 110 92" aria-hidden="true"><circle cx="55" cy="46" r="24" fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.28)" stroke-width="1.8" stroke-dasharray="5 4"/><line x1="39" y1="30" x2="71" y2="62" stroke="#94a3b8" stroke-width="2.4" stroke-linecap="round"/></svg>`;
+      }
+      return `<svg viewBox="0 0 110 92" aria-hidden="true">
+        <path d="M32 20 Q55 64 78 20" fill="none" stroke="${c}" stroke-width="6" stroke-dasharray="6 3" stroke-linecap="round"/>
+        <circle cx="55" cy="56" r="12" fill="${c}" stroke="${a}" stroke-width="2.4"/>
+        <polygon points="55,48 59,56 55,64 51,56" fill="#0f172a"/>
+      </svg>`;
+    }
     if (item.slot === 'coat') {
       return `<svg viewBox="0 0 110 92" aria-hidden="true">
         <defs><linearGradient id="g-${item.id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${c}"/><stop offset="100%" stop-color="#0b1019" stop-opacity="0.45"/></linearGradient></defs>
@@ -2334,6 +2487,40 @@ function exitCarRide(atAvenueEnd = false) {
         : profile.hairStyle === 'hoodie'
           ? `<path d="M40 36 C40 19 80 19 80 36 C74 26 46 26 40 36 Z" fill="${hair}"/><path d="M34 62 Q60 48 86 62" fill="none" stroke="${coat}" stroke-width="6" opacity="0.8"/>`
           : `<path d="M42 35 C42 19 78 19 78 35 C74 27 65 25 60 25 C52 25 45 28 42 35 Z" fill="${hair}"/>`;
+    const backSvg = outfit.backGear === 'wings'
+      ? `<path d="M40 76 L6 46 L14 82 L36 92 Z" fill="${outfit.backAccent || '#38bdf8'}" opacity="0.72"/><path d="M80 76 L114 46 L106 82 L84 92 Z" fill="${outfit.backAccent || '#38bdf8'}" opacity="0.72"/>`
+      : outfit.backGear === 'cape'
+        ? `<path d="M24 62 L96 62 L106 132 L14 132 Z" fill="${outfit.backColor || '#991b1b'}" opacity="0.92"/>`
+        : outfit.backGear === 'jetpack'
+          ? `<rect x="16" y="64" width="16" height="38" rx="5" fill="#475569"/><rect x="88" y="64" width="16" height="38" rx="5" fill="#475569"/>`
+          : outfit.backGear === 'katana'
+            ? `<line x1="22" y1="112" x2="96" y2="38" stroke="#0f172a" stroke-width="6"/><line x1="88" y1="46" x2="102" y2="32" stroke="${outfit.backAccent || '#ec4899'}" stroke-width="5"/>`
+            : outfit.backGear === 'guitar'
+              ? `<line x1="78" y1="54" x2="104" y2="26" stroke="#fde68a" stroke-width="5"/>`
+              : '';
+    const hatSvg = outfit.hat === 'crown'
+      ? `<path d="M41 24 L44 8 L52 16 L60 4 L68 16 L76 8 L79 24 Z" fill="#fbbf24" stroke="#fef08a" stroke-width="1.2"/><circle cx="60" cy="18" r="2.6" fill="#ef4444"/>`
+      : outfit.hat === 'tophat'
+        ? `<ellipse cx="60" cy="23" rx="22" ry="4" fill="${outfit.hatColor || '#18181b'}"/><rect x="46" y="3" width="28" height="20" fill="${outfit.hatColor || '#18181b'}"/><rect x="46" y="18" width="28" height="4" fill="#fbbf24"/>`
+        : outfit.hat === 'fedora'
+          ? `<ellipse cx="60" cy="24" rx="24" ry="4.5" fill="${outfit.hatColor || '#1e293b'}"/><path d="M45 24 L49 10 L71 10 L75 24 Z" fill="${outfit.hatColor || '#1e293b'}"/><rect x="46" y="19" width="28" height="3.5" fill="${outfit.hatAccent || '#fbbf24'}"/>`
+          : outfit.hat === 'helmet'
+            ? `<path d="M40 38 C40 14 80 14 80 38 L78 48 L42 48 Z" fill="${outfit.hatColor || '#0f172a'}"/><rect x="45" y="31" width="30" height="9" rx="3" fill="${outfit.hatAccent || '#22d3ee'}"/>`
+            : outfit.hat === 'cap'
+              ? `<path d="M42 28 C42 14 78 14 78 28 Z" fill="${outfit.hatColor || '#111827'}"/><rect x="52" y="24" width="30" height="5" rx="2" fill="${outfit.hatAccent || '#ef4444'}"/>`
+              : outfit.hat === 'beanie'
+                ? `<circle cx="60" cy="11" r="4" fill="${outfit.hatAccent || '#f59e0b'}"/><path d="M42 26 C42 13 78 13 78 26 Z" fill="${outfit.hatColor || '#1e3a5f'}"/><rect x="41" y="23" width="38" height="6" rx="2" fill="${outfit.hatAccent || '#f59e0b'}"/>`
+                : '';
+    const glassesSvg = outfit.glasses === 'aviators'
+      ? `<rect x="45" y="33" width="12" height="8" rx="2" fill="#090d16" stroke="#fbbf24" stroke-width="1.3"/><rect x="63" y="33" width="12" height="8" rx="2" fill="#090d16" stroke="#fbbf24" stroke-width="1.3"/><line x1="44" y1="34" x2="76" y2="34" stroke="#fbbf24" stroke-width="1.4"/>`
+      : outfit.glasses === 'neon-shades'
+        ? `<rect x="43" y="32" width="34" height="9" rx="3" fill="${outfit.glassesColor || '#22d3ee'}" stroke="#ffffff" stroke-width="1"/>`
+        : outfit.glasses === 'gold-frames'
+          ? `<circle cx="52" cy="37" r="5.5" fill="none" stroke="#fbbf24" stroke-width="1.6"/><circle cx="68" cy="37" r="5.5" fill="none" stroke="#fbbf24" stroke-width="1.6"/><line x1="57.5" y1="37" x2="62.5" y2="37" stroke="#fbbf24" stroke-width="1.6"/>`
+          : '';
+    const chainSvg = outfit.chain === 'gold-chain'
+      ? `<path d="M47 64 Q60 84 73 64" fill="none" stroke="#fbbf24" stroke-width="3" stroke-dasharray="3 1.5"/><circle cx="60" cy="79" r="4.5" fill="#fbbf24" stroke="#fef08a" stroke-width="1"/>`
+      : '';
     return `<svg viewBox="0 0 120 132" aria-hidden="true">
       <defs>
         <radialGradient id="bg-${profile.id}" cx="50%" cy="35%" r="65%">
@@ -2342,15 +2529,19 @@ function exitCarRide(atAvenueEnd = false) {
         </radialGradient>
       </defs>
       <rect width="120" height="132" fill="url(#bg-${profile.id})"/>
+      ${backSvg}
       <path d="M22 132 L28 74 Q32 62 48 60 L72 60 Q88 62 92 74 L98 132 Z" fill="${coat}" stroke="rgba(255,255,255,0.18)" stroke-width="1.3"/>
       <polygon points="48,60 60,96 72,60" fill="${shirt}"/>
       <rect x="43" y="55" width="34" height="10" rx="5" fill="${scarf}"/>
+      ${chainSvg}
       <rect x="54" y="47" width="12" height="12" rx="4" fill="${skin}"/>
       <ellipse cx="60" cy="36" rx="17" ry="19" fill="${skin}"/>
       ${hairShape}
       <circle cx="53.5" cy="37" r="2" fill="#18181b"/>
       <circle cx="66.5" cy="37" r="2" fill="#18181b"/>
       <path d="M55 46 Q60 49 65 46" fill="none" stroke="#6b3f2a" stroke-width="1.6" stroke-linecap="round"/>
+      ${glassesSvg}
+      ${hatSvg}
       <rect x="38" y="114" width="44" height="18" fill="${pants}" opacity="0.88"/>
     </svg>`;
   }
@@ -2394,14 +2585,42 @@ function exitCarRide(atAvenueEnd = false) {
     }
   }
 
+  function buildOutfitPatchForItem(item) {
+    if (item.slot === 'preset') {
+      return {
+        coat: item.coat,
+        shirt: item.shirt,
+        scarf: item.scarf,
+        pants: item.pants,
+        shoes: item.shoes,
+        bag: item.bag !== undefined ? item.bag : 'none',
+        hat: item.hat !== undefined ? item.hat : 'none',
+        hatColor: item.hatColor,
+        hatAccent: item.hatAccent,
+        glasses: item.glasses !== undefined ? item.glasses : 'none',
+        glassesColor: item.glassesColor,
+        backGear: item.backGear !== undefined ? item.backGear : 'none',
+        backColor: item.backColor,
+        backAccent: item.backAccent,
+        chain: item.chain !== undefined ? item.chain : 'none'
+      };
+    }
+    if (item.slot === 'hat') return { hat: item.hatStyle, hatColor: item.color, hatAccent: item.accent };
+    if (item.slot === 'glasses') return { glasses: item.glassStyle, glassesColor: item.color };
+    if (item.slot === 'backGear') return { backGear: item.backStyle, backColor: item.color, backAccent: item.accent, bag: item.backStyle === 'none' ? undefined : 'none' };
+    if (item.slot === 'bag') return { bag: item.color, backGear: 'none' };
+    if (item.slot === 'chain') return { chain: item.chainStyle };
+    return { [item.slot]: item.color };
+  }
+
   function applyOutfitToActiveCharacter(patch) {
     const rig = playerRigs[state.charId];
-    rig.applyOutfit(patch);
     const cleanPatch = {};
-    ['coat', 'shirt', 'scarf', 'pants', 'shoes', 'bag'].forEach((k) => {
+    ['coat', 'shirt', 'scarf', 'pants', 'shoes', 'bag', 'hat', 'hatColor', 'hatAccent', 'glasses', 'glassesColor', 'backGear', 'backColor', 'backAccent', 'chain'].forEach((k) => {
       if (patch[k] !== undefined) cleanPatch[k] = patch[k];
     });
     state.outfits[state.charId] = { ...(state.outfits[state.charId] || {}), ...cleanPatch };
+    rig.applyOutfit(state.outfits[state.charId]);
     quests.onCustomizeOutfit();
     updateQuestTrackerUI();
     audio.playValidatorBeep();
@@ -2452,11 +2671,7 @@ function exitCarRide(atAvenueEnd = false) {
         state.unlockedItems.add(item.id);
         audio.playValidatorBeep();
         updateQuestTrackerUI();
-        if (item.slot === 'preset') {
-          applyOutfitToActiveCharacter(item);
-        } else {
-          applyOutfitToActiveCharacter({ [item.slot]: item.color });
-        }
+        applyOutfitToActiveCharacter(buildOutfitPatchForItem(item));
         announcePA(`Purchased & equipped ${item.name} for ${item.price} CR!`);
         renderLockerUI();
         saveGameProgress(false);
@@ -2497,6 +2712,10 @@ function exitCarRide(atAvenueEnd = false) {
         && (outfit.shirt || profile.shirt) === item.shirt
         && (outfit.scarf || profile.scarf) === item.scarf;
     }
+    if (item.slot === 'hat') return (outfit.hat || 'none') === item.hatStyle;
+    if (item.slot === 'glasses') return (outfit.glasses || 'none') === item.glassStyle;
+    if (item.slot === 'backGear') return (outfit.backGear || 'none') === item.backStyle;
+    if (item.slot === 'chain') return (outfit.chain || 'none') === item.chainStyle;
     const cur = outfit[item.slot] !== undefined ? outfit[item.slot] : profile[item.slot];
     return cur === item.color;
   }
@@ -2548,6 +2767,7 @@ function exitCarRide(atAvenueEnd = false) {
       } else {
         const shopFilters = [
           { id: 'all', label: 'All Shop Items' },
+          { id: 'luxury', label: 'Luxury & 3D Gear' },
           { id: 'chars', label: 'Unlockable Characters' },
           { id: 'coat', label: 'Outerwear & Coats' },
           { id: 'preset', label: 'Full Outfit Sets' },
@@ -2612,13 +2832,8 @@ function exitCarRide(atAvenueEnd = false) {
         `;
         card.addEventListener('click', () => {
           if (owned) {
-            if (item.slot === 'preset') {
-              applyOutfitToActiveCharacter(item);
-              announcePA(`Equipped set: ${item.name}`);
-            } else {
-              applyOutfitToActiveCharacter({ [item.slot]: item.color });
-              announcePA(`Equipped ${item.name}`);
-            }
+            applyOutfitToActiveCharacter(buildOutfitPatchForItem(item));
+            announcePA(`Equipped ${item.name}`);
           } else {
             purchaseLockerItem(item);
           }
@@ -2706,6 +2921,7 @@ function exitCarRide(atAvenueEnd = false) {
     const shopItems = LOCKER_CATALOG.filter((item) => {
       if (item.price <= 0) return false;
       if (state.shopFilter === 'chars') return false;
+      if (state.shopFilter === 'luxury') return ['hat', 'glasses', 'backGear', 'chain'].includes(item.slot) || item.price >= 800;
       if (state.shopFilter === 'coat') return item.slot === 'coat';
       if (state.shopFilter === 'preset') return item.slot === 'preset';
       if (state.shopFilter === 'gear') return ['shirt', 'scarf', 'pants', 'shoes', 'bag'].includes(item.slot);
@@ -2732,8 +2948,7 @@ function exitCarRide(atAvenueEnd = false) {
       `;
       card.addEventListener('click', () => {
         if (owned) {
-          if (item.slot === 'preset') applyOutfitToActiveCharacter(item);
-          else applyOutfitToActiveCharacter({ [item.slot]: item.color });
+          applyOutfitToActiveCharacter(buildOutfitPatchForItem(item));
           announcePA(`Equipped ${item.name}`);
         } else {
           purchaseLockerItem(item);

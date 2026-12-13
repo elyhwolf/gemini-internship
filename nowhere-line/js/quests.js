@@ -241,6 +241,61 @@ export const QUEST_DEFS = {
       collect: 'Collect the Aurora Compass Prism by the emerald beacon at the end of the pier',
       loop: 'Ride or drive Car 2066A north through the Loop Mountain Tunnel all the way back to Hit Avenue!'
     }
+  },
+  // === HIGH-STAKES MASTER-TIER MISSIONS (HARD CHALLENGES & MASSIVE CREDIT PAYOUTS) ===
+  'iron-commuter-marathon': {
+    id: 'iron-commuter-marathon',
+    title: 'Grand Twin-City Iron Marathon [HARD]',
+    reward: 950,
+    stationId: 'aurora-terminus',
+    steps: {
+      explore: 'Visit all 12 stations across both cities AND push Train 2066A past 75 MPH in manual drive!'
+    }
+  },
+  'high-roller-mogul': {
+    id: 'high-roller-mogul',
+    title: 'High-Roller Building Mogul [HARD]',
+    reward: 1100,
+    stationId: 'downtown-central',
+    steps: {
+      explore: 'Enter and explore 12 different building interiors across Nowhere City & Northstar City!'
+    }
+  },
+  'social-butterfly-pro': {
+    id: 'social-butterfly-pro',
+    title: 'Twin-City Syndicate Network [HARD]',
+    reward: 1250,
+    stationId: 'midtown-plaza',
+    steps: {
+      explore: 'Talk to 12 different named NPCs across Nowhere City & Northstar City!'
+    }
+  },
+  'streetball-dynasty': {
+    id: 'streetball-dynasty',
+    title: 'Undisputed Court Dynasty [HARD]',
+    reward: 1400,
+    stationId: 'downtown-central',
+    steps: {
+      explore: 'Win 3 full pickup basketball games at Nowhere Park Court!'
+    }
+  },
+  'outlaw-most-wanted': {
+    id: 'outlaw-most-wanted',
+    title: 'Most Wanted: Triple Escape [HARD]',
+    reward: 1600,
+    stationId: 'downtown-central',
+    steps: {
+      explore: 'Evade or defeat 3 Train Inspectors in live chases or street brawls!'
+    }
+  },
+  'nowhere-legend': {
+    id: 'nowhere-legend',
+    title: 'Nowhere Line Grandmaster [MASTER]',
+    reward: 2200,
+    stationId: 'hit-avenue',
+    steps: {
+      explore: 'Complete 15 quests across both cities to claim the 24K Sovereign Gold Crown & +2,200 CR!'
+    }
   }
 };
 
@@ -251,9 +306,13 @@ export class QuestManager {
     this.credits = 0;
     this.visitedStations = new Set(['hit-avenue']);
     this.visitedInteriors = new Set();
+    this.talkedNpcs = new Set();
     this.pettedCapybaras = new Set();
     this.collectedYuzuCrate = false;
     this.hit50Mph = false;
+    this.hit75Mph = false;
+    this.hoopsWins = 0;
+    this.inspectorEscapes = 0;
 
     this.state = {
       'first-commute': { status: 'available', stage: 'offer' },
@@ -277,7 +336,13 @@ export class QuestManager {
       'pinecrest-ranger': { status: 'available', stage: 'offer' },
       'tunnel-survey': { status: 'available', stage: 'offer' },
       'midnight-ramen-token': { status: 'available', stage: 'offer' },
-      'aurora-loop-run': { status: 'available', stage: 'offer' }
+      'aurora-loop-run': { status: 'available', stage: 'offer' },
+      'iron-commuter-marathon': { status: 'active', stage: 'explore' },
+      'high-roller-mogul': { status: 'active', stage: 'explore' },
+      'social-butterfly-pro': { status: 'active', stage: 'explore' },
+      'streetball-dynasty': { status: 'active', stage: 'explore' },
+      'outlaw-most-wanted': { status: 'active', stage: 'explore' },
+      'nowhere-legend': { status: 'active', stage: 'explore' }
     };
 
     this.trackedId = 'first-commute';
@@ -308,6 +373,28 @@ export class QuestManager {
     }
   }
 
+  _checkMasterQuests() {
+    if (this.visitedStations.size >= 12 && this.hit75Mph && this.state['iron-commuter-marathon']?.status !== 'completed') {
+      this._complete('iron-commuter-marathon');
+    }
+    if (this.visitedInteriors.size >= 12 && this.state['high-roller-mogul']?.status !== 'completed') {
+      this._complete('high-roller-mogul');
+    }
+    if (this.talkedNpcs.size >= 12 && this.state['social-butterfly-pro']?.status !== 'completed') {
+      this._complete('social-butterfly-pro');
+    }
+    if (this.hoopsWins >= 3 && this.state['streetball-dynasty']?.status !== 'completed') {
+      this._complete('streetball-dynasty');
+    }
+    if (this.inspectorEscapes >= 3 && this.state['outlaw-most-wanted']?.status !== 'completed') {
+      this._complete('outlaw-most-wanted');
+    }
+    const doneWithoutLegend = Object.entries(this.state).filter(([k, v]) => k !== 'nowhere-legend' && v.status === 'completed').length;
+    if (doneWithoutLegend >= 15 && this.state['nowhere-legend']?.status !== 'completed') {
+      this._complete('nowhere-legend');
+    }
+  }
+
   _complete(id) {
     const q = this.state[id];
     if (!q || q.status === 'completed') return;
@@ -316,6 +403,8 @@ export class QuestManager {
     const def = QUEST_DEFS[id];
     this.credits += def.reward;
     this._syncProps();
+
+    if (id !== 'nowhere-legend') this._checkMasterQuests();
 
     const order = Object.keys(QUEST_DEFS);
     const next = order.find((qid) => this.state[qid].status !== 'completed');
@@ -351,6 +440,7 @@ export class QuestManager {
       q.stage = 'return';
       if (this.onNotify) this.onNotify('All 3 downtown lobbies logged! Return to Chief Reyes inside Metro Bank.');
     }
+    this._checkMasterQuests();
   }
 
   onCustomizeOutfit() {
@@ -390,18 +480,22 @@ export class QuestManager {
   }
 
   onEvadeOrBeatInspector() {
+    this.inspectorEscapes += 1;
     const q = this.state['fare-evader'];
     if (q.status !== 'completed') {
       this._complete('fare-evader');
     }
+    this._checkMasterQuests();
   }
 
   onWinPickupBasketball() {
+    this.hoopsWins += 1;
     const q = this.state['king-of-court'];
     if (q.status === 'available') q.status = 'active';
     if (q.status === 'active') {
       this._complete('king-of-court');
     }
+    this._checkMasterQuests();
   }
 
   onPetCapybara(capyId, capyName) {
@@ -504,6 +598,10 @@ export class QuestManager {
   }
 
   onTalkToNamedNpc(npc, passValidated) {
+    if (npc && npc.id) {
+      this.talkedNpcs.add(npc.id);
+      this._checkMasterQuests();
+    }
     // Special interaction: Barista Nora hands over the Brass Bookmark for Arthur's quest!
     if (npc.id === 'nora') {
       const rq = this.state['rare-edition'];
@@ -552,7 +650,13 @@ export class QuestManager {
       if (!this.visitedStations.has(nearestStation.id)) {
         this.visitedStations.add(nearestStation.id);
         if (this.visitedStations.size >= 12) this._complete('full-line-explorer');
+        this._checkMasterQuests();
       }
+    }
+    if (train.manualDrive && Math.abs(train.getSpeedMph()) >= 75 && !this.hit75Mph) {
+      this.hit75Mph = true;
+      if (this.onNotify) this.onNotify('75 MPH Express Milestone reached for Grand Twin-City Iron Marathon!');
+      this._checkMasterQuests();
     }
 
     const q1 = this.state['first-commute'];
@@ -665,6 +769,19 @@ export class QuestManager {
     let objective = def.steps[q.stage] || 'All quests complete! Explore the Nowhere Line freely.';
     if (id === 'full-line-explorer') {
       objective = `Visit all 12 stations (${this.visitedStations.size} / 12 discovered)`;
+    } else if (id === 'iron-commuter-marathon') {
+      objective = `12 stations (${this.visitedStations.size}/12) & hit 75 MPH (${this.hit75Mph ? 'Done' : '0/1'})`;
+    } else if (id === 'high-roller-mogul') {
+      objective = `Explore 12 different building interiors (${this.visitedInteriors.size} / 12)`;
+    } else if (id === 'social-butterfly-pro') {
+      objective = `Talk to 12 different named NPCs (${this.talkedNpcs.size} / 12)`;
+    } else if (id === 'streetball-dynasty') {
+      objective = `Win 3 pickup basketball games (${this.hoopsWins} / 3)`;
+    } else if (id === 'outlaw-most-wanted') {
+      objective = `Evade or defeat 3 Train Inspectors (${this.inspectorEscapes} / 3)`;
+    } else if (id === 'nowhere-legend') {
+      const doneOther = Object.entries(this.state).filter(([k, v]) => k !== 'nowhere-legend' && v.status === 'completed').length;
+      objective = `Complete 15 quests across both cities (${doneOther} / 15)`;
     } else if (id === 'capybara-whisperer' && q.stage === 'collect') {
       const pCount = Math.min(3, this.pettedCapybaras.size);
       objective = `Pet 3 capybaras (${pCount}/3) & grab Yuzu Crate (${this.collectedYuzuCrate ? 'Done' : '0/1'})`;
@@ -689,8 +806,12 @@ export class QuestManager {
       credits: this.credits,
       trackedId: this.trackedId,
       hit50Mph: this.hit50Mph,
+      hit75Mph: this.hit75Mph,
+      hoopsWins: this.hoopsWins,
+      inspectorEscapes: this.inspectorEscapes,
       visitedStations: Array.from(this.visitedStations),
       visitedInteriors: Array.from(this.visitedInteriors),
+      talkedNpcs: Array.from(this.talkedNpcs),
       pettedCapybaras: Array.from(this.pettedCapybaras),
       collectedYuzuCrate: this.collectedYuzuCrate,
       state: JSON.parse(JSON.stringify(this.state))
@@ -702,8 +823,12 @@ export class QuestManager {
     if (typeof data.credits === 'number') this.credits = data.credits;
     if (data.trackedId && QUEST_DEFS[data.trackedId]) this.trackedId = data.trackedId;
     if (typeof data.hit50Mph === 'boolean') this.hit50Mph = data.hit50Mph;
+    if (typeof data.hit75Mph === 'boolean') this.hit75Mph = data.hit75Mph;
+    if (typeof data.hoopsWins === 'number') this.hoopsWins = data.hoopsWins;
+    if (typeof data.inspectorEscapes === 'number') this.inspectorEscapes = data.inspectorEscapes;
     if (Array.isArray(data.visitedStations)) this.visitedStations = new Set(data.visitedStations);
     if (Array.isArray(data.visitedInteriors)) this.visitedInteriors = new Set(data.visitedInteriors);
+    if (Array.isArray(data.talkedNpcs)) this.talkedNpcs = new Set(data.talkedNpcs);
     if (Array.isArray(data.pettedCapybaras)) this.pettedCapybaras = new Set(data.pettedCapybaras);
     if (typeof data.collectedYuzuCrate === 'boolean') this.collectedYuzuCrate = data.collectedYuzuCrate;
     if (data.state && typeof data.state === 'object') {

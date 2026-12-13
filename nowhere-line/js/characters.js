@@ -1,6 +1,6 @@
-import { Mesh3D, Node3D, createMaterial, geoBox, geoCone, geoCylinder, geoPlane, geoSphere, parseRGB } from './gl.js?v=40';
-import { createContactShadowTexture, createDenimTexture, createFabricWeaveTexture, createHumanFaceTexture } from './textures.js?v=40';
-import { PLATFORM_Y, STATION_SPECS } from './world.js?v=40';
+import { Mesh3D, Node3D, createMaterial, geoBox, geoCone, geoCylinder, geoPlane, geoSphere, parseRGB } from './gl.js?v=42';
+import { createContactShadowTexture, createDenimTexture, createFabricWeaveTexture, createHumanFaceTexture } from './textures.js?v=42';
+import { PLATFORM_Y, STATION_SPECS } from './world.js?v=42';
 
 export const PLAYER_PROFILES = {
   noah: {
@@ -209,6 +209,82 @@ export function createHumanRig(profile) {
   bagMesh.visible = profile.bag !== 'none';
   torso.add(bagMesh);
 
+  // =========================================================================
+  // REAL 3D WEARABLE SHOP ASSETS (HATS, GLASSES, BACK GEAR, CHAINS & LUXURY!)
+  // =========================================================================
+  const hatMainMat = createMaterial({ color: '#1e293b', roughness: 0.55 });
+  const hatAccentMat = createMaterial({ color: '#f59e0b', roughness: 0.35, metalness: 0.55 });
+  const goldLuxuryMat = createMaterial({ color: '#fbbf24', emissive: '#d97706', emissiveIntensity: 0.25, roughness: 0.18, metalness: 0.92 });
+  const rubyGemMat = createMaterial({ color: '#ef4444', emissive: '#ef4444', emissiveIntensity: 0.85, roughness: 0.15 });
+  const neonGearMat = createMaterial({ color: '#22d3ee', emissive: '#22d3ee', emissiveIntensity: 1.45, roughness: 0.2 });
+  const glassLensMat = createMaterial({ color: '#090d16', roughness: 0.12, metalness: 0.85 });
+  const backMainMat = createMaterial({ color: '#334155', roughness: 0.38, metalness: 0.65 });
+  const backAccentMat = createMaterial({ color: '#22d3ee', emissive: '#22d3ee', emissiveIntensity: 1.1, roughness: 0.25 });
+  const wingHoloMat = createMaterial({ color: '#38bdf8', emissive: '#38bdf8', emissiveIntensity: 1.25, transparent: true, opacity: 0.68, doubleSided: true });
+
+  // 3D Back Gear Attachments (Jetpack, Cape, Katana, Acoustic Guitar, Aurora Wings)
+  const backGearNodes = {};
+
+  // 1) Twin-Thruster Cyber Jetpack
+  const jetpackNode = new Node3D();
+  jetpackNode.visible = false;
+  jetpackNode.add(new Mesh3D(geoBox(0.26 * s, 0.32 * s, 0.12 * s), backMainMat).setPos(0, 0.33 * s, -0.18 * s));
+  [-0.095, 0.095].forEach((tx) => {
+    jetpackNode.add(new Mesh3D(geoCylinder(0.055 * s, 0.062 * s, 0.36 * s, 12), backMainMat).setPos(tx * s, 0.31 * s, -0.22 * s));
+    jetpackNode.add(new Mesh3D(geoCone(0.062 * s, 0.09 * s, 10), backAccentMat).setPos(tx * s, 0.10 * s, -0.22 * s).setRot(Math.PI, 0, 0));
+    jetpackNode.add(new Mesh3D(geoSphere(0.042 * s, 8, 6), neonGearMat).setPos(tx * s, 0.04 * s, -0.22 * s));
+  });
+  torso.add(jetpackNode);
+  backGearNodes.jetpack = jetpackNode;
+
+  // 2) Royal Flowing Transit Cape
+  const capeNode = new Node3D();
+  capeNode.visible = false;
+  capeNode.add(new Mesh3D(geoBox(0.42 * s, 0.84 * s, 0.035 * s), backMainMat).setPos(0, 0.10 * s, -0.19 * s).setRot(0.10, 0, 0));
+  capeNode.add(new Mesh3D(geoBox(0.44 * s, 0.06 * s, 0.05 * s), goldLuxuryMat).setPos(0, 0.51 * s, -0.14 * s));
+  [-0.17, 0.17].forEach((cx) => {
+    capeNode.add(new Mesh3D(geoSphere(0.032 * s, 8, 6), goldLuxuryMat).setPos(cx * s, 0.52 * s, 0.06 * s));
+  });
+  torso.add(capeNode);
+  backGearNodes.cape = capeNode;
+
+  // 3) Northstar Cyber Katana Scabbard (mounted diagonally)
+  const katanaNode = new Node3D().setPos(0.02 * s, 0.34 * s, -0.19 * s).setRot(0, 0, -0.56);
+  katanaNode.visible = false;
+  katanaNode.add(new Mesh3D(geoBox(0.045 * s, 0.88 * s, 0.032 * s), backMainMat).setPos(0, -0.06 * s, 0));
+  katanaNode.add(new Mesh3D(geoBox(0.11 * s, 0.024 * s, 0.065 * s), goldLuxuryMat).setPos(0, 0.38 * s, 0));
+  katanaNode.add(new Mesh3D(geoCylinder(0.022 * s, 0.022 * s, 0.24 * s, 8), backAccentMat).setPos(0, 0.50 * s, 0));
+  torso.add(katanaNode);
+  backGearNodes.katana = katanaNode;
+
+  // 4) Acoustic Busker Guitar (slung diagonally)
+  const guitarNode = new Node3D().setPos(-0.02 * s, 0.30 * s, -0.20 * s).setRot(0, 0, 0.48);
+  guitarNode.visible = false;
+  guitarNode.add(new Mesh3D(geoCylinder(0.16 * s, 0.16 * s, 0.08 * s, 14), backMainMat).setPos(0, -0.14 * s, 0).setRot(Math.PI * 0.5, 0, 0));
+  guitarNode.add(new Mesh3D(geoCylinder(0.12 * s, 0.12 * s, 0.08 * s, 12), backMainMat).setPos(0, 0.04 * s, 0).setRot(Math.PI * 0.5, 0, 0));
+  guitarNode.add(new Mesh3D(geoCylinder(0.048 * s, 0.048 * s, 0.086 * s, 10), glassLensMat).setPos(0, -0.06 * s, 0).setRot(Math.PI * 0.5, 0, 0));
+  guitarNode.add(new Mesh3D(geoBox(0.046 * s, 0.46 * s, 0.028 * s), backAccentMat).setPos(0, 0.34 * s, 0));
+  guitarNode.add(new Mesh3D(geoBox(0.075 * s, 0.11 * s, 0.032 * s), backMainMat).setPos(0, 0.58 * s, 0));
+  torso.add(guitarNode);
+  backGearNodes.guitar = guitarNode;
+
+  // 5) Holographic Aurora Neon Wings
+  const wingsNode = new Node3D().setPos(0, 0.36 * s, -0.18 * s);
+  wingsNode.visible = false;
+  [-1, 1].forEach((side) => {
+    wingsNode.add(new Mesh3D(geoBox(0.56 * s, 0.24 * s, 0.022 * s), wingHoloMat).setPos(side * 0.34 * s, 0.12 * s, -0.06 * s).setRot(0, side * -0.28, side * 0.32));
+    wingsNode.add(new Mesh3D(geoBox(0.42 * s, 0.16 * s, 0.022 * s), backAccentMat).setPos(side * 0.28 * s, -0.06 * s, -0.08 * s).setRot(0, side * -0.32, side * -0.18));
+  });
+  torso.add(wingsNode);
+  backGearNodes.wings = wingsNode;
+
+  // 3D 24K Gold Cuban Chain + Medallion on chest
+  const goldChainNode = new Node3D();
+  goldChainNode.visible = false;
+  goldChainNode.add(new Mesh3D(geoCylinder(0.115 * s, 0.125 * s, 0.026 * s, 14), goldLuxuryMat).setPos(0, 0.52 * s, 0.02 * s).setScale(1.12, 1.0, 0.92).setRot(0.35, 0, 0));
+  goldChainNode.add(new Mesh3D(geoCylinder(0.038 * s, 0.038 * s, 0.016 * s, 12), goldLuxuryMat).setPos(0, 0.43 * s, 0.142 * s).setRot(Math.PI * 0.5, 0, 0));
+  torso.add(goldChainNode);
+
   // Realistic Smooth Human Head with Painted Anatomical Face Texture (ZERO doll eyeballs or hair-in-eyes!)
   const headGroup = new Node3D().setPos(0, 0.59 * s, 0.004 * s);
   torso.add(headGroup);
@@ -238,6 +314,83 @@ export function createHumanRig(profile) {
     // Subtle natural swept top hair volume strictly above forehead
     headGroup.add(new Mesh3D(geoSphere(0.082 * s, 12, 8), hairMat).setPos(0.006 * s, 0.288 * s, -0.004 * s).setScale(1.08, 0.56, 1.12).setRot(-0.14, 0, 0));
   }
+
+  // 3D Wearable Headwear (Beanie, Baseball Cap, Fedora, Velvet Top Hat, 24K Gold Crown, Cyber Helmet)
+  const hatNodes = {};
+
+  const beanieNode = new Node3D();
+  beanieNode.visible = false;
+  beanieNode.add(new Mesh3D(geoSphere(0.112 * s, 14, 10), hatMainMat).setPos(0, 0.282 * s, -0.005 * s).setScale(0.96, 0.82, 1.02));
+  beanieNode.add(new Mesh3D(geoCylinder(0.112 * s, 0.110 * s, 0.042 * s, 14), hatAccentMat).setPos(0, 0.258 * s, -0.004 * s));
+  beanieNode.add(new Mesh3D(geoSphere(0.032 * s, 8, 6), hatAccentMat).setPos(0, 0.365 * s, -0.015 * s));
+  headGroup.add(beanieNode);
+  hatNodes.beanie = beanieNode;
+
+  const capNode = new Node3D();
+  capNode.visible = false;
+  capNode.add(new Mesh3D(geoSphere(0.110 * s, 14, 10), hatMainMat).setPos(0, 0.278 * s, -0.004 * s).setScale(0.96, 0.72, 1.02));
+  capNode.add(new Mesh3D(geoBox(0.155 * s, 0.014 * s, 0.105 * s), hatAccentMat).setPos(0, 0.258 * s, 0.095 * s).setRot(0.14, 0, 0));
+  headGroup.add(capNode);
+  hatNodes.cap = capNode;
+
+  const fedoraNode = new Node3D();
+  fedoraNode.visible = false;
+  fedoraNode.add(new Mesh3D(geoCylinder(0.185 * s, 0.188 * s, 0.014 * s, 16), hatMainMat).setPos(0, 0.268 * s, 0).setScale(0.94, 1.0, 1.12));
+  fedoraNode.add(new Mesh3D(geoCylinder(0.095 * s, 0.112 * s, 0.105 * s, 14), hatMainMat).setPos(0, 0.322 * s, -0.005 * s));
+  fedoraNode.add(new Mesh3D(geoCylinder(0.110 * s, 0.114 * s, 0.024 * s, 14), hatAccentMat).setPos(0, 0.285 * s, -0.005 * s));
+  headGroup.add(fedoraNode);
+  hatNodes.fedora = fedoraNode;
+
+  const tophatNode = new Node3D();
+  tophatNode.visible = false;
+  tophatNode.add(new Mesh3D(geoCylinder(0.175 * s, 0.178 * s, 0.016 * s, 16), hatMainMat).setPos(0, 0.268 * s, 0));
+  tophatNode.add(new Mesh3D(geoCylinder(0.114 * s, 0.104 * s, 0.21 * s, 16), hatMainMat).setPos(0, 0.378 * s, 0));
+  tophatNode.add(new Mesh3D(geoCylinder(0.108 * s, 0.108 * s, 0.032 * s, 16), goldLuxuryMat).setPos(0, 0.295 * s, 0));
+  headGroup.add(tophatNode);
+  hatNodes.tophat = tophatNode;
+
+  const crownNode = new Node3D();
+  crownNode.visible = false;
+  crownNode.add(new Mesh3D(geoCylinder(0.114 * s, 0.106 * s, 0.055 * s, 14), goldLuxuryMat).setPos(0, 0.292 * s, 0));
+  for (let p = 0; p < 5; p++) {
+    const ang = (p / 5) * Math.PI * 2;
+    crownNode.add(new Mesh3D(geoCone(0.028 * s, 0.072 * s, 4), goldLuxuryMat).setPos(Math.sin(ang) * 0.096 * s, 0.348 * s, Math.cos(ang) * 0.096 * s));
+  }
+  crownNode.add(new Mesh3D(geoSphere(0.020 * s, 8, 6), rubyGemMat).setPos(0, 0.300 * s, 0.112 * s));
+  headGroup.add(crownNode);
+  hatNodes.crown = crownNode;
+
+  const helmetNode = new Node3D();
+  helmetNode.visible = false;
+  helmetNode.add(new Mesh3D(geoSphere(0.132 * s, 16, 12), hatMainMat).setPos(0, 0.215 * s, -0.005 * s).setScale(0.95, 1.06, 1.04));
+  helmetNode.add(new Mesh3D(geoBox(0.185 * s, 0.058 * s, 0.065 * s), neonGearMat).setPos(0, 0.210 * s, 0.102 * s));
+  headGroup.add(helmetNode);
+  hatNodes.helmet = helmetNode;
+
+  // 3D Wearable Eyewear (Aviators, Cyber Neon Shades, Gold Frames)
+  const glassesNodes = {};
+
+  const aviatorsNode = new Node3D().setPos(0, 0.200 * s, 0.104 * s);
+  aviatorsNode.visible = false;
+  aviatorsNode.add(new Mesh3D(geoBox(0.058 * s, 0.042 * s, 0.012 * s), glassLensMat).setPos(-0.042 * s, 0, 0));
+  aviatorsNode.add(new Mesh3D(geoBox(0.058 * s, 0.042 * s, 0.012 * s), glassLensMat).setPos(0.042 * s, 0, 0));
+  aviatorsNode.add(new Mesh3D(geoBox(0.155 * s, 0.010 * s, 0.014 * s), goldLuxuryMat).setPos(0, 0.018 * s, 0.002 * s));
+  headGroup.add(aviatorsNode);
+  glassesNodes.aviators = aviatorsNode;
+
+  const neonShadesNode = new Node3D().setPos(0, 0.202 * s, 0.106 * s);
+  neonShadesNode.visible = false;
+  neonShadesNode.add(new Mesh3D(geoBox(0.168 * s, 0.044 * s, 0.018 * s), neonGearMat));
+  headGroup.add(neonShadesNode);
+  glassesNodes['neon-shades'] = neonShadesNode;
+
+  const goldFramesNode = new Node3D().setPos(0, 0.200 * s, 0.104 * s);
+  goldFramesNode.visible = false;
+  goldFramesNode.add(new Mesh3D(geoCylinder(0.028 * s, 0.028 * s, 0.012 * s, 12), goldLuxuryMat).setPos(-0.040 * s, 0, 0).setRot(Math.PI * 0.5, 0, 0));
+  goldFramesNode.add(new Mesh3D(geoCylinder(0.028 * s, 0.028 * s, 0.012 * s, 12), goldLuxuryMat).setPos(0.040 * s, 0, 0).setRot(Math.PI * 0.5, 0, 0));
+  goldFramesNode.add(new Mesh3D(geoBox(0.032 * s, 0.008 * s, 0.010 * s), goldLuxuryMat));
+  headGroup.add(goldFramesNode);
+  glassesNodes['gold-frames'] = goldFramesNode;
 
   // Smooth Natural Articulated Arms
   function makeArm(side) {
@@ -306,13 +459,49 @@ export function createHumanRig(profile) {
       if (outfit.scarf) scarfMat.color = parseRGB(outfit.scarf);
       if (outfit.pants) pantsMat.color = parseRGB(outfit.pants);
       if (outfit.shoes) shoeMat.color = parseRGB(outfit.shoes);
-      if (outfit.bag !== undefined) {
-        if (outfit.bag === 'none') {
+      if (outfit.bag !== undefined || outfit.backGear !== undefined) {
+        Object.values(backGearNodes).forEach((n) => { n.visible = false; });
+        if (outfit.backGear && outfit.backGear !== 'none' && backGearNodes[outfit.backGear]) {
           bagMesh.visible = false;
-        } else {
+          backGearNodes[outfit.backGear].visible = true;
+          if (outfit.backColor) backMainMat.color = parseRGB(outfit.backColor);
+          if (outfit.backAccent) {
+            backAccentMat.color = parseRGB(outfit.backAccent);
+            backAccentMat.emissive = parseRGB(outfit.backAccent);
+            wingHoloMat.color = parseRGB(outfit.backAccent);
+            wingHoloMat.emissive = parseRGB(outfit.backAccent);
+          }
+        } else if (outfit.bag === 'none') {
+          bagMesh.visible = false;
+        } else if (outfit.bag) {
           bagMesh.visible = true;
           bagMat.color = parseRGB(outfit.bag);
         }
+      }
+      if (outfit.hat !== undefined) {
+        Object.values(hatNodes).forEach((n) => { n.visible = false; });
+        if (outfit.hat && outfit.hat !== 'none' && hatNodes[outfit.hat]) {
+          hatNodes[outfit.hat].visible = true;
+          if (outfit.hatColor) hatMainMat.color = parseRGB(outfit.hatColor);
+          if (outfit.hatAccent) {
+            hatAccentMat.color = parseRGB(outfit.hatAccent);
+            neonGearMat.color = parseRGB(outfit.hatAccent);
+            neonGearMat.emissive = parseRGB(outfit.hatAccent);
+          }
+        }
+      }
+      if (outfit.glasses !== undefined) {
+        Object.values(glassesNodes).forEach((n) => { n.visible = false; });
+        if (outfit.glasses && outfit.glasses !== 'none' && glassesNodes[outfit.glasses]) {
+          glassesNodes[outfit.glasses].visible = true;
+          if (outfit.glassesColor) {
+            neonGearMat.color = parseRGB(outfit.glassesColor);
+            neonGearMat.emissive = parseRGB(outfit.glassesColor);
+          }
+        }
+      }
+      if (outfit.chain !== undefined) {
+        goldChainNode.visible = Boolean(outfit.chain && outfit.chain !== 'none');
       }
     },
     animate(dt, speed, sprinting = false, airborne = false, seated = false) {
