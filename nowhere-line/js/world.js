@@ -653,7 +653,7 @@ export function buildWorld(root) {
      HARBOR PIER LANDMARK: REFLECTIVE BAY, WOODEN PIER, SAILBOATS & LIGHTHOUSE
      ========================================================================= */
   const waterMat = createMaterial({ map: createWaterTexture(), roughness: 0.07, metalness: 0.35, wetness: 0.95, doubleSided: true, castShadow: false });
-  root.add(new Mesh3D(geoPlane(240, 340), waterMat).setPos(130, -0.1, 1080).setRot(-Math.PI / 2, 0, 0));
+  root.add(new Mesh3D(geoPlane(280, 380), waterMat).setPos(142, -0.1, 1080).setRot(-Math.PI / 2, 0, 0));
 
   // Walkable wooden pier extending from Harbor Pier right platform out over the bay!
   const pierDeck = new Mesh3D(geoBox(24, 0.35, 30), pierWoodMat).setPos(18.5, 0.25, 1080);
@@ -839,6 +839,163 @@ export function buildWorld(root) {
 
   root.add(islandGroup);
 
+  // =========================================================================
+  // 4 MORE PLAYABLE HARBOR BAY ISLANDS (CANNON COVE, MINI-GOLF ATOLL,
+  // BEACON PARKOUR SPIRE & SUNSET REEF) — SAIL BETWEEN ALL 5 ISLANDS!
+  // =========================================================================
+  const harborIslands = [
+    {
+      id: 'treasure-island', name: 'Treasure Island', cx: 128, cz: 1080, radius: 15.0, grassRadius: 11.4,
+      jetty: { minX: 107.4, maxX: 116.8, minZ: 1077.5, maxZ: 1082.5 },
+      dockSpawn: { x: 111.0, y: 0.45, z: 1080, yaw: Math.PI * 0.5 },
+      boatPark: { x: 106.2, z: 1080, yaw: Math.PI },
+      jettyAct: { x: 110.5, z: 1080 }
+    },
+    {
+      id: 'cannon-cove', name: 'Cannon Cove Island', cx: 186, cz: 1018, radius: 15.5, grassRadius: 11.8,
+      jetty: { minX: 165.4, maxX: 174.8, minZ: 1015.5, maxZ: 1020.5 },
+      dockSpawn: { x: 169.0, y: 0.45, z: 1018, yaw: Math.PI * 0.5 },
+      boatPark: { x: 164.2, z: 1018, yaw: Math.PI },
+      jettyAct: { x: 168.5, z: 1018 }
+    },
+    {
+      id: 'minigolf-atoll', name: 'Mini-Golf Atoll', cx: 184, cz: 1146, radius: 15.5, grassRadius: 11.8,
+      jetty: { minX: 163.4, maxX: 172.8, minZ: 1143.5, maxZ: 1148.5 },
+      dockSpawn: { x: 167.0, y: 0.45, z: 1146, yaw: Math.PI * 0.5 },
+      boatPark: { x: 162.2, z: 1146, yaw: Math.PI },
+      jettyAct: { x: 166.5, z: 1146 }
+    },
+    {
+      id: 'parkour-spire', name: 'Beacon Parkour Island', cx: 112, cz: 976, radius: 15.0, grassRadius: 11.4,
+      jetty: { minX: 109.5, maxX: 114.5, minZ: 987.2, maxZ: 996.6 },
+      dockSpawn: { x: 112.0, y: 0.45, z: 993.0, yaw: Math.PI },
+      boatPark: { x: 112.0, z: 997.8, yaw: Math.PI * 0.5 },
+      jettyAct: { x: 112.0, z: 993.5 }
+    },
+    {
+      id: 'sunset-reef', name: 'Sunset Reef Island', cx: 112, cz: 1184, radius: 15.0, grassRadius: 11.4,
+      jetty: { minX: 109.5, maxX: 114.5, minZ: 1163.4, maxZ: 1172.8 },
+      dockSpawn: { x: 112.0, y: 0.45, z: 1167.0, yaw: 0 },
+      boatPark: { x: 112.0, z: 1162.2, yaw: -Math.PI * 0.5 },
+      jettyAct: { x: 112.0, z: 1166.5 }
+    }
+  ];
+
+  function buildIslandBase(isl, beaconColor) {
+    const g = new Node3D().setPos(isl.cx, 0, isl.cz);
+    g.add(new Mesh3D(geoCylinder(isl.radius, isl.radius + 3.0, 0.85, 22), islandSandMat).setPos(0, 0.12, 0));
+    g.add(new Mesh3D(geoCylinder(isl.grassRadius, isl.grassRadius + 2.0, 0.52, 20), islandGrassMat).setPos(0, 0.62, 0));
+    // Wooden Jetty Dock aligned to isl.jetty
+    const jw = isl.jetty.maxX - isl.jetty.minX;
+    const jd = isl.jetty.maxZ - isl.jetty.minZ;
+    const jcx = (isl.jetty.minX + isl.jetty.maxX) * 0.5 - isl.cx;
+    const jcz = (isl.jetty.minZ + isl.jetty.maxZ) * 0.5 - isl.cz;
+    g.add(new Mesh3D(geoBox(jw, 0.34, jd), pierWoodMat).setPos(jcx, 0.28, jcz));
+    // Tall glowing harbor beacon lantern at the jetty entrance so every island is easy to spot across the water!
+    g.add(new Mesh3D(geoCylinder(0.10, 0.14, 3.8, 8), woodMat).setPos(jcx, 2.0, jcz + (jw > jd ? -1.8 : 0)));
+    const bMat = createMaterial({ color: beaconColor, emissive: beaconColor, emissiveIntensity: 2.2 });
+    g.add(new Mesh3D(geoSphere(0.32, 10, 8), bMat).setPos(jcx, 4.1, jcz + (jw > jd ? -1.8 : 0)));
+    const iLight = new PointLight3D(beaconColor, 14, 38).setPos(isl.cx, 4.2, isl.cz);
+    root.add(iLight);
+    lampLights.push({ light: iLight, stationZ: 1080, baseIntensity: 14, range: 190 });
+    root.add(g);
+    return g;
+  }
+
+  // --- ISLAND 2: CANNON COVE (x = 186, z = 1018) — Playable 3D Naval Cannon vs Sea Buoys! ---
+  const cannonIsl = buildIslandBase(harborIslands[1], '#f97316');
+  // Stone fort parapet & rotating 3D brass naval cannon facing East (toward sea buoys!)
+  cannonIsl.add(new Mesh3D(geoBox(1.2, 1.15, 7.6), islandRockMat).setPos(7.5, 1.38, 0));
+  obstacles.push({ minX: 192.8, maxX: 194.2, minZ: 1014.0, maxZ: 1022.0, bottomY: 0.85, topY: 1.98 });
+  const cannonMount = new Node3D().setPos(6.0, 1.32, 0);
+  cannonMount.add(new Mesh3D(geoBox(1.2, 0.55, 0.85), chestWoodMat).setPos(0, 0.0, 0));
+  const cannonBarrelPivot = new Node3D().setPos(0, 0.38, 0);
+  cannonBarrelPivot.add(new Mesh3D(geoCylinder(0.20, 0.28, 2.1, 12), boatBrassMat).setPos(0.55, 0.08, 0).setRot(0, 0, -1.42));
+  cannonMount.add(cannonBarrelPivot);
+  cannonIsl.add(cannonMount);
+  // 3 Floating Red/White Sea Target Buoys bobbing east of Cannon Cove!
+  const cannonBuoys = [];
+  [-5.0, 0, 5.0].forEach((bz, bi) => {
+    const bNode = new Node3D().setPos(214 + (bi === 1 ? 4 : 0), 0.2, 1018 + bz);
+    bNode.add(new Mesh3D(geoCylinder(0.95, 1.15, 0.75, 12), redMat).setPos(0, 0.35, 0));
+    bNode.add(new Mesh3D(geoCylinder(0.55, 0.75, 1.05, 12), whiteMat).setPos(0, 1.15, 0));
+    bNode.add(new Mesh3D(geoSphere(0.32, 8, 6), createMaterial({ color: '#facc15', emissive: '#eab308', emissiveIntensity: 1.8 })).setPos(0, 1.92, 0));
+    root.add(bNode);
+    cannonBuoys.push({ node: bNode, x: 214 + (bi === 1 ? 4 : 0), z: 1018 + bz, phase: bi * 1.6 });
+  });
+
+  // --- ISLAND 3: MINI-GOLF ATOLL (x = 184, z = 1146) — Playable 3D Coastal Putting Green! ---
+  const golfIsl = buildIslandBase(harborIslands[2], '#34d399');
+  const turfMat = createMaterial({ color: '#16a34a', roughness: 0.72, castShadow: false });
+  const golfCupMat = createMaterial({ color: '#090d16', roughness: 0.9 });
+  // Putting green strip, wooden border rails, cup & red flagstick!
+  golfIsl.add(new Mesh3D(geoBox(13.5, 0.14, 5.2), turfMat).setPos(1.2, 0.90, 0));
+  golfIsl.add(new Mesh3D(geoBox(13.8, 0.24, 0.24), chestWoodMat).setPos(1.2, 0.98, -2.65));
+  golfIsl.add(new Mesh3D(geoBox(13.8, 0.24, 0.24), chestWoodMat).setPos(1.2, 0.98, 2.65));
+  golfIsl.add(new Mesh3D(geoBox(0.24, 0.24, 5.5), chestWoodMat).setPos(8.0, 0.98, 0));
+  golfIsl.add(new Mesh3D(geoCylinder(0.22, 0.22, 0.06, 12), golfCupMat).setPos(6.6, 0.96, 0));
+  golfIsl.add(new Mesh3D(geoCylinder(0.035, 0.035, 2.3, 6), whiteMat).setPos(6.6, 2.1, 0));
+  golfIsl.add(new Mesh3D(geoBox(0.75, 0.42, 0.05), redMat).setPos(6.22, 3.0, 0));
+  // Palms around Mini-Golf Atoll
+  [[-4.5, -7.2], [5.8, -6.8], [5.8, 6.8], [-4.5, 7.2]].forEach(([ox, oz]) => {
+    golfIsl.add(new Mesh3D(geoCylinder(0.18, 0.28, 5.6, 8), woodMat).setPos(ox, 3.6, oz));
+    golfIsl.add(new Mesh3D(geoSphere(1.8, 10, 8), islandPalmMat).setPos(ox, 6.7, oz));
+    solidCylinders.push({ x: 184 + ox, z: 1146 + oz, r: 0.38, minY: 0, maxY: 7.5 });
+  });
+
+  // --- ISLAND 4: BEACON PARKOUR SPIRE (x = 112, z = 976) — 7-Step 3D Jumping Pillar Challenge! ---
+  const parkourIsl = buildIslandBase(harborIslands[3], '#38bdf8');
+  const parkourPlatMat = createMaterial({ map: createWoodPlankTexture('#64748b', 2, 2), color: '#94a3b8', roughness: 0.62 });
+  const parkourGlowMat = createMaterial({ color: '#38bdf8', emissive: '#0ea5e9', emissiveIntensity: 1.5 });
+  const parkourSteps = [
+    { ox: -5.2, oz: 4.8, y: 1.65, r: 1.9 },
+    { ox: -6.8, oz: 0.5, y: 2.40, r: 1.8 },
+    { ox: -4.2, oz: -4.5, y: 3.15, r: 1.8 },
+    { ox: 1.2, oz: -6.0, y: 3.90, r: 1.8 },
+    { ox: 5.8, oz: -2.8, y: 4.65, r: 1.8 },
+    { ox: 4.5, oz: 2.8, y: 5.40, r: 1.8 },
+    { ox: 0.0, oz: 0.0, y: 6.20, r: 2.5 } // Summit Platform!
+  ];
+  parkourSteps.forEach((st, idx) => {
+    const h = st.y - 0.6;
+    parkourIsl.add(new Mesh3D(geoCylinder(st.r, st.r * 1.08, h, 12), parkourPlatMat).setPos(st.ox, 0.6 + h * 0.5, st.oz));
+    parkourIsl.add(new Mesh3D(geoCylinder(st.r + 0.05, st.r + 0.05, 0.10, 12), idx === 6 ? chestGoldMat : parkourGlowMat).setPos(st.ox, st.y, st.oz));
+    obstacles.push({
+      minX: 112 + st.ox - st.r * 0.82, maxX: 112 + st.ox + st.r * 0.82,
+      minZ: 976 + st.oz - st.r * 0.82, maxZ: 976 + st.oz + st.r * 0.82,
+      bottomY: 0.6, topY: st.y + 0.06
+    });
+  });
+  // Summit Beacon Brazier at top of pillar 7 (112, 6.26, 976)
+  const summitBeaconMat = createMaterial({ color: '#64748b', emissive: '#0284c7', emissiveIntensity: 0.45, roughness: 0.2 });
+  const summitBeaconOrb = new Mesh3D(geoSphere(0.55, 12, 10), summitBeaconMat).setPos(0, 7.35, 0);
+  parkourIsl.add(new Mesh3D(geoCylinder(0.32, 0.48, 0.9, 10), islandRockMat).setPos(0, 6.65, 0));
+  parkourIsl.add(summitBeaconOrb);
+  function setParkourBeaconLit(lit) {
+    summitBeaconMat.color = parseRGB(lit ? '#fef08a' : '#64748b');
+    summitBeaconMat.emissive = parseRGB(lit ? '#facc15' : '#0284c7');
+    summitBeaconMat.emissiveIntensity = lit ? 2.6 : 0.45;
+  }
+
+  // --- ISLAND 5: SUNSET REEF (x = 112, z = 1184) — Captain Mara's Trivia + 3D Ring-Toss! ---
+  const reefIsl = buildIslandBase(harborIslands[4], '#ec4899');
+  // Bronze Tide-Bell Shrine & Captain Mara NPC
+  reefIsl.add(new Mesh3D(geoBox(0.35, 3.2, 0.35), woodMat).setPos(-4.2, 2.3, 1.2));
+  reefIsl.add(new Mesh3D(geoBox(0.35, 3.2, 0.35), woodMat).setPos(-1.6, 2.3, 1.2));
+  reefIsl.add(new Mesh3D(geoBox(3.4, 0.32, 0.48), woodMat).setPos(-2.9, 3.9, 1.2));
+  reefIsl.add(new Mesh3D(geoCone(0.52, 0.85, 10), boatBrassMat).setPos(-2.9, 3.2, 1.2));
+  const maraNpc = makeCarExitDriver('#ec4899');
+  maraNpc.root.visible = true;
+  maraNpc.root.setPos(112 - 2.9, 0.88, 1184 + 2.4).setRot(0, Math.PI, 0);
+  root.add(maraNpc.root);
+  solidCylinders.push({ x: 112 - 2.9, z: 1184 + 2.4, r: 0.42, minY: 0, maxY: 2.5 });
+  // 3D Driftwood Ring-Toss Posts on East side of Sunset Reef (world x = 119.5, z = 1181, 1184, 1187)
+  [-3.0, 0, 3.0].forEach((rz) => {
+    reefIsl.add(new Mesh3D(geoCylinder(0.28, 0.34, 0.16, 10), islandRockMat).setPos(7.5, 0.96, rz));
+    reefIsl.add(new Mesh3D(geoCylinder(0.08, 0.09, 1.25, 8), boatBrassMat).setPos(7.5, 1.62, rz));
+    solidCylinders.push({ x: 119.5, z: 1184 + rz, r: 0.34, minY: 0, maxY: 2.3 });
+  });
+
   const islandChest = {
     lidPivot: chestLidPivot,
     opened: false,
@@ -849,6 +1006,9 @@ export function buildWorld(root) {
   }
   function setHarborBoatTransform(x, y, z, yaw, roll = 0) {
     harborBoat.setPos(x, y, z).setRot(0, yaw, roll);
+  }
+  function setCannonAim(yawOffset) {
+    cannonBarrelPivot.rotation.y = yawOffset;
   }
 
   /* =========================================================================
@@ -2076,10 +2236,19 @@ export function buildWorld(root) {
     // Dream Alley
     { id: 'act-dream-yuzu', x: 14.5, z: 706, radius: 3.2, mood: 'is-seat', kind: 'yuzu-stand', label: 'Drink Fresh Yuzu Lemonade (+100% Energy)' },
     { id: 'act-dream-paint', x: 18.5, z: 736, radius: 3.2, mood: 'is-quest', kind: 'easel-paint', label: 'Paint Valley Landscape on Easel' },
-    // Harbor Pier & Treasure Island Boat + 1,000 CR Chest!
-    { id: 'act-harbor-boat-go', x: 29.5, z: 1080, radius: 3.6, mood: 'is-train', kind: 'boat-to-island', label: 'Ride Harbor Boat to Treasure Island' },
-    { id: 'act-island-boat-back', x: 110.5, z: 1080, radius: 3.8, mood: 'is-train', kind: 'boat-to-pier', label: 'Ride Boat Back to Harbor Pier' },
+    // Harbor Pier & 5-Island Archipelago Boats, Games & Challenges!
+    { id: 'act-harbor-boat-go', x: 29.5, z: 1080, radius: 3.6, mood: 'is-train', kind: 'boat-board', islandId: 'harbor-pier', label: 'Drive Harbor Sailboat' },
+    { id: 'act-island-boat-1', x: 110.5, z: 1080, radius: 3.8, mood: 'is-train', kind: 'boat-board', islandId: 'treasure-island', label: 'Board Harbor Sailboat' },
     { id: 'act-island-chest', x: 129.2, z: 1080, radius: 3.4, mood: 'is-quest', kind: 'island-chest', label: 'Open Island Treasure Chest (+1,000 CR)' },
+    { id: 'act-island-boat-2', x: 168.5, z: 1018, radius: 3.8, mood: 'is-train', kind: 'boat-board', islandId: 'cannon-cove', label: 'Board Harbor Sailboat' },
+    { id: 'act-island-cannon', x: 191.2, z: 1018, radius: 3.8, mood: 'is-quest', kind: 'island-cannon', label: 'Fire Brass Naval Cannon Challenge' },
+    { id: 'act-island-boat-3', x: 166.5, z: 1146, radius: 3.8, mood: 'is-train', kind: 'boat-board', islandId: 'minigolf-atoll', label: 'Board Harbor Sailboat' },
+    { id: 'act-island-golf', x: 180.2, z: 1146, radius: 3.6, mood: 'is-quest', kind: 'island-golf', label: 'Play Coastal Mini-Golf Challenge' },
+    { id: 'act-island-boat-4', x: 112.0, z: 993.5, radius: 3.8, mood: 'is-train', kind: 'boat-board', islandId: 'parkour-spire', label: 'Board Harbor Sailboat' },
+    { id: 'act-island-beacon', x: 112.0, z: 976.0, radius: 3.2, minY: 5.6, mood: 'is-quest', kind: 'island-beacon', label: 'Ignite Summit Parkour Beacon (+500 CR)' },
+    { id: 'act-island-boat-5', x: 112.0, z: 1166.5, radius: 3.8, mood: 'is-train', kind: 'boat-board', islandId: 'sunset-reef', label: 'Board Harbor Sailboat' },
+    { id: 'act-island-trivia', x: 109.1, z: 1185.6, radius: 3.4, mood: 'is-quest', kind: 'island-trivia', label: 'Take Captain Mara’s Maritime Challenge' },
+    { id: 'act-island-ring', x: 115.2, z: 1184.0, radius: 3.6, mood: 'is-quest', kind: 'island-ring', label: 'Play Driftwood Ring-Toss Challenge' },
     { id: 'act-harbor-horn', x: 22.0, z: 1094, radius: 3.2, mood: 'is-train', kind: 'foghorn', label: 'Sound Harbor Foghorn & Spot Ferries' },
     { id: 'act-harbor-roll', x: 16.5, z: 1068, radius: 3.2, mood: 'is-seat', kind: 'lobster-roll', label: 'Order Fresh Pier Lobster Roll (+100% HP/Energy)' },
     // Downtown Central
@@ -3908,13 +4077,25 @@ export function buildWorld(root) {
       node.add(new Mesh3D(geoBox(0.045, 0.20, 0.16), fxSteelMat).setPos(0, 0.07, 0.22));
     } else if (kind === 'coin') {
       node.add(new Mesh3D(geoCylinder(0.08, 0.08, 0.02, 12), fxGoldMat));
+    } else if (kind === 'cannonball') {
+      node.add(new Mesh3D(geoSphere(0.24, 10, 8), createMaterial({ color: '#1e293b', metalness: 0.85, roughness: 0.25 })));
+    } else if (kind === 'golfball') {
+      node.add(new Mesh3D(geoSphere(0.09, 10, 8), fxSnowMat));
+    } else if (kind === 'ring') {
+      node.add(new Mesh3D(geoCylinder(0.26, 0.26, 0.06, 14), fxGoldMat));
     } else {
       node.add(new Mesh3D(geoSphere(0.11, 10, 8), fxSnowMat));
     }
     activityFxGroup.add(node);
     const dist = Math.hypot(targetPos.x - startPos.x, targetPos.z - startPos.z);
-    const dur = kind === 'arrow' ? Math.max(0.22, dist / 24) : (kind === 'coin' ? 0.62 : Math.max(0.32, dist / 14));
-    const arcH = kind === 'arrow' ? 0.55 : (kind === 'coin' ? 1.85 : 1.15);
+    const dur = kind === 'arrow' ? Math.max(0.22, dist / 24)
+      : (kind === 'cannonball' ? Math.max(0.55, dist / 26)
+      : (kind === 'golfball' ? Math.max(0.45, dist / 9.5)
+      : (kind === 'coin' || kind === 'ring' ? 0.62 : Math.max(0.32, dist / 14))));
+    const arcH = kind === 'arrow' ? 0.55
+      : (kind === 'cannonball' ? 4.4
+      : (kind === 'golfball' ? 0.02
+      : (kind === 'coin' || kind === 'ring' ? 1.85 : 1.15)));
     fxProjectiles.push({
       kind, node,
       sx: startPos.x, sy: startPos.y, sz: startPos.z,
@@ -5188,10 +5369,14 @@ export function buildWorld(root) {
     if (cyberDroneNode.visible) {
       for (const rot of droneRotors) rot.rotation.y += dt * 28;
     }
-    // Smoothly swing open the Treasure Island 1,000 CR Chest lid!
+    // Smoothly swing open the Treasure Island 1,000 CR Chest lid & bob Cannon Cove buoys!
     const targetLid = islandChest.opened ? -1.42 : 0;
     islandChest.openAngle = lerp(islandChest.openAngle, targetLid, Math.min(1, dt * 6.5));
     islandChest.lidPivot.rotation.z = islandChest.openAngle;
+    for (const cb of cannonBuoys) {
+      cb.node.position.y = 0.20 + Math.sin(nowSec * 2.4 + cb.phase) * 0.14;
+      cb.node.rotation.z = Math.sin(nowSec * 1.9 + cb.phase) * 0.08;
+    }
 
     // Gently bob visible quest collectibles
     Object.values(questProps).forEach((p, idx) => {
@@ -5222,9 +5407,12 @@ export function buildWorld(root) {
     triggerBilliardsBreak,
     setRangeGuide,
     setFishingBobber,
+    harborIslands,
     setCyberDrone,
     setHarborBoatTransform,
     setIslandChestOpen,
+    setParkourBeaconLit,
+    setCannonAim,
     upgradeSnowman,
     spawnWaterRipple,
     spawnActivityProjectile,

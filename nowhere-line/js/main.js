@@ -23,7 +23,7 @@ import {
   getNearestStation,
   getStationById,
   isInAnyTunnel
-} from './world.js?v=66';
+} from './world.js?v=68';
 
 const CAM_MODES = ['third', 'first'];
 
@@ -357,6 +357,7 @@ function applySavedGame(data) {
   if (Array.isArray(data.claimedRewards)) {
     data.claimedRewards.forEach((rid) => state.claimedRewards.add(rid));
     if (state.claimedRewards.has('island-chest-1000')) world.setIslandChestOpen(true);
+    if (state.claimedRewards.has('island-parkour-500')) world.setParkourBeaconLit(true);
   }
   if (typeof data.teleportTokens === 'number') {
     state.teleportTokens = Math.max(0, Math.floor(data.teleportTokens));
@@ -1195,13 +1196,19 @@ function getSurfaceHeight(x, z, curY, currentlyAboard) {
     h = Math.max(h, pierH);
   }
 
-  // Harbor Bay Treasure Island & Island Wooden Jetty Dock (x = 108..143, z = 1065..1095)
-  const onIslandJetty = x >= 107.4 && x <= 116.8 && z >= 1077.5 && z <= 1082.5;
-  const distIsland = Math.hypot(x - 128, z - 1080);
-  if (onIslandJetty) h = Math.max(h, 0.45);
-  if (distIsland <= 15.0) {
-    const islH = distIsland <= 11.4 ? 0.88 : lerp(0.88, 0.55, clamp((distIsland - 11.4) / 3.6, 0, 1));
-    h = Math.max(h, islH);
+  // All 5 Harbor Bay Archipelago Islands & Wooden Jetty Docks!
+  if (world.harborIslands) {
+    for (const isl of world.harborIslands) {
+      const j = isl.jetty;
+      if (x >= j.minX && x <= j.maxX && z >= j.minZ && z <= j.maxZ) {
+        h = Math.max(h, 0.45);
+      }
+      const distI = Math.hypot(x - isl.cx, z - isl.cz);
+      if (distI <= isl.radius) {
+        const islH = distI <= isl.grassRadius ? 0.88 : lerp(0.88, 0.55, clamp((distI - isl.grassRadius) / (isl.radius - isl.grassRadius), 0, 1));
+        h = Math.max(h, islH);
+      }
+    }
   }
 
   // Amber Crossing West Clocktower Plaza Ramp (x ∈ [-24, -6.8], z ∈ [338, 386])
@@ -1358,7 +1365,7 @@ function solveHorizontalCollision(prevX, prevZ, nextX, nextZ, curY) {
   const inDowntownZ = nextZ >= 1320 && nextZ <= 1890;
   const inNorthCityZ = nextZ >= 3060 && nextZ <= 3960;
   const inCityZ = inDowntownZ || inNorthCityZ;
-  const inHarborZ = nextZ >= 1030 && nextZ <= 1130;
+  const inHarborZ = nextZ >= 925 && nextZ <= 1240;
   const inAuroraPierZ = nextZ >= 4160 && nextZ <= 4240;
   const inOffStationEastZ =
     (nextZ >= -26 && nextZ <= 26) ||
@@ -1373,22 +1380,33 @@ function solveHorizontalCollision(prevX, prevZ, nextX, nextZ, curY) {
   const inTunnelZ = isInAnyTunnel(nextZ, 2);
 
   const minXBound = inTunnelZ ? -3.48 : (inDowntownZ ? -84 : (inNorthCityZ ? -44 : (inOffStationWestZ ? -34 : -22)));
-  const maxXBound = inTunnelZ ? 3.48 : (inCityZ ? 128 : (inHarborZ ? 146 : (inOffStationEastZ ? 44 : (inAuroraPierZ ? 34 : 22))));
+  const maxXBound = inTunnelZ ? 3.48 : (inCityZ ? 128 : (inHarborZ ? 245 : (inOffStationEastZ ? 44 : (inAuroraPierZ ? 34 : 22))));
   let x = clamp(nextX, minXBound, maxXBound);
   let z = clamp(nextZ, WORLD_Z_MIN + 4, WORLD_Z_MAX - 10);
 
-  // Keep player safely on Treasure Island beach & jetty while exploring the island!
-  if (inHarborZ && prevX > 102) {
-    const onJetty = x >= 108.0 && x <= 116.8 && z >= 1078.0 && z <= 1082.0;
-    const dxI = x - 128, dzI = z - 1080;
-    const dI = Math.hypot(dxI, dzI);
-    if (!onJetty && dI > 14.2) {
-      if (x < 116.8 && Math.abs(z - 1080) < 3.6) {
-        x = clamp(x, 108.0, 116.8);
-        z = clamp(z, 1078.0, 1082.0);
-      } else {
-        x = 128 + (dxI / dI) * 14.2;
-        z = 1080 + (dzI / dI) * 14.2;
+  // Keep player safely on whichever Harbor Bay Island beach & jetty they are exploring!
+  if (inHarborZ && prevX > 80 && world.harborIslands) {
+    let curIsl = null;
+    let bestD = Infinity;
+    for (const isl of world.harborIslands) {
+      const d = Math.hypot(prevX - isl.cx, prevZ - isl.cz);
+      if (d < bestD) { bestD = d; curIsl = isl; }
+    }
+    if (curIsl && bestD < 28) {
+      const j = curIsl.jetty;
+      const onJetty = x >= j.minX + 0.4 && x <= j.maxX - 0.4 && z >= j.minZ + 0.4 && z <= j.maxZ - 0.4;
+      const dxI = x - curIsl.cx, dzI = z - curIsl.cz;
+      const dI = Math.hypot(dxI, dzI);
+      const maxR = curIsl.radius - 0.7;
+      if (!onJetty && dI > maxR) {
+        const nearJetty = x >= j.minX - 1.5 && x <= j.maxX + 1.5 && z >= j.minZ - 1.5 && z <= j.maxZ + 1.5;
+        if (nearJetty) {
+          x = clamp(x, j.minX + 0.4, j.maxX - 0.4);
+          z = clamp(z, j.minZ + 0.4, j.maxZ - 0.4);
+        } else {
+          x = curIsl.cx + (dxI / dI) * maxR;
+          z = curIsl.cz + (dzI / dI) * maxR;
+        }
       }
     }
   }
@@ -2556,6 +2574,52 @@ function startLiveActivity(kind, opts = {}) {
       controls: 'SPACE Blast Foghorn · ESC Exit',
       showMeter: false
     });
+  } else if (kind === 'island-cannon') {
+    state.player.pos.x = 190.4;
+    state.player.pos.y = 0.88;
+    state.player.pos.z = 1018;
+    state.player.yaw = Math.PI * 0.5;
+    rig.setActivityProp('none');
+    world.setCannonAim(0);
+    world.setRangeGuide(true, 214, 1.4, 1018, 0);
+    syncLiveActHud({
+      theme: 'theme-range',
+      title: 'Cannon Cove Naval Range',
+      scoreText: '0 PTS',
+      status: 'REACH 300 PTS FOR +400 CR',
+      controls: 'A/D Aim Cannon · Hold SPACE Fire · ESC Leave',
+      showMeter: true, meter: 0, sweetLeft: 72, sweetWidth: 16
+    });
+  } else if (kind === 'island-golf') {
+    state.player.pos.x = 180.0;
+    state.player.pos.y = 0.96;
+    state.player.pos.z = 1146;
+    state.player.yaw = Math.PI * 0.5;
+    rig.setActivityProp('none');
+    world.setRangeGuide(true, 190.6, 1.02, 1146, 0);
+    syncLiveActHud({
+      theme: 'theme-water',
+      title: 'Coastal Mini-Golf',
+      scoreText: '0 HOLES',
+      status: 'SINK A HOLE-IN-ONE FOR +350 CR',
+      controls: 'A/D Aim Putt · Hold SPACE Putt · ESC Leave',
+      showMeter: true, meter: 0, sweetLeft: 74, sweetWidth: 14
+    });
+  } else if (kind === 'island-ring') {
+    state.player.pos.x = 115.2;
+    state.player.pos.y = 0.88;
+    state.player.pos.z = 1184;
+    state.player.yaw = Math.PI * 0.5;
+    rig.setActivityProp('coin');
+    world.setRangeGuide(true, 119.5, 1.75, 1184, 0);
+    syncLiveActHud({
+      theme: 'theme-archery',
+      title: 'Driftwood Ring-Toss',
+      scoreText: '0 PTS',
+      status: 'REACH 200 PTS FOR +300 CR',
+      controls: 'A/D Aim Posts · Hold SPACE Toss · ESC Leave',
+      showMeter: true, meter: 0, sweetLeft: 70, sweetWidth: 18
+    });
   } else if (kind === 'eat') {
     rig.setActivityProp('none');
     la.eatTimer = 2.0;
@@ -2614,7 +2678,7 @@ function handleLiveActKeyDown(code, repeat) {
       world.spawnWaterRipple(state.player.pos.x, (la.pool?.waterY || 0.4) + 0.08, state.player.pos.z, la.pool?.color || '#38bdf8');
       return true;
     }
-    if ((la.kind === 'archery' || la.kind === 'axe-throw' || la.kind === 'snowball' || la.kind === 'bowling' || la.kind === 'fountain-wish') && !la.charging && !la.rollingLock) {
+    if ((la.kind === 'archery' || la.kind === 'axe-throw' || la.kind === 'snowball' || la.kind === 'bowling' || la.kind === 'fountain-wish' || la.kind === 'island-cannon' || la.kind === 'island-golf' || la.kind === 'island-ring') && !la.charging && !la.rollingLock) {
       la.charging = true;
       la.meter = 0.08;
       la.meterDir = 1;
@@ -2727,6 +2791,82 @@ function handleLiveActKeyUp(code) {
       audio.playServiceBell();
       syncLiveActHud({ scoreText: `WISHES ${la.score}`, status: 'SPLASH! Your golden coin shimmered into the Central Fountain!', meter: 0 });
     });
+  } else if (la.kind === 'island-cannon') {
+    const sweetErr = Math.abs(power - 0.80);
+    const targetZ = 1018 + la.aim;
+    const hitX = 214 + (power - 0.80) * 18;
+    const hitZ = targetZ + (Math.random() - 0.5) * sweetErr * 2.5;
+    audio.playFoghorn();
+    world.spawnActivityProjectile('cannonball', { x: 193.0, y: 1.95, z: 1018 }, { x: hitX, y: 0.25, z: hitZ }, () => {
+      const buoys = [{ x: 214, z: 1013 }, { x: 218, z: 1018 }, { x: 214, z: 1023 }];
+      let minD = Infinity;
+      for (const b of buoys) minD = Math.min(minD, Math.hypot(hitX - b.x, hitZ - b.z));
+      const pts = minD < 2.2 ? 150 : (minD < 4.5 ? 75 : 0);
+      la.score += pts;
+      audio.playWaterSplash();
+      if (pts > 0) audio.playBowlingStrike();
+      let msg = pts === 150 ? 'DIRECT BUOY HIT!! +150 PTS' : (pts === 75 ? 'SPLASH HIT! +75 PTS' : 'SPLASH MISS');
+      if (la.score >= 300 && !state.claimedRewards.has('island-cannon-400')) {
+        state.claimedRewards.add('island-cannon-400');
+        quests.credits += 400;
+        updateQuestTrackerUI();
+        saveGameProgress(false);
+        audio.playSynthChord('dj');
+        msg = 'CANNON CHALLENGE COMPLETE!! +400 CR';
+        announcePA('Cannon Cove Marksman Challenge complete! Earned +400 CR.');
+      }
+      syncLiveActHud({ scoreText: `${la.score} PTS`, status: msg, meter: 0 });
+    });
+  } else if (la.kind === 'island-golf') {
+    const sweetErr = Math.abs(power - 0.81);
+    const rollX = 180.8 + power * 12.1;
+    const rollZ = 1146 + la.aim;
+    audio.playValidatorBeep();
+    world.spawnActivityProjectile('golfball', { x: 180.8, y: 1.02, z: 1146 }, { x: rollX, y: 1.02, z: rollZ }, () => {
+      const holeDist = Math.hypot(rollX - 190.6, rollZ - 1146);
+      if (holeDist < 0.72) {
+        la.score += 1;
+        audio.playServiceBell();
+        let msg = 'HOLE IN ONE!!';
+        if (!state.claimedRewards.has('island-golf-350')) {
+          state.claimedRewards.add('island-golf-350');
+          quests.credits += 350;
+          updateQuestTrackerUI();
+          saveGameProgress(false);
+          audio.playSynthChord('dj');
+          msg = 'HOLE IN ONE!! +350 CR CHALLENGE WON!';
+          announcePA('Mini-Golf Atoll Hole-in-One Challenge complete! Earned +350 CR.');
+        }
+        syncLiveActHud({ scoreText: `${la.score} HOLES`, status: msg, meter: 0 });
+      } else {
+        const msg = sweetErr < 0.14 ? `SO CLOSE! (${holeDist.toFixed(1)}m from cup)` : (rollX > 190.6 ? 'TOO STRONG — PAST THE CUP' : 'SHORT OF THE CUP');
+        syncLiveActHud({ scoreText: `${la.score} HOLES`, status: msg, meter: 0 });
+      }
+    });
+  } else if (la.kind === 'island-ring') {
+    const sweetErr = Math.abs(power - 0.79);
+    const hitZ = 1184 + la.aim + (Math.random() - 0.5) * sweetErr * 1.4;
+    const hitX = 119.5 + (power - 0.79) * 3.0;
+    audio.playValidatorBeep();
+    world.spawnActivityProjectile('ring', { x: px + 0.3, y: py, z: pz }, { x: hitX, y: 1.55, z: hitZ }, () => {
+      const posts = [1181, 1184, 1187];
+      let minD = Infinity;
+      for (const pzPost of posts) minD = Math.min(minD, Math.hypot(hitX - 119.5, hitZ - pzPost));
+      const pts = minD < 0.45 ? 100 : (minD < 0.95 ? 50 : 0);
+      la.score += pts;
+      if (pts > 0) audio.playServiceBell(); else audio.playMetalClank();
+      let msg = pts === 100 ? 'RINGER!! +100 PTS' : (pts === 50 ? 'RIM BOUNCE +50 PTS' : 'WIDE TOSS');
+      if (la.score >= 200 && !state.claimedRewards.has('island-ring-300')) {
+        state.claimedRewards.add('island-ring-300');
+        quests.credits += 300;
+        updateQuestTrackerUI();
+        saveGameProgress(false);
+        audio.playSynthChord('dj');
+        msg = 'RING-TOSS CHALLENGE COMPLETE!! +300 CR';
+        announcePA('Sunset Reef Ring-Toss Challenge complete! Earned +300 CR.');
+      }
+      syncLiveActHud({ scoreText: `${la.score} PTS`, status: msg, meter: 0 });
+    });
   } else if (la.kind === 'bowling') {
     la.rollingLock = true;
     const rig = playerRigs[state.charId];
@@ -2819,6 +2959,21 @@ function updateLiveActivity(dt) {
     la.aim = clamp(la.aim - rInput * dt * 2.2, -1.3, 1.3);
     state.player.yaw = Math.atan2(-19.2 - state.player.pos.x, (2504 + la.aim) - state.player.pos.z);
     world.setRangeGuide(true, -19.2, 1.25, 2504 + la.aim, 0);
+    rig.animateActivity(dt, { mode: 'throw', meter: la.charging ? la.meter : 0, released: la.releaseTimer > 0 });
+  } else if (la.kind === 'island-cannon') {
+    la.aim = clamp(la.aim + rInput * dt * 4.5, -6.5, 6.5);
+    world.setCannonAim(-la.aim * 0.045);
+    world.setRangeGuide(true, 214, 1.4, 1018 + la.aim, 0);
+    rig.animate(dt, 0, false, false, false, false);
+  } else if (la.kind === 'island-golf') {
+    la.aim = clamp(la.aim + rInput * dt * 2.2, -2.0, 2.0);
+    state.player.yaw = Math.atan2(190.6 - state.player.pos.x, (1146 + la.aim) - state.player.pos.z);
+    world.setRangeGuide(true, 190.6, 1.02, 1146 + la.aim, 0);
+    rig.animateActivity(dt, { mode: 'throw', meter: la.charging ? la.meter : 0, released: la.releaseTimer > 0 });
+  } else if (la.kind === 'island-ring') {
+    la.aim = clamp(la.aim + rInput * dt * 2.8, -3.5, 3.5);
+    state.player.yaw = Math.atan2(119.5 - state.player.pos.x, (1184 + la.aim) - state.player.pos.z);
+    world.setRangeGuide(true, 119.5, 1.75, 1184 + la.aim, 0);
     rig.animateActivity(dt, { mode: 'throw', meter: la.charging ? la.meter : 0, released: la.releaseTimer > 0 });
   } else if (la.kind === 'bowling') {
     if (!la.rollingLock) {
@@ -4984,13 +5139,16 @@ function detectInteractables() {
     }
   }
 
-  // 4b. Outdoor Scenic Activities (Fishing Piers, Boat to Treasure Island, 1,000 CR Chest, Lemonade Stand, etc.)
+  // 4b. Outdoor Scenic Activities (Fishing Piers, 5-Island Archipelago Boats, Games, Challenges, Lemonade Stand, etc.)
   if (!found && !state.activeInterior && !state.player.aboardTrain && !state.carRide.active && !state.boatRide.active && world.outdoorActivities) {
     for (const act of world.outdoorActivities) {
+      if (act.minY && py < act.minY) continue;
       if (Math.hypot(px - act.x, pz - act.z) < act.radius) {
         let actLabel = act.label;
         if (act.kind === 'island-chest' && state.claimedRewards.has('island-chest-1000')) {
           actLabel = 'Inspect Opened Treasure Chest';
+        } else if (act.kind === 'island-beacon' && state.claimedRewards.has('island-parkour-500')) {
+          actLabel = 'Admire Lit Summit Parkour Beacon';
         }
         found = {
           key: 'E',
@@ -4999,15 +5157,16 @@ function detectInteractables() {
           action: () => {
             if (act.kind === 'speed-chess') {
               openParkChess(false);
-            } else if (act.kind === 'boat-to-island' || act.kind === 'boat-to-pier') {
+            } else if (act.kind === 'boat-board') {
               const b = state.boatRide;
               b.active = true;
               b.speed = 0;
               b.wakeTimer = 0;
-              if (act.kind === 'boat-to-island') {
+              if (act.islandId === 'harbor-pier') {
                 b.x = 33.4; b.z = 1080; b.yaw = 0;
               } else {
-                b.x = 106.2; b.z = 1080; b.yaw = Math.PI;
+                const isl = world.harborIslands?.find((it) => it.id === act.islandId);
+                if (isl) { b.x = isl.boatPark.x; b.z = isl.boatPark.z; b.yaw = isl.boatPark.yaw; }
               }
               audio.playWaterSplash();
               audio.playFoghorn();
@@ -5019,7 +5178,7 @@ function detectInteractables() {
                 controls: '↑↓ / WS Throttle · ←→ / AD Steer · SPACE Horn · E Dock',
                 showMeter: false
               });
-              announcePA('Aboard the Harbor Sailboat! Use Arrow Keys (or WASD) to drive across the bay to Treasure Island!');
+              announcePA('Aboard the Harbor Sailboat! Sail across Harbor Bay to all 5 islands using Arrow Keys or WASD!');
             } else if (act.kind === 'island-chest') {
               world.setIslandChestOpen(true);
               if (!state.claimedRewards.has('island-chest-1000')) {
@@ -5034,6 +5193,68 @@ function detectInteractables() {
                 audio.playServiceBell();
                 announcePA('The Treasure Island chest is already open (+1,000 CR claimed).');
               }
+            } else if (act.kind === 'island-beacon') {
+              world.setParkourBeaconLit(true);
+              if (!state.claimedRewards.has('island-parkour-500')) {
+                state.claimedRewards.add('island-parkour-500');
+                quests.credits += 500;
+                updateQuestTrackerUI();
+                saveGameProgress(false);
+                audio.playSynthChord('dj');
+                audio.playServiceBell();
+                announcePA('SUMMIT PARKOUR BEACON LIT!! Claimed +500 CR Parkour Challenge reward!');
+              } else {
+                audio.playServiceBell();
+                announcePA('The Summit Parkour Beacon shines golden across all 5 Harbor Bay islands!');
+              }
+            } else if (act.kind === 'island-trivia') {
+              quests.onTalkToPerson('captain-mara-reef');
+              updateQuestTrackerUI();
+              const qs = [
+                { q: 'Question 1/3: What is the name of the rail transit line running through both cities?', a: 'Nowhere Transportation', b: 'Atlantic Express', correct: 'a' },
+                { q: 'Question 2/3: Who runs the Dream Alley Capybara Sanctuary?', a: 'Elena', b: 'Uma', correct: 'b' },
+                { q: 'Question 3/3: What is the fleet car number of our light-rail train?', a: '2066A', b: '4040B', correct: 'a' }
+              ];
+              const askStep = (idx) => {
+                const item = qs[idx];
+                const pick = (choice) => {
+                  if (choice !== item.correct) {
+                    audio.playMetalClank();
+                    closeDialogue();
+                    announcePA('Captain Mara: "Not quite, sailor! Brush up and try the Maritime Challenge again!"');
+                    return;
+                  }
+                  audio.playServiceBell();
+                  if (idx + 1 < qs.length) {
+                    askStep(idx + 1);
+                  } else {
+                    closeDialogue();
+                    if (!state.claimedRewards.has('island-trivia-450')) {
+                      state.claimedRewards.add('island-trivia-450');
+                      quests.credits += 450;
+                      updateQuestTrackerUI();
+                      saveGameProgress(false);
+                      audio.playSynthChord('dj');
+                      announcePA('CAPTAIN MARA’S CHALLENGE COMPLETE!! 3/3 correct — Earned +450 CR!');
+                    } else {
+                      announcePA('Captain Mara: "3 for 3 again! True master of the Nowhere Line!"');
+                    }
+                  }
+                };
+                openDialogue({
+                  initials: 'CM',
+                  name: 'Captain Mara · Sunset Reef',
+                  role: 'MARITIME TRIVIA CHALLENGE (+450 CR)',
+                  text: item.q,
+                  primaryLabel: item.a,
+                  onPrimary: () => pick('a'),
+                  topicLabel: item.b,
+                  onTopic: () => pick('b')
+                });
+              };
+              askStep(0);
+            } else if (act.kind === 'island-cannon' || act.kind === 'island-golf' || act.kind === 'island-ring') {
+              startLiveActivity(act.kind);
             } else if (act.kind === 'archery' || act.kind === 'axe-throw' || act.kind === 'snowball' || act.kind === 'fish-harbor' || act.kind === 'fish-aurora' || act.kind === 'cyber-drone' || act.kind === 'snowman' || act.kind === 'fountain-wish' || act.kind === 'foghorn') {
               startLiveActivity(act.kind);
             } else if (act.kind === 'busker-stage' || act.kind === 'street-piano' || act.kind === 'street-dj' || act.kind === 'campfire') {
@@ -5689,12 +5910,14 @@ function animate(now) {
         || (px >= 22.6 && px <= 27.8 && pz >= 1052.4 && pz <= 1066.5)
         || (px >= 24.5 && px <= 45.4 && pz >= 1052.2 && pz <= 1057.8)
         || Math.hypot(px - 48, pz - 1055) <= 7.0;
-      const onTreasureIsland = (px >= 107.4 && px <= 116.8 && pz >= 1077.5 && pz <= 1082.5)
-        || Math.hypot(px - 128, pz - 1080) <= 15.2;
-      if (!state.dead && !state.boatRide.active && !onTreasureIsland && inHarborWaterBand && !onPierDeck && py <= 0.16) {
+      const onAnyIsland = Boolean(world.harborIslands?.some((isl) => {
+        const j = isl.jetty;
+        return (px >= j.minX && px <= j.maxX && pz >= j.minZ && pz <= j.maxZ) || Math.hypot(px - isl.cx, pz - isl.cz) <= isl.radius + 0.5;
+      }));
+      if (!state.dead && !state.boatRide.active && !onAnyIsland && inHarborWaterBand && !onPierDeck && py <= 0.16) {
         triggerGameOver('Swept into the freezing deep waters of Harbor Bay.');
       }
-      if (!state.dead && !state.boatRide.active && !onTreasureIsland && pz >= 1066.6 && pz <= 1100 && px > 30.25 && px < 107.0) {
+      if (!state.dead && !state.boatRide.active && !onAnyIsland && pz >= 1066.6 && pz <= 1100 && px > 30.25 && px < 107.0) {
         triggerGameOver('Stepped off the end of Harbor Pier into Harbor Bay.');
       }
       const inAuroraWater = pz >= 4040 && pz <= 4360 && px > 10.2;
@@ -5746,10 +5969,10 @@ function animate(now) {
 
     const fwdX = Math.cos(br.yaw);
     const fwdZ = -Math.sin(br.yaw);
-    let nx = clamp(br.x + fwdX * br.speed * dt, 32.8, 224.0);
-    let nz = clamp(br.z + fwdZ * br.speed * dt, 935.0, 1225.0);
+    let nx = clamp(br.x + fwdX * br.speed * dt, 32.8, 248.0);
+    let nz = clamp(br.z + fwdZ * br.speed * dt, 922.0, 1238.0);
 
-    // Solid collision around Lighthouse Rock (48, 1055) & Treasure Island shoreline (128, 1080)
+    // Solid collision around Lighthouse Rock (48, 1055) & ALL 5 Harbor Bay Island shorelines!
     const dLh = Math.hypot(nx - 48, nz - 1055);
     if (dLh < 10.6) {
       const k = 10.6 / (dLh || 0.01);
@@ -5757,12 +5980,17 @@ function animate(now) {
       nz = 1055 + (nz - 1055) * k;
       br.speed *= 0.6;
     }
-    const dIsl = Math.hypot(nx - 128, nz - 1080);
-    if (dIsl < 18.2) {
-      const k = 18.2 / (dIsl || 0.01);
-      nx = 128 + (nx - 128) * k;
-      nz = 1080 + (nz - 1080) * k;
-      br.speed *= 0.6;
+    if (world.harborIslands) {
+      for (const isl of world.harborIslands) {
+        const minR = isl.radius + 3.2;
+        const dIsl = Math.hypot(nx - isl.cx, nz - isl.cz);
+        if (dIsl < minR) {
+          const k = minR / (dIsl || 0.01);
+          nx = isl.cx + (nx - isl.cx) * k;
+          nz = isl.cz + (nz - isl.cz) * k;
+          br.speed *= 0.6;
+        }
+      }
     }
     // Keep clear of Lighthouse Footbridge (x: 24..46, z: 1051..1066)
     if (nx < 46.5 && nz >= 1050.5 && nz <= 1066.5) {
@@ -5801,11 +6029,11 @@ function animate(now) {
     }
 
     const nearPier = br.x <= 40.5 && br.z >= 1063 && br.z <= 1098;
-    const nearIsland = Math.hypot(br.x - 128, br.z - 1080) <= 25.5 || (br.x >= 99 && br.x <= 118 && Math.abs(br.z - 1080) <= 10);
+    const nearIslandObj = world.harborIslands?.find((isl) => Math.hypot(br.x - isl.cx, br.z - isl.cz) <= isl.radius + 11.5);
     const kts = Math.round(Math.abs(br.speed) * 1.4);
     syncLiveActHud({
       scoreText: `${kts} KTS`,
-      status: nearIsland ? 'NEAR TREASURE ISLAND — PRESS E TO DOCK' : (nearPier ? 'NEAR HARBOR PIER — PRESS E TO DOCK' : ''),
+      status: nearIslandObj ? `NEAR ${nearIslandObj.name.toUpperCase()} — PRESS E TO DOCK` : (nearPier ? 'NEAR HARBOR PIER — PRESS E TO DOCK' : ''),
       showMeter: false
     });
   } else {
@@ -6678,17 +6906,17 @@ window.addEventListener('keydown', (e) => {
     if (e.code === 'KeyE' || e.code === 'Escape') {
       const br = state.boatRide;
       const nearPier = br.x <= 40.5 && br.z >= 1063 && br.z <= 1098;
-      const nearIsland = Math.hypot(br.x - 128, br.z - 1080) <= 25.5 || (br.x >= 99 && br.x <= 118 && Math.abs(br.z - 1080) <= 10);
-      if (nearIsland) {
+      const nearIsl = world.harborIslands?.find((isl) => Math.hypot(br.x - isl.cx, br.z - isl.cz) <= isl.radius + 11.5);
+      if (nearIsl && e.code === 'KeyE') {
         br.active = false;
         br.speed = 0;
-        br.x = 106.2; br.z = 1080; br.yaw = Math.PI;
+        br.x = nearIsl.boatPark.x; br.z = nearIsl.boatPark.z; br.yaw = nearIsl.boatPark.yaw;
         const hud = document.getElementById('liveActivityHud');
         if (hud) hud.hidden = true;
-        state.player.pos.x = 111.0; state.player.pos.y = 0.45; state.player.pos.z = 1080;
-        state.player.yaw = Math.PI * 0.5;
+        state.player.pos.x = nearIsl.dockSpawn.x; state.player.pos.y = nearIsl.dockSpawn.y; state.player.pos.z = nearIsl.dockSpawn.z;
+        state.player.yaw = nearIsl.dockSpawn.yaw;
         audio.playWaterSplash();
-        announcePA('Docked at Treasure Island! Explore the island and open the 1,000 CR Treasure Chest!');
+        announcePA(`Docked at ${nearIsl.name}!`);
       } else if (nearPier || e.code === 'Escape') {
         br.active = false;
         br.speed = 0;
@@ -6700,7 +6928,7 @@ window.addEventListener('keydown', (e) => {
         audio.playWaterSplash();
         announcePA('Docked back at Harbor Pier.');
       } else {
-        announcePA('Steer close to Harbor Pier or Treasure Island and press E to dock (or ESC to return to pier).');
+        announcePA('Steer close to Harbor Pier or any of the 5 Harbor Bay Islands and press E to dock (or ESC for pier).');
       }
       return;
     }
