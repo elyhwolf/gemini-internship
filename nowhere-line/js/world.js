@@ -1807,7 +1807,12 @@ export function buildWorld(root) {
     landmarksGroup.add(new Mesh3D(geoCylinder(0.025, 0.04, 2.4, 6), rodMat).setPos(fp.x + 0.6, fp.y + 1.1, fp.z).setRot(0, 0, -0.58));
   });
 
-  // 8. ALL-12-STOPS 3D OUTDOOR ACTIVITIES & HIT AVENUE PLAZA ATTRACTIONS!
+  // 8. ALL-12-STOPS 3D OUTDOOR ACTIVITIES & HIT AVENUE PLAZA ATTRACTIONS (100% SOLID COLLIDERS — ZERO NOCLIP!)
+  const addSolidProp = (x, z, w, d, topY = 2.6, jumpable = false) => {
+    const minX = x - w * 0.5, maxX = x + w * 0.5, minZ = z - d * 0.5, maxZ = z + d * 0.5;
+    if (jumpable) obstacles.push({ minX, maxX, minZ, maxZ, bottomY: 0.0, topY });
+    else buildingColliders.push({ minX, maxX, minZ, maxZ });
+  };
   const actWoodMat = createMaterial({ map: createWoodPlankTexture('#8b5a2b', 2, 2), color: '#c49664', roughness: 0.78 });
   const actStoneMat = createMaterial({ color: '#94a3b8', roughness: 0.72 });
   const actBrassMat = createMaterial({ color: '#eab308', metalness: 0.85, roughness: 0.22 });
@@ -1823,11 +1828,14 @@ export function buildWorld(root) {
   // a) Autumn Cider Press & Tasting Pergola (x=18.5, z=6.5)
   landmarksGroup.add(new Mesh3D(geoBox(4.2, 0.25, 3.2), actWoodMat).setPos(18.5, 0.14, 6.5));
   landmarksGroup.add(new Mesh3D(geoBox(3.6, 1.05, 1.1), actWoodMat).setPos(18.5, 0.78, 6.5));
+  addSolidProp(18.5, 6.5, 3.6, 1.15, 1.32, true);
   landmarksGroup.add(new Mesh3D(geoBox(4.6, 0.16, 3.6), actRedMat).setPos(18.5, 3.15, 6.5));
   [-1.9, 1.9].forEach((px) => [-1.4, 1.4].forEach((pz) => {
     landmarksGroup.add(new Mesh3D(geoCylinder(0.10, 0.10, 3.0, 8), actWoodMat).setPos(18.5 + px, 1.65, 6.5 + pz));
+    addSolidProp(18.5 + px, 6.5 + pz, 0.3, 0.3, 3.0, false);
   }));
   landmarksGroup.add(new Mesh3D(geoCylinder(0.45, 0.48, 0.88, 12), actWoodMat).setPos(20.1, 0.70, 5.4));
+  addSolidProp(20.1, 5.4, 0.96, 0.96, 1.14, true);
   landmarksGroup.add(new Mesh3D(geoSphere(0.18, 8, 6), actAmberGlow).setPos(18.5, 2.88, 6.5));
 
   // b) Hit Avenue Speed Chess & Checkers Park Tables (x=16.5, z=-10.5) + 3D Chess Opponent Arthur (~1000 ELO)!
@@ -1837,82 +1845,104 @@ export function buildWorld(root) {
     landmarksGroup.add(new Mesh3D(geoBox(0.88, 0.04, 0.88), actDarkMat).setPos(16.5, 0.94, -10.5 + oz));
     landmarksGroup.add(new Mesh3D(geoBox(0.42, 0.05, 0.42), actWhiteMat).setPos(16.3, 0.95, -10.7 + oz));
     landmarksGroup.add(new Mesh3D(geoBox(0.42, 0.05, 0.42), actWhiteMat).setPos(16.7, 0.95, -10.3 + oz));
+    addSolidProp(16.5, -10.5 + oz, 1.4, 1.4, 0.96, true);
   });
   // Seated 3D Park Chess Opponent (Arthur) waiting at the stone table
   const chessNpc = makeCarExitDriver('#92400e');
   chessNpc.root.visible = true;
   chessNpc.root.setPos(17.65, -0.18, -12.1).setRot(0, -Math.PI * 0.5, 0);
   landmarksGroup.add(chessNpc.root);
+  addSolidProp(17.65, -12.1, 0.7, 0.7, 1.7, false);
 
-  // c) Orchard Archery Target Range (x=27.5, z=-14.0)
+  // c) Orchard Archery Target Range (x=27.5, z=-14.0) — solid wooden firing table & target bales!
   [-2.2, 0, 2.2].forEach((oz) => {
     landmarksGroup.add(new Mesh3D(geoBox(0.45, 1.8, 1.4), actWoodMat).setPos(29.8, 0.9, -14.0 + oz));
     landmarksGroup.add(new Mesh3D(geoCylinder(0.58, 0.58, 0.12, 14), actWhiteMat).setPos(29.52, 1.15, -14.0 + oz).setRot(0, 0, Math.PI * 0.5));
     landmarksGroup.add(new Mesh3D(geoCylinder(0.36, 0.36, 0.14, 12), actRedMat).setPos(29.50, 1.15, -14.0 + oz).setRot(0, 0, Math.PI * 0.5));
     landmarksGroup.add(new Mesh3D(geoCylinder(0.14, 0.14, 0.16, 10), actBrassMat).setPos(29.48, 1.15, -14.0 + oz).setRot(0, 0, Math.PI * 0.5));
+    addSolidProp(29.8, -14.0 + oz, 0.7, 1.5, 1.85, false);
   });
   landmarksGroup.add(new Mesh3D(geoBox(0.6, 0.95, 5.2), actWoodMat).setPos(26.2, 0.48, -14.0));
+  addSolidProp(26.2, -14.0, 0.75, 5.3, 0.98, true);
 
   // d) Hit Avenue Acoustic Busker Stage (x=19.0, z=-22.0)
   landmarksGroup.add(new Mesh3D(geoBox(4.4, 0.45, 3.4), actWoodMat).setPos(19.0, 0.24, -22.0));
+  addSolidProp(19.0, -22.0, 4.4, 3.4, 0.48, true);
   landmarksGroup.add(new Mesh3D(geoCylinder(0.03, 0.03, 1.55, 8), actDarkMat).setPos(18.6, 1.22, -22.0));
   landmarksGroup.add(new Mesh3D(geoSphere(0.08, 8, 6), actBrassMat).setPos(18.6, 2.02, -22.0));
   landmarksGroup.add(new Mesh3D(geoBox(0.85, 0.95, 0.55), actDarkMat).setPos(20.4, 0.92, -21.2));
+  addSolidProp(20.4, -21.2, 0.9, 0.65, 1.4, true);
 
   // AMBER CROSSING (z=360): Brass Telescope Plinth & Vintage Vinyl Cart
   landmarksGroup.add(new Mesh3D(geoCylinder(0.45, 0.58, 1.1, 12), actStoneMat).setPos(18.5, 0.55, 348));
   landmarksGroup.add(new Mesh3D(geoCylinder(0.12, 0.16, 1.35, 10), actBrassMat).setPos(18.5, 1.38, 348).setRot(0.42, 0.5, 0));
+  addSolidProp(18.5, 348, 1.2, 1.2, 1.15, true);
   landmarksGroup.add(new Mesh3D(geoBox(2.8, 1.0, 1.4), actWoodMat).setPos(18.5, 0.55, 372));
   landmarksGroup.add(new Mesh3D(geoBox(3.1, 0.16, 1.8), actRedMat).setPos(18.5, 2.65, 372));
   [-1.3, 1.3].forEach((ox) => landmarksGroup.add(new Mesh3D(geoCylinder(0.06, 0.06, 2.5, 8), actWoodMat).setPos(18.5 + ox, 1.35, 372)));
+  addSolidProp(18.5, 372, 2.9, 1.5, 2.7, false);
 
   // DREAM ALLEY (z=720): Yuzu Lemonade Stand & Valley Artist Easel
   landmarksGroup.add(new Mesh3D(geoBox(2.6, 1.05, 1.3), actWoodMat).setPos(14.5, 0.54, 706));
   landmarksGroup.add(new Mesh3D(geoBox(2.9, 0.16, 1.6), actBrassMat).setPos(14.5, 2.55, 706));
+  addSolidProp(14.5, 706, 2.7, 1.4, 2.6, false);
   landmarksGroup.add(new Mesh3D(geoBox(0.14, 1.6, 1.25), actWhiteMat).setPos(18.5, 1.35, 736).setRot(0, 0.3, -0.18));
   landmarksGroup.add(new Mesh3D(geoCylinder(0.05, 0.05, 1.9, 6), actWoodMat).setPos(18.5, 0.95, 736));
+  addSolidProp(18.5, 736, 0.9, 1.3, 2.0, false);
 
   // HARBOR PIER (z=1080): Brass Coastal Foghorn/Binoculars & Lobster Roll Cart
   landmarksGroup.add(new Mesh3D(geoCylinder(0.14, 0.18, 1.35, 10), actBrassMat).setPos(22.0, 1.15, 1094));
   landmarksGroup.add(new Mesh3D(geoBox(0.55, 0.22, 0.35), actBrassMat).setPos(22.0, 1.86, 1094));
+  addSolidProp(22.0, 1094, 0.7, 0.7, 1.9, false);
   landmarksGroup.add(new Mesh3D(geoBox(2.8, 1.1, 1.4), actRedMat).setPos(16.5, 0.72, 1068));
   landmarksGroup.add(new Mesh3D(geoBox(3.1, 0.16, 1.8), actWhiteMat).setPos(16.5, 2.75, 1068));
+  addSolidProp(16.5, 1068, 2.9, 1.5, 2.8, false);
 
   // DOWNTOWN CENTRAL (z=1440): Glowing Street-Food Taco & Pretzel Cart
   landmarksGroup.add(new Mesh3D(geoBox(3.2, 1.35, 1.6), actRedMat).setPos(30.5, 0.85, 1435));
   landmarksGroup.add(new Mesh3D(geoBox(3.4, 0.18, 1.9), actAmberGlow).setPos(30.5, 2.65, 1435));
+  addSolidProp(30.5, 1435, 3.3, 1.7, 2.7, false);
 
   // MIDTOWN PLAZA (z=1800): Upright Painted Street Piano & Gelato Kiosk
   landmarksGroup.add(new Mesh3D(geoBox(1.55, 1.28, 0.72), actDarkMat).setPos(31.5, 0.82, 1794));
   landmarksGroup.add(new Mesh3D(geoBox(1.42, 0.14, 0.35), actWhiteMat).setPos(31.5, 0.96, 1794.38));
+  addSolidProp(31.5, 1794, 1.65, 0.95, 1.48, true);
   landmarksGroup.add(new Mesh3D(geoBox(2.6, 1.15, 1.4), actCyanGlow).setPos(31.5, 0.78, 1814));
+  addSolidProp(31.5, 1814, 2.7, 1.5, 1.4, true);
 
   // PINECREST RIDGE (z=2160): Timber Axe-Throwing Target Wall
   landmarksGroup.add(new Mesh3D(geoBox(0.38, 2.2, 2.8), actWoodMat).setPos(26.2, 1.1, 2146));
   landmarksGroup.add(new Mesh3D(geoCylinder(0.65, 0.65, 0.12, 14), actRedMat).setPos(25.95, 1.25, 2146).setRot(0, 0, Math.PI * 0.5));
   landmarksGroup.add(new Mesh3D(geoCylinder(0.28, 0.28, 0.14, 12), actWhiteMat).setPos(25.92, 1.25, 2146).setRot(0, 0, Math.PI * 0.5));
+  addSolidProp(26.2, 2146, 0.6, 2.9, 2.2, false);
 
   // MOUNTAIN TERRAIN (z=2520): Giant Alpine Snowman Sculpting Spot
   landmarksGroup.add(new Mesh3D(geoSphere(0.72, 12, 10), actSnowMat).setPos(-16.5, 0.68, 2518));
   landmarksGroup.add(new Mesh3D(geoSphere(0.50, 12, 10), actSnowMat).setPos(-16.5, 1.56, 2518));
   landmarksGroup.add(new Mesh3D(geoSphere(0.32, 10, 8), actSnowMat).setPos(-16.5, 2.22, 2518));
+  addSolidProp(-16.5, 2518, 1.5, 1.5, 2.5, false);
 
   // NORTHSTAR GATEWAY (z=3120): Cyber-Drone Racing Neon Gate
   landmarksGroup.add(new Mesh3D(geoBox(0.24, 3.6, 0.24), actCyanGlow).setPos(14.5, 1.8, 3110.2));
   landmarksGroup.add(new Mesh3D(geoBox(0.24, 3.6, 0.24), actCyanGlow).setPos(14.5, 1.8, 3113.8));
   landmarksGroup.add(new Mesh3D(geoBox(0.28, 0.28, 3.9), actCyanGlow).setPos(14.5, 3.55, 3112));
+  addSolidProp(14.5, 3110.2, 0.4, 0.4, 3.6, false);
+  addSolidProp(14.5, 3113.8, 0.4, 0.4, 3.6, false);
 
   // SKYBRIDGE PLAZA (z=3360): Holographic Street DJ Deck
   landmarksGroup.add(new Mesh3D(geoBox(1.8, 1.1, 0.9), actDarkMat).setPos(14.5, 0.65, 3356));
   landmarksGroup.add(new Mesh3D(geoBox(1.6, 0.14, 0.72), actPinkGlow).setPos(14.5, 1.25, 3356));
+  addSolidProp(14.5, 3356, 1.9, 1.0, 1.32, true);
 
   // STARLIGHT AVE / NEON ARCADE (z=3520): Starlight Cyber-Claw Capsule Kiosk
   landmarksGroup.add(new Mesh3D(geoBox(1.4, 2.4, 1.4), actDarkMat).setPos(30.5, 1.35, 3516));
   landmarksGroup.add(new Mesh3D(geoBox(1.18, 1.1, 1.18), actCyanGlow).setPos(30.5, 1.82, 3516));
+  addSolidProp(30.5, 3516, 1.5, 1.5, 2.55, false);
 
   // AURORA TERMINUS (z=4200): Aurora Borealis Star-Chart Observatory Pad
   landmarksGroup.add(new Mesh3D(geoCylinder(1.6, 1.8, 0.22, 16), actStoneMat).setPos(18.5, 0.35, 4194));
   landmarksGroup.add(new Mesh3D(geoCylinder(0.14, 0.18, 1.3, 10), actCyanGlow).setPos(18.5, 1.05, 4194));
+  addSolidProp(18.5, 4194, 0.65, 0.65, 1.7, false);
 
   const outdoorActivities = [
     // Hit Avenue (right past the east brick ramp!)

@@ -22,7 +22,7 @@ import {
   getNearestStation,
   getStationById,
   isInAnyTunnel
-} from './world.js?v=56';
+} from './world.js?v=57';
 
 const CAM_MODES = ['third', 'first'];
 
@@ -169,8 +169,56 @@ const state = {
 };
 
 const SAVE_STORAGE_KEY = 'nowhere_line_save_v1';
+const LOCKER_VAULT_KEY = 'nowhere_line_vault_v1';
 let lastAutoSaveAt = performance.now();
 let resetConfirmArmed = false;
+
+function saveGearVault() {
+  try {
+    const vault = {
+      charId: state.charId,
+      outfits: state.outfits,
+      unlockedChars: [...state.unlockedChars],
+      unlockedItems: [...state.unlockedItems],
+      teleportTokens: state.teleportTokens
+    };
+    localStorage.setItem(LOCKER_VAULT_KEY, JSON.stringify(vault));
+  } catch (_) {}
+}
+
+function restoreGearVault(fallbackSaved = null) {
+  let vault = null;
+  try {
+    const raw = localStorage.getItem(LOCKER_VAULT_KEY);
+    if (raw) vault = JSON.parse(raw);
+  } catch (_) {}
+  const src = vault || fallbackSaved;
+  if (!src || typeof src !== 'object') return;
+  if (Array.isArray(src.unlockedChars)) {
+    src.unlockedChars.forEach((cid) => { if (PLAYER_PROFILES[cid]) state.unlockedChars.add(cid); });
+  }
+  if (Array.isArray(src.unlockedItems)) {
+    src.unlockedItems.forEach((iid) => state.unlockedItems.add(iid));
+  }
+  if (typeof src.teleportTokens === 'number') {
+    state.teleportTokens = Math.max(state.teleportTokens, Math.floor(src.teleportTokens));
+  }
+  if (src.outfits && typeof src.outfits === 'object') {
+    Object.keys(PLAYER_PROFILES).forEach((cid) => {
+      if (src.outfits[cid] && Object.keys(src.outfits[cid]).length > 0) {
+        state.outfits[cid] = { ...src.outfits[cid] };
+        if (playerRigs[cid]) playerRigs[cid].applyOutfit(state.outfits[cid]);
+      }
+    });
+  }
+  if (src.charId && playerRigs[src.charId]) {
+    state.unlockedChars.add(src.charId);
+    state.charId = src.charId;
+    Object.entries(playerRigs).forEach(([id, rig]) => { rig.root.visible = id === state.charId; });
+  }
+  syncCharacterSwitcherHUD();
+  syncTeleportUI();
+}
 
 function readSavedGame() {
   try {
@@ -247,6 +295,7 @@ function saveGameProgress(manual = false) {
 
   try {
     localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(payload));
+    saveGearVault();
     lastAutoSaveAt = performance.now();
     updateSaveStatusUI(payload);
     if (manual) {
@@ -6076,6 +6125,7 @@ if (initialSave) {
 document.getElementById('enterStationBtn').addEventListener('click', () => {
   const saved = readSavedGame();
   if (saved) applySavedGame(saved);
+  restoreGearVault(saved);
   state.started = true;
   document.getElementById('titleOverlay').hidden = true;
   if (state.activeInterior && state.activeInterior.interiorId === 'jail' && state.jail.imprisoned) {
@@ -6096,6 +6146,9 @@ document.getElementById('enterStationBtn').addEventListener('click', () => {
 });
 
 document.getElementById('newGameBtn').addEventListener('click', () => {
+  const prevSaved = readSavedGame();
+  restoreGearVault(prevSaved);
+  saveGearVault();
   clearSavedGame();
   state.started = true;
   document.getElementById('titleOverlay').hidden = true;
@@ -6105,7 +6158,7 @@ document.getElementById('newGameBtn').addEventListener('click', () => {
   updateHealthUI();
   updateEnergyUI();
   updateSaveStatusUI(null);
-  announcePA('Started a fresh journey at Hit Avenue. Talk to Elena (E) or press M for the Map.');
+  announcePA('Started a fresh mission at Hit Avenue — all your unlocked gear, characters & outfits were kept!');
 });
 
 document.querySelectorAll('.char-btn').forEach((b) => b.addEventListener('click', () => selectCharacter(b.dataset.char)));
