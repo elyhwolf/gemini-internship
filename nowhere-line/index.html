@@ -10,7 +10,7 @@
   <meta name="description"
     content="Explore a 12-station 3D light-rail open world with two walkable cities, interactive people, story quests, a live schematic train map, and drivable Nowhere Transportation 2066A.">
   <link rel="icon" type="image/svg+xml" href="/nowhere-line/assets/favicon.svg">
-  <link rel="stylesheet" href="/nowhere-line/style.css?v=20261212-v59">
+  <link rel="stylesheet" href="/nowhere-line/style.css?v=20261212-v60">
 </head>
 
 <body>
@@ -675,53 +675,24 @@
     <!-- =================================================================
          HIT AVENUE PARK CHESS DIALOG (REAL PLAYABLE CHESS VS ~1000 ELO NPC)
          ================================================================= -->
-    <dialog class="transit-dialog chess-dialog-wide" id="chessDialog" aria-labelledby="chessDialogTitle">
-      <div class="dialog-sheet chess-sheet">
-        <div class="locker-topbar">
-          <div>
-            <span class="dialog-kicker">HIT AVENUE PARK TABLES &middot; LIVE BOARD</span>
-            <h2 id="chessDialogTitle">Park Chess vs. Arthur (~1000 ELO)</h2>
-          </div>
-          <div class="locker-right-meta">
-            <span class="chess-turn-pill" id="chessTurnPill">YOUR MOVE (WHITE)</span>
-            <button type="button" class="dialog-close" id="closeChessBtn" aria-label="Close chess match">
-              <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+    <dialog class="transit-dialog chess-dialog-clean" id="chessDialog" aria-label="Chess">
+      <div class="chess-clean-wrap">
+        <div class="chess-cap-strip">
+          <div class="chess-cap-row" id="chessCapBlack"></div>
+          <div class="chess-mini-btns">
+            <button type="button" class="chess-mini-btn" id="chessNewGameBtn">New</button>
+            <button type="button" class="chess-mini-btn" id="closeChessBtn" aria-label="Close">
+              <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
                 <path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
               </svg>
             </button>
           </div>
         </div>
-
-        <div class="chess-layout">
-          <div class="chess-board-wrap">
-            <div class="chess-board" id="chessBoard" role="grid" aria-label="Playable 8 by 8 chess board"></div>
-          </div>
-          <aside class="chess-side">
-            <div class="chess-npc-card">
-              <div class="chess-npc-badge">AR</div>
-              <div>
-                <strong>Arthur · Park Regular</strong>
-                <span>Rating: ~1000 ELO · Black Pieces</span>
-              </div>
-            </div>
-            <p class="chess-banter" id="chessBanter">"Grab a seat by the maples! You play White — make your opening move."</p>
-            <div class="chess-cap-box">
-              <span>CAPTURED BY YOU</span>
-              <div class="chess-cap-row" id="chessCapWhite"></div>
-            </div>
-            <div class="chess-cap-box">
-              <span>CAPTURED BY ARTHUR</span>
-              <div class="chess-cap-row" id="chessCapBlack"></div>
-            </div>
-            <div class="chess-moves-box">
-              <span>MOVE LOG</span>
-              <div class="chess-moves-list" id="chessMovesList"></div>
-            </div>
-            <div class="chess-actions">
-              <button type="button" class="locker-confirm-buy" id="chessNewGameBtn">New Match</button>
-              <button type="button" class="locker-confirm-cancel" id="chessLeaveBtn">Stand Up</button>
-            </div>
-          </aside>
+        <div class="chess-board-wrap">
+          <div class="chess-board" id="chessBoard" role="grid" aria-label="Playable 8 by 8 chess board"></div>
+        </div>
+        <div class="chess-cap-strip">
+          <div class="chess-cap-row" id="chessCapWhite"></div>
         </div>
       </div>
     </dialog>
@@ -948,7 +919,7 @@
     <div class="vinyl-body" id="vinylList"></div>
   </dialog>
 
-  <script type="module" src="/nowhere-line/js/main.js?v=20261212-v59"></script>
+  <script type="module" src="/nowhere-line/js/main.js?v=20261212-v60"></script>
 </body>
 
 </html>

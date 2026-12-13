@@ -1203,9 +1203,14 @@ function getSurfaceHeight(x, z, curY, currentlyAboard) {
     }
   }
 
-  // Alpine & Loop Mountain Tunnel raised emergency side catwalks
-  if (isInAnyTunnel(z) && Math.abs(x) >= 2.38 && Math.abs(x) <= 4.15 && curY >= 0.42) {
+  // Alpine & Loop Mountain Tunnel raised emergency side catwalks (stand cleanly ON TOP at y=0.72!)
+  if (isInAnyTunnel(z, 1) && Math.abs(x) >= 2.34 && Math.abs(x) <= 4.18 && curY >= 0.50) {
     h = Math.max(h, 0.72);
+  }
+
+  // Northstar City Overhead Glass Skybridges (walk/land on top at y=11.15!)
+  if (x >= -17 && x <= 37 && ((z >= 3805.5 && z <= 3810.5) || (z >= 3869.5 && z <= 3874.5)) && curY >= 10.6) {
+    h = Math.max(h, 11.15);
   }
 
   // WHOLE NEW SECOND CITY: Northstar City (East Starlight/Aurora AND Westside Promenade, z ∈ [3060, 3960])
@@ -1241,7 +1246,7 @@ function getSurfaceHeight(x, z, curY, currentlyAboard) {
 
   // Jumpable solid 3D obstacles (benches, kiosks, city planters, fountain rim!)
   for (const ob of world.obstacles) {
-    if (x >= ob.minX && x <= ob.maxX && z >= ob.minZ && z <= ob.maxZ && curY >= ob.topY - 0.24) {
+    if (x >= ob.minX && x <= ob.maxX && z >= ob.minZ && z <= ob.maxZ && curY >= ob.topY - 0.16) {
       h = Math.max(h, ob.topY);
     }
   }
@@ -1331,15 +1336,13 @@ function solveHorizontalCollision(prevX, prevZ, nextX, nextZ, curY) {
     (nextZ >= 4160 && nextZ <= 4240);
   const inTunnelZ = isInAnyTunnel(nextZ, 2);
 
-  const minXBound = inTunnelZ ? -3.75 : (inDowntownZ ? -84 : (inNorthCityZ ? -44 : (inOffStationWestZ ? -34 : -22)));
-  const maxXBound = inTunnelZ ? 3.75 : (inCityZ ? 128 : (inHarborZ ? 55 : (inOffStationEastZ ? 44 : (inAuroraPierZ ? 34 : 22))));
+  const minXBound = inTunnelZ ? -3.48 : (inDowntownZ ? -84 : (inNorthCityZ ? -44 : (inOffStationWestZ ? -34 : -22)));
+  const maxXBound = inTunnelZ ? 3.48 : (inCityZ ? 128 : (inHarborZ ? 55 : (inOffStationEastZ ? 44 : (inAuroraPierZ ? 34 : 22))));
   let x = clamp(nextX, minXBound, maxXBound);
   let z = clamp(nextZ, WORLD_Z_MIN + 4, WORLD_Z_MAX - 10);
 
   // If playing pickup basketball, keep comfortably within Nowhere Park Court bounds!
-  if (state.liveAct.active) {
-    if (!frozen) moveSpeed = updateLiveActivity(dt);
-  } else if (state.hoops.active) {
+  if (state.hoops.active) {
     const c = world.basketballCourt;
     x = clamp(x, c.minX + 0.4, c.maxX - 0.4);
     z = clamp(z, c.minZ + 0.4, c.maxZ - 0.4);
@@ -1413,9 +1416,25 @@ function solveHorizontalCollision(prevX, prevZ, nextX, nextZ, curY) {
 
     // 3b. Jumpable Solid 3D Obstacles (benches, stainless kiosks, concrete street planters, railings, bleachers)
     for (const ob of world.obstacles) {
-      if (curY < ob.topY - 0.24) {
-        const r = pushOutOfBox(x, z, ob, 0.26);
+      if (curY < ob.topY - 0.16) {
+        const r = pushOutOfBox(x, z, ob, 0.28);
         x = r.x; z = r.z;
+      }
+    }
+
+    // 3b2. Solid Tunnel Raised Concrete Emergency Walkways (MUST JUMP onto y=0.72 — ZERO knee-sinking!)
+    if (isInAnyTunnel(z, 1) && curY < 0.56) {
+      const rTW = pushOutOfBox(x, z, { minX: -4.25, maxX: -2.37, minZ: z - 2, maxZ: z + 2 }, 0.26);
+      x = rTW.x; z = rTW.z;
+      const rTE = pushOutOfBox(x, z, { minX: 2.37, maxX: 4.25, minZ: z - 2, maxZ: z + 2 }, 0.26);
+      x = rTE.x; z = rTE.z;
+    }
+
+    // 3b3. Solid Northstar Overhead Glass Skybridges (cannot fly through them!)
+    if (curY >= 6.3 && curY < 10.95) {
+      for (const sz of [3808, 3872]) {
+        const rSB = pushOutOfBox(x, z, { minX: -17, maxX: 37, minZ: sz - 2.35, maxZ: sz + 2.35 }, 0.32);
+        x = rSB.x; z = rSB.z;
       }
     }
 
@@ -1488,9 +1507,9 @@ function solveHorizontalCollision(prevX, prevZ, nextX, nextZ, curY) {
       }
     }
 
-    // Re-enforce tunnel corridor wall bounds cleanly every pass
+    // Re-enforce tunnel corridor wall bounds cleanly every pass (clear of concrete ribs & wall sconces!)
     if (isInAnyTunnel(z, 2)) {
-      x = clamp(x, -3.75, 3.75);
+      x = clamp(x, -3.48, 3.48);
     }
   }
 
@@ -5479,7 +5498,8 @@ function animate(now) {
       const diving = Boolean(state.keys['ControlLeft'] || state.keys['ControlRight'] || state.keys['KeyC']);
       const targetVy = state.keys['Space'] ? 9.8 : (diving ? -9.5 : -2.2);
       state.player.velY = lerp(state.player.velY, targetVy, Math.min(1, dt * 7.5));
-      state.player.pos.y = Math.min(72.0, state.player.pos.y + state.player.velY * dt);
+      const maxFlightY = isInAnyTunnel(state.player.pos.z, 2) ? 3.85 : 72.0;
+      state.player.pos.y = Math.min(maxFlightY, state.player.pos.y + state.player.velY * dt);
       if (state.player.pos.y <= groundY) {
         state.player.pos.y = groundY;
         state.player.velY = 0;
@@ -6742,9 +6762,9 @@ document.getElementById('openShopBtn').addEventListener('click', () => openWardr
 document.getElementById('closeWardrobeBtn').addEventListener('click', () => document.getElementById('wardrobeDialog').close());
 document.getElementById('openTeleportBtn').addEventListener('click', openTeleportDialog);
 document.getElementById('closeTeleportBtn').addEventListener('click', () => document.getElementById('teleportDialog').close());
-document.getElementById('closeChessBtn').addEventListener('click', () => document.getElementById('chessDialog').close());
-document.getElementById('chessLeaveBtn').addEventListener('click', () => document.getElementById('chessDialog').close());
-document.getElementById('chessNewGameBtn').addEventListener('click', () => openParkChess(true));
+document.getElementById('closeChessBtn')?.addEventListener('click', () => document.getElementById('chessDialog').close());
+document.getElementById('chessLeaveBtn')?.addEventListener('click', () => document.getElementById('chessDialog').close());
+document.getElementById('chessNewGameBtn')?.addEventListener('click', () => openParkChess(true));
 document.getElementById('chessDialog').addEventListener('click', (e) => {
   if (e.target === document.getElementById('chessDialog')) document.getElementById('chessDialog').close();
 });

@@ -4443,3 +4443,89 @@ button {
   font-size: 0.76rem;
   color: #94a3b8;
 }
+
+
+/* ============================================================================
+   CLEAN MINIMAL CHESSBOARD (BOARD + CAPTURED PIECES ONLY, v60)
+   ============================================================================ */
+.chess-dialog-clean {
+  width: min(560px, 94vw);
+  max-width: 560px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+
+.chess-dialog-clean::backdrop {
+  background: rgba(6, 9, 15, 0.72);
+  backdrop-filter: blur(5px);
+}
+
+.chess-clean-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 10px;
+  background: #1c1917;
+  border: 1px solid #44403c;
+  box-shadow: 0 24px 56px rgba(0, 0, 0, 0.72);
+}
+
+.chess-cap-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 28px;
+  padding: 0 2px;
+}
+
+.chess-cap-strip .chess-cap-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px;
+  min-height: 24px;
+}
+
+.chess-cap-strip .chess-piece {
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.chess-cap-strip .chess-piece svg {
+  width: 22px;
+  height: 22px;
+}
+
+.chess-mini-btns {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.chess-mini-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 5px;
+  border: 1px solid #44403c;
+  background: #292524;
+  color: #e7e5e4;
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.chess-mini-btn:hover {
+  background: #3f3a36;
+}
