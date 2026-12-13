@@ -1794,11 +1794,13 @@ export function buildWorld(root) {
     doorX: -19.0, doorZ: 4200, returnX: -17.8, returnZ: 4200, returnYaw: Math.PI * 0.5
   });
 
-  // 7. WATERFRONT FISHING RODS & TACKLE BOXES on Harbor Pier (x=28, z=1080) & ULTRA-RARE 0.001% Aurora Pier Spawn!
+  // 7. ULTRA-RARE WATERFRONT FISHING RODS: Harbor Pier (1 in 10,000 = 0.01%) & Aurora Pier (1 in 100,000 = 0.001%)!
   const tackleMat = createMaterial({ color: '#dc2626', roughness: 0.45 });
   const rodMat = createMaterial({ color: '#eab308', roughness: 0.35, metalness: 0.4 });
+  const harborFishingSpawned = Math.random() < 0.0001; // Exact 1 in 10,000 spawn chance!
   const auroraFishingSpawned = Math.random() < 0.00001; // Exact 0.001% (1 in 100,000) mythic spawn chance!
-  const fishingSpots = [{ x: 28.4, z: 1080, y: 0.62 }];
+  const fishingSpots = [];
+  if (harborFishingSpawned) fishingSpots.push({ x: 28.4, z: 1080, y: 0.62 });
   if (auroraFishingSpawned) fishingSpots.push({ x: 32.0, z: 4200, y: 0.45 });
   fishingSpots.forEach((fp) => {
     landmarksGroup.add(new Mesh3D(geoBox(0.7, 0.42, 0.46), tackleMat).setPos(fp.x, fp.y + 0.21, fp.z - 0.7));
@@ -1922,7 +1924,6 @@ export function buildWorld(root) {
     // Harbor Pier
     { id: 'act-harbor-horn', x: 22.0, z: 1094, radius: 3.2, mood: 'is-train', kind: 'foghorn', label: 'Sound Harbor Foghorn & Spot Ferries (+35 CR)' },
     { id: 'act-harbor-roll', x: 16.5, z: 1068, radius: 3.2, mood: 'is-seat', kind: 'lobster-roll', label: 'Order Fresh Pier Lobster Roll (+100% HP/Energy)' },
-    { id: 'act-harbor-fish', x: 28.0, z: 1080, radius: 3.2, mood: 'is-kiosk', kind: 'fish-harbor', label: 'Cast Fishing Line into Harbor Bay (+CR)' },
     // Downtown Central
     { id: 'act-dt-fountain', x: 42.0, z: 1485, radius: 3.8, mood: 'is-quest', kind: 'fountain-wish', label: 'Toss Lucky Coin into Central Fountain (+CR)' },
     { id: 'act-dt-taco', x: 30.5, z: 1435, radius: 3.4, mood: 'is-seat', kind: 'street-food', label: 'Grab Hot Pretzel & Street Tacos (+100% HP/Energy)' },
@@ -1942,6 +1943,9 @@ export function buildWorld(root) {
     { id: 'act-star-claw', x: 30.5, z: 3516, radius: 3.3, mood: 'is-quest', kind: 'cyber-claw', label: 'Play Starlight Cyber-Claw Capsule (+CR Prize)' },
     { id: 'act-aurora-obs', x: 18.5, z: 4194, radius: 3.4, mood: 'is-kiosk', kind: 'aurora-obs', label: 'Log Aurora Borealis Spectrum (+85 CR)' }
   ];
+  if (harborFishingSpawned) {
+    outdoorActivities.push({ id: 'act-harbor-fish', x: 28.0, z: 1080, radius: 3.2, mood: 'is-kiosk', kind: 'fish-harbor', label: 'Cast Fishing Line into Harbor Bay (+CR)' });
+  }
   if (auroraFishingSpawned) {
     outdoorActivities.push({ id: 'act-aurora-fish', x: 31.5, z: 4200, radius: 3.2, mood: 'is-kiosk', kind: 'fish-aurora', label: 'MYTHIC: Fish for Luminous Aurora Trout (+CR)' });
   }
