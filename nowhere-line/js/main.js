@@ -1,5 +1,5 @@
 import { TransitAudio } from './audio.js?v=48';
-import { OUTFIT_PRESETS, PLAYER_PROFILES, createCommuterCrowd, createHumanRig } from './characters.js?v=48';
+import { OUTFIT_PRESETS, PLAYER_PROFILES, createCommuterCrowd, createHumanRig } from './characters.js?v=50';
 import { Node3D, Renderer3D, clamp, lerp } from './gl.js?v=48';
 import { QUEST_DEFS, QuestManager } from './quests.js?v=48';
 import { LightRail2066A } from './train.js?v=48';

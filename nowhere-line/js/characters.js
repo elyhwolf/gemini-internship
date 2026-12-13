@@ -456,8 +456,6 @@ export function createHumanRig(profile) {
   // Subtle sculpted 3D nose bridge & rounded tip so side & 3/4 silhouettes look genuinely human!
   headGroup.add(new Mesh3D(geoCone(0.014 * s, 0.042 * s, 8), skinMat).setPos(0, 0.178 * s, 0.104 * s).setRot(0.32, 0, 0).setScale(0.82, 1.0, 0.95));
   headGroup.add(new Mesh3D(geoSphere(0.0125 * s, 8, 6), skinMat).setPos(0, 0.162 * s, 0.110 * s).setScale(1.05, 0.78, 0.88));
-  // Subtle sculpted chin taper for realistic profile
-  headGroup.add(new Mesh3D(geoSphere(0.044 * s, 10, 8), skinMat).setPos(0, 0.095 * s, 0.056 * s).setScale(1.12, 0.72, 0.85));
   // Subtle proportioned ears (flush to sides of skull)
   [-0.098, 0.098].forEach((earX) => {
     headGroup.add(new Mesh3D(geoSphere(0.018 * s, 10, 8), skinMat).setPos(earX * s, 0.184 * s, -0.008 * s).setScale(0.48, 1.28, 0.85));
