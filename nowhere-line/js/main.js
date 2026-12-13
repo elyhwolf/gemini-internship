@@ -1,8 +1,8 @@
-import { TransitAudio } from './audio.js?v=30';
-import { OUTFIT_PRESETS, PLAYER_PROFILES, createCommuterCrowd, createHumanRig } from './characters.js?v=30';
-import { Node3D, Renderer3D, clamp, lerp } from './gl.js?v=30';
-import { QUEST_DEFS, QuestManager } from './quests.js?v=30';
-import { LightRail2066A } from './train.js?v=30';
+import { TransitAudio } from './audio.js?v=31';
+import { OUTFIT_PRESETS, PLAYER_PROFILES, createCommuterCrowd, createHumanRig } from './characters.js?v=31';
+import { Node3D, Renderer3D, clamp, lerp } from './gl.js?v=31';
+import { QUEST_DEFS, QuestManager } from './quests.js?v=31';
+import { LightRail2066A } from './train.js?v=31';
 import {
   LOOP_SHIFT_Z,
   LOOP_WRAP_NORTH_Z,
@@ -21,7 +21,7 @@ import {
   getNearestStation,
   getStationById,
   isInAnyTunnel
-} from './world.js?v=30';
+} from './world.js?v=31';
 
 const CAM_MODES = ['third', 'first'];
 
@@ -62,6 +62,8 @@ const state = {
   outfits: { noah: {}, maya: {}, kai: {} },
   cameraMode: 'third',
   selectedMapStationId: 'hit-avenue',
+  mapMode: 'world', // 'world' (main map: all 49 buildings + landmarks + stations) | 'stations' (station kiosk: rail stations only)
+  selectedMapPoi: null,
   dialogueOpen: false,
   dialoguePrimaryAction: null,
   dialogueTopicAction: null,
@@ -2329,6 +2331,42 @@ function zToMapPoint(z) {
   return { x: last.x, y: last.y };
 }
 
+function worldToMapPoint(wx, wz) {
+  const base = zToMapPoint(wz);
+  const ahead = zToMapPoint(Math.min(STATION_SPECS[STATION_SPECS.length - 1].z, wz + 45));
+  const behind = zToMapPoint(Math.max(STATION_SPECS[0].z, wz - 45));
+  let tx = ahead.x - behind.x;
+  let ty = ahead.y - behind.y;
+  const len = Math.hypot(tx, ty) || 1;
+  tx /= len; ty /= len;
+  // East (+X in world) maps to the right/south-east perpendicular of the rail corridor on the schematic!
+  const nx = -ty;
+  const ny = tx;
+  const scale = 0.56;
+  return {
+    x: clamp(base.x + nx * wx * scale, 14, 606),
+    y: clamp(base.y + ny * wx * scale, 14, 426)
+  };
+}
+
+const WORLD_MAP_LANDMARKS = [
+  { id: 'lm-cider', name: 'Maple Press Cider Mill', short: 'Cider Mill', x: 24, z: -3, zone: 'HIT AVENUE', desc: 'Rustic autumn orchard press serving 3D spiced apple cider & warm cinnamon donuts.' },
+  { id: 'lm-clock', name: 'Amber Crossing Clocktower', short: 'Clocktower', x: -11, z: 359, zone: 'AMBER CROSSING', desc: 'Historic stone clocktower with a 5-floor walk-in elevator up to the tollable bronze belfry.' },
+  { id: 'lm-capy', name: "Uma's Capybara Sanctuary", short: 'Capybara Zoo', x: 24, z: 720, zone: 'DREAM ALLEY', desc: "Uma's real-life capybara petting zoo featuring Gort soaking in the yuzu citrus hot spring." },
+  { id: 'lm-light', name: 'Harbor Bay Lighthouse', short: 'Lighthouse', x: 45, z: 1055, zone: 'HARBOR PIER', desc: 'Walk across the wooden footbridge to tour the keeper quarters and ride up to the foghorn lantern.' },
+  { id: 'lm-court', name: 'Nowhere Park Basketball Court', short: 'Hoops Court', x: 52, z: 1370, zone: 'NOWHERE CITY', desc: 'Full 3D streetball pickup court — challenge Devon in a smooth first-to-7 NBA 2K-style match.' },
+  { id: 'lm-jail', name: 'Nowhere County Jail', short: 'County Jail', x: 89, z: 1365, zone: 'EAST AVENUE', desc: 'Maximum-security transit holding cellblock with a full stealth escape route.' },
+  { id: 'lm-cabin', name: 'Pinecrest Fire Lookout Cabin', short: 'Lookout Cabin', x: 24, z: 2156, zone: 'PINECREST RIDGE', desc: 'Timber ranger cabin perched above the pine valley with emergency trail radio gear.' },
+  { id: 'lm-tunnel', name: 'Northstar Mountain Tunnel', short: 'Alpine Tunnel', x: 0, z: 2780, zone: 'ALPINE MASSIF', desc: '360-meter lit concrete tunnel carved straight through the snow-capped mountains into Northstar City.' }
+];
+
+function getBuildingCategory(interiorId) {
+  if (['hotel-lobby', 'cyber-hotel-lobby', 'apt-lobby'].includes(interiorId)) return { tag: 'HOTEL / TOWER (5F LIFT)', color: '#a855f7' };
+  if (['ramen', 'diner', 'coffee', 'cider-mill', 'club'].includes(interiorId)) return { tag: 'FOOD & NIGHTLIFE', color: '#f472b6' };
+  if (['arcade', 'cinema', 'bowling', 'studio', 'museum', 'gallery', 'gym'].includes(interiorId)) return { tag: 'ENTERTAINMENT & CULTURE', color: '#22d3ee' };
+  return { tag: 'LANDMARK / COMMERCE', color: '#f59e0b' };
+}
+
 function drawSystemMapCanvas() {
   const c = sysMapCtx;
   const w = sysMapCanvas.width;
@@ -2430,9 +2468,55 @@ function drawSystemMapCanvas() {
   c.restore();
 
   const wp = quests.getActiveWaypoint();
+  const isWorldMap = state.mapMode === 'world';
+
+  // In MAIN WORLD MAP mode: plot ALL 49 enterable buildings & ALL major landmarks!
+  // In TRAIN-STATION KIOSK mode: show ONLY the 12 train stations!
+  if (isWorldMap) {
+    // 1. All 49 Enterable Buildings (color-coded city squares)
+    for (const d of world.buildingDoors) {
+      const pt = worldToMapPoint(d.doorX, d.doorZ);
+      const cat = getBuildingCategory(d.interiorId);
+      const isSel = state.selectedMapPoi && state.selectedMapPoi.id === d.id;
+      if (isSel) {
+        c.strokeStyle = '#ffffff'; c.lineWidth = 2;
+        c.beginPath(); c.arc(pt.x, pt.y, 7.5, 0, Math.PI * 2); c.stroke();
+      }
+      c.fillStyle = cat.color;
+      c.strokeStyle = '#090d14';
+      c.lineWidth = 1.2;
+      c.fillRect(pt.x - 3.1, pt.y - 3.1, 6.2, 6.2);
+      c.strokeRect(pt.x - 3.1, pt.y - 3.1, 6.2, 6.2);
+    }
+
+    // 2. All Major World Landmarks (gold diamonds + crisp map labels)
+    for (const lm of WORLD_MAP_LANDMARKS) {
+      const pt = worldToMapPoint(lm.x, lm.z);
+      const isSel = state.selectedMapPoi && state.selectedMapPoi.id === lm.id;
+      c.save();
+      c.translate(pt.x, pt.y);
+      if (isSel) {
+        c.strokeStyle = '#ffffff'; c.lineWidth = 2;
+        c.beginPath(); c.arc(0, 0, 9, 0, Math.PI * 2); c.stroke();
+      }
+      c.rotate(Math.PI * 0.25);
+      c.fillStyle = '#f59e0b';
+      c.strokeStyle = '#0b1019';
+      c.lineWidth = 1.6;
+      c.fillRect(-4.2, -4.2, 8.4, 8.4);
+      c.strokeRect(-4.2, -4.2, 8.4, 8.4);
+      c.restore();
+
+      c.fillStyle = isSel ? '#ffffff' : '#fde68a';
+      c.font = '700 8.5px ui-monospace, Menlo, monospace';
+      c.textAlign = 'left';
+      c.fillText(lm.short, pt.x + 7, pt.y + 3);
+    }
+  }
+
   MAP_NODES.forEach((n, idx) => {
     const st = STATION_SPECS[idx];
-    const isSelected = st.id === state.selectedMapStationId;
+    const isSelected = !state.selectedMapPoi && st.id === state.selectedMapStationId;
     if (isSelected) {
       c.strokeStyle = '#ffffff'; c.lineWidth = 2.4;
       c.beginPath(); c.arc(n.x, n.y, 11.5, 0, Math.PI * 2); c.stroke();
@@ -2461,17 +2545,41 @@ function drawSystemMapCanvas() {
 
   const refZ = state.activeInterior ? state.activeInterior.returnZ : state.player.pos.z;
   const refX = state.activeInterior ? state.activeInterior.returnX : state.player.pos.x;
-  const pPt = zToMapPoint(refZ);
-  const cityOffset = refX > 8 ? clamp(refX * 0.45, 0, 48) : 0;
+  const pPt = isWorldMap ? worldToMapPoint(refX, refZ) : zToMapPoint(refZ);
   c.fillStyle = '#32d583'; c.strokeStyle = '#080c12'; c.lineWidth = 2;
-  c.beginPath(); c.arc(pPt.x + cityOffset, pPt.y, 5.5, 0, Math.PI * 2); c.fill(); c.stroke();
+  c.beginPath(); c.arc(pPt.x, pPt.y, 5.5, 0, Math.PI * 2); c.fill(); c.stroke();
 }
 
 function isInCountyJail() {
   return Boolean(state.activeInterior && state.activeInterior.interiorId === 'jail');
 }
 
+function updatePoiDossier(poi) {
+  state.selectedMapPoi = poi;
+  const nearSt = getNearestStation(poi.z);
+  state.selectedMapStationId = nearSt.id;
+  document.getElementById('dossierThumb').style.backgroundImage = `url('${nearSt.image}')`;
+  document.getElementById('dossierZone').textContent = poi.zone;
+  document.getElementById('dossierWeather').textContent = poi.badge;
+  document.getElementById('dossierTitle').textContent = poi.name;
+  document.getElementById('dossierDesc').textContent = poi.desc;
+  document.getElementById('dossierMarker').textContent = `X:${Math.round(poi.x)} Z:${Math.round(poi.z)}`;
+  const refX = state.activeInterior ? state.activeInterior.returnX : state.player.pos.x;
+  const refZ = state.activeInterior ? state.activeInterior.returnZ : state.player.pos.z;
+  document.getElementById('dossierDist').textContent = `${Math.round(Math.hypot(poi.x - refX, poi.z - refZ))}m`;
+  const rideBtn = document.getElementById('dossierRideBtn');
+  if (rideBtn) {
+    const inJail = isInCountyJail();
+    rideBtn.disabled = inJail;
+    rideBtn.style.opacity = inJail ? '0.45' : '';
+    const lbl = rideBtn.querySelector('.ticket-label');
+    if (lbl) lbl.textContent = inJail ? 'Locked in County Jail' : `Ride 2066A to ${nearSt.name}`;
+  }
+  drawSystemMapCanvas();
+}
+
 function updateStationDossier(stationId) {
+  state.selectedMapPoi = null;
   state.selectedMapStationId = stationId;
   const st = getStationById(stationId);
   document.getElementById('dossierThumb').style.backgroundImage = `url('${st.image}')`;
@@ -2492,8 +2600,26 @@ function updateStationDossier(stationId) {
   drawSystemMapCanvas();
 }
 
-function openSystemMap(focusStationId = null) {
+function openSystemMap(focusStationId = null, mode = 'world') {
   clearHeldKeys();
+  state.mapMode = mode === 'stations' ? 'stations' : 'world';
+  const isStationsOnly = state.mapMode === 'stations';
+  const kicker = document.getElementById('mapDialogKicker');
+  const title = document.getElementById('mapDialogTitle');
+  const lgBld = document.getElementById('legendBuildings');
+  const lgLm = document.getElementById('legendLandmarks');
+  const lgHint = document.getElementById('mapLegendHint');
+  if (kicker) kicker.textContent = isStationsOnly
+    ? 'NOWHERE TRANSPORTATION · STATION PLATFORM RAIL MAP'
+    : 'NOWHERE LINE · FULL WORLD ATLAS (49 BUILDINGS & LANDMARKS)';
+  if (title) title.textContent = isStationsOnly
+    ? 'Train-Station System Map'
+    : 'World Map, Buildings & Landmarks';
+  if (lgBld) lgBld.hidden = isStationsOnly;
+  if (lgLm) lgLm.hidden = isStationsOnly;
+  if (lgHint) lgHint.textContent = isStationsOnly
+    ? 'Click any train station node to inspect or travel'
+    : 'Click any station, building, or landmark to inspect';
   const refZ = state.activeInterior ? state.activeInterior.returnZ : state.player.pos.z;
   updateStationDossier(focusStationId || getNearestStation(refZ).id);
   const dlg = document.getElementById('mapDialog');
@@ -2910,7 +3036,7 @@ function detectInteractables() {
               updateQuestTrackerUI();
               announcePA('Transit pass validated. Cleared for all 8 Nowhere Line stops.');
             } else {
-              openSystemMap(item.stationId);
+              openSystemMap(item.stationId, 'stations');
             }
           }
         };
@@ -4416,6 +4542,42 @@ sysMapCanvas.addEventListener('click', (e) => {
   const rect = sysMapCanvas.getBoundingClientRect();
   const mx = (e.clientX - rect.left) * (sysMapCanvas.width / rect.width);
   const my = (e.clientY - rect.top) * (sysMapCanvas.height / rect.height);
+
+  // In World Map mode, let players click ANY landmark or building as well as stations!
+  if (state.mapMode === 'world') {
+    let bestLm = null, bestLmD = 15;
+    for (const lm of WORLD_MAP_LANDMARKS) {
+      const pt = worldToMapPoint(lm.x, lm.z);
+      const d = Math.hypot(mx - pt.x, my - pt.y);
+      if (d < bestLmD) { bestLmD = d; bestLm = lm; }
+    }
+    if (bestLm) {
+      updatePoiDossier({ id: bestLm.id, name: bestLm.name, x: bestLm.x, z: bestLm.z, zone: bestLm.zone, badge: 'LANDMARK', desc: bestLm.desc });
+      return;
+    }
+
+    let bestBld = null, bestBldD = 11;
+    for (const b of world.buildingDoors) {
+      const pt = worldToMapPoint(b.doorX, b.doorZ);
+      const d = Math.hypot(mx - pt.x, my - pt.y);
+      if (d < bestBldD) { bestBldD = d; bestBld = b; }
+    }
+    if (bestBld) {
+      const cat = getBuildingCategory(bestBld.interiorId);
+      const nearSt = getNearestStation(bestBld.doorZ);
+      updatePoiDossier({
+        id: bestBld.id,
+        name: bestBld.name,
+        x: bestBld.doorX,
+        z: bestBld.doorZ,
+        zone: nearSt.name.toUpperCase(),
+        badge: cat.tag,
+        desc: `Enterable building near ${nearSt.name}. Step through the street doors to explore its interior, interact with props & NPCs, or ride the 5-floor elevator.`
+      });
+      return;
+    }
+  }
+
   let best = null, bestD = 34;
   for (const n of MAP_NODES) {
     const d = Math.hypot(mx - n.x, my - n.y);

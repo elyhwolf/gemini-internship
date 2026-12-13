@@ -1626,6 +1626,17 @@ button {
   background: #ffae34;
 }
 
+.lg-dot.is-building {
+  background: #22d3ee;
+  border-radius: 2px;
+}
+
+.lg-dot.is-landmark {
+  background: #f59e0b;
+  border-radius: 2px;
+  transform: rotate(45deg);
+}
+
 .station-dossier {
   border-radius: 2px;
   border: 1px solid rgba(255, 255, 255, 0.15);

@@ -8,7 +8,7 @@
   <meta name="description"
     content="Explore a 12-station 3D light-rail open world with two walkable cities, interactive people, story quests, a live schematic train map, and drivable Nowhere Transportation 2066A.">
   <link rel="icon" type="image/svg+xml" href="/nowhere-line/assets/favicon.svg">
-  <link rel="stylesheet" href="/nowhere-line/style.css?v=20261212-v30">
+  <link rel="stylesheet" href="/nowhere-line/style.css?v=20261212-v31">
 </head>
 
 <body>
@@ -479,8 +479,8 @@
       <div class="dialog-sheet">
         <div class="dialog-head">
           <div>
-            <span class="dialog-kicker">NOWHERE LINE &middot; OFFICIAL 12-STATION TRANSIT SYSTEM MAP</span>
-            <h2 id="mapDialogTitle">System Rail Map &amp; Live Dispatch</h2>
+            <span class="dialog-kicker" id="mapDialogKicker">NOWHERE LINE &middot; FULL WORLD ATLAS</span>
+            <h2 id="mapDialogTitle">World Map, Buildings &amp; Landmarks</h2>
           </div>
           <button type="button" class="dialog-close" id="closeMapBtn" aria-label="Close map">
             <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
@@ -494,10 +494,12 @@
             <canvas id="systemMapCanvas" width="620" height="440"
               aria-label="Interactive Nowhere Line schematic map"></canvas>
             <div class="map-legend">
-              <span><i class="lg-dot is-train"></i> Nowhere Transportation 2066A</span>
+              <span><i class="lg-dot is-train"></i> 2066A</span>
               <span><i class="lg-dot is-player"></i> You</span>
-              <span><i class="lg-dot is-quest"></i> Active Quest</span>
-              <span>Click any station node to inspect or travel</span>
+              <span><i class="lg-dot is-quest"></i> Quest</span>
+              <span id="legendBuildings"><i class="lg-dot is-building"></i> Buildings (49)</span>
+              <span id="legendLandmarks"><i class="lg-dot is-landmark"></i> Landmarks</span>
+              <span id="mapLegendHint">Click any station, building, or landmark to inspect</span>
             </div>
           </div>
 
@@ -730,7 +732,7 @@
     </div>
   </div>
 
-  <script type="module" src="/nowhere-line/js/main.js?v=20261212-v30"></script></script></script>
+  <script type="module" src="/nowhere-line/js/main.js?v=20261212-v31"></script></script></script></script>
 </body>
 
 </html>
