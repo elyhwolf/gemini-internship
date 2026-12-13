@@ -14,7 +14,7 @@ import {
   lerp,
   lerpRGB,
   parseRGB
-} from './gl.js?v=28';
+} from './gl.js?v=29';
 import {
   createAlloyWheelTexture,
   createBallastTexture,
@@ -49,7 +49,7 @@ import {
   createTerrainTexture,
   createWaterTexture,
   createWoodPlankTexture
-} from './textures.js?v=28';
+} from './textures.js?v=29';
 
 export const STATION_SPECS = [
   {
@@ -1703,9 +1703,11 @@ export function buildWorld(root) {
     room.add(new PointLight3D(cfg.lightColor, 14, 24).setPos(0, rh - 0.6, 0));
     room.add(new PointLight3D(cfg.accentColor, 9, 18).setPos(0, rh - 1.0, -rd * 0.32));
 
-    // Glowing Wall Sign + Illuminated Street Exit Door (or Panoramic Skyline Window on upper elevator floors!)
+    // Glowing Wall Sign (dynamically updates via setSignTitle to match the exact street building you entered!)
     const signTex = createStorefrontSignTexture(title, cfg.subtitle, cfg.signBg, cfg.accentColor);
-    room.add(new Mesh3D(geoPlane(6.8, 1.8), createMaterial({ map: signTex, emissiveMap: signTex, emissive: '#ffffff', emissiveIntensity: 0.85, doubleSided: true })).setPos(0, Math.min(3.35, rh - 1.15), -rd * 0.5 + 0.22));
+    const signMat = createMaterial({ map: signTex, emissiveMap: signTex, emissive: '#ffffff', emissiveIntensity: 0.85, doubleSided: true });
+    const signTexCache = new Map([[title.toUpperCase(), signTex]]);
+    room.add(new Mesh3D(geoPlane(6.8, 1.8), signMat).setPos(0, Math.min(3.35, rh - 1.15), -rd * 0.5 + 0.22));
     if (!cfg.noStreetExit) {
       room.add(new Mesh3D(geoBox(2.4, 2.8, 0.18), exitDoorMat).setPos(0, 1.48, rd * 0.5 - 0.18));
     } else {
@@ -1819,7 +1821,17 @@ export function buildWorld(root) {
       bounds: { minX: cx - rw * 0.5 + 0.8, maxX: cx + rw * 0.5 - 0.8, minZ: centerZ - rd * 0.5 + 0.8, maxZ: centerZ + rd * 0.5 - 0.8 },
       spawn: cfg.spawnLocal ? { x: cx + cfg.spawnLocal.x, y: 0.08, z: centerZ + cfg.spawnLocal.z } : { x: cx, y: 0.08, z: centerZ + rd * 0.5 - 2.4 },
       exitPos: { x: cx, z: centerZ + rd * 0.5 - 0.9 },
-      colliders: roomColliders
+      colliders: roomColliders,
+      setSignTitle(customTitle) {
+        const key = (customTitle || title).toUpperCase();
+        let tex = signTexCache.get(key);
+        if (!tex) {
+          tex = createStorefrontSignTexture(key, cfg.subtitle, cfg.signBg, cfg.accentColor);
+          signTexCache.set(key, tex);
+        }
+        signMat.map = tex;
+        signMat.emissiveMap = tex;
+      }
     };
   }
 

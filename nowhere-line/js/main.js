@@ -1,8 +1,8 @@
-import { TransitAudio } from './audio.js?v=28';
-import { OUTFIT_PRESETS, PLAYER_PROFILES, createCommuterCrowd, createHumanRig } from './characters.js?v=28';
-import { Node3D, Renderer3D, clamp, lerp } from './gl.js?v=28';
-import { QUEST_DEFS, QuestManager } from './quests.js?v=28';
-import { LightRail2066A } from './train.js?v=28';
+import { TransitAudio } from './audio.js?v=29';
+import { OUTFIT_PRESETS, PLAYER_PROFILES, createCommuterCrowd, createHumanRig } from './characters.js?v=29';
+import { Node3D, Renderer3D, clamp, lerp } from './gl.js?v=29';
+import { QUEST_DEFS, QuestManager } from './quests.js?v=29';
+import { LightRail2066A } from './train.js?v=29';
 import {
   LOOP_SHIFT_Z,
   LOOP_WRAP_NORTH_Z,
@@ -21,7 +21,7 @@ import {
   getNearestStation,
   getStationById,
   isInAnyTunnel
-} from './world.js?v=28';
+} from './world.js?v=29';
 
 const CAM_MODES = ['third', 'first'];
 
@@ -293,6 +293,12 @@ function applySavedGame(data) {
     ? { ...data.activeInterior }
     : null;
   world.setActiveInteriorRoom(state.activeInterior ? state.activeInterior.interiorId : null);
+  if (state.activeInterior) {
+    const r = world.interiors[state.activeInterior.interiorId];
+    if (r && r.setSignTitle && (!state.activeInterior.entryInteriorId || state.activeInterior.interiorId === state.activeInterior.entryInteriorId)) {
+      r.setSignTitle(state.activeInterior.buildingName || state.activeInterior.name);
+    }
+  }
 
   if (data.jail) {
     state.jail = {
@@ -1577,21 +1583,67 @@ function runDoorTransition(kicker, title, isEntering, onSwap, opts = {}) {
   }, holdMs);
 }
 
+const OTHER_BUILDING_LOBBIES = new Set([
+  'hotel-lobby', 'cyber-hotel-lobby', 'bank', 'hq', 'apt-lobby', 'clocktower', 'lighthouse'
+]);
+
+function buildElevatorFloorsForBuilding(door, room) {
+  if (!room || !room.elevator || !room.elevator.floors) return null;
+  const baseFloors = room.elevator.floors;
+  // If this building IS the primary lobby of its tower (Floor 01 matches door.interiorId),
+  // keep its exact 5-floor stack and label Floor 01 with this exact building's name!
+  if (baseFloors[0] && baseFloors[0].interiorId === door.interiorId) {
+    return baseFloors.map((fl, idx) => idx === 0
+      ? { ...fl, floorNum: '01', label: door.name, sub: fl.sub || 'Street Exit' }
+      : { ...fl }
+    );
+  }
+  // Otherwise, this is a standalone venue (e.g., Northstar Tech Arcade, Starlight Ramen, Apex Coffee, Cinema, Bowling, etc.):
+  // Floor 01 MUST be THIS exact building (never Prism Hotel / Grand Hotel / Clocktower!),
+  // and Floors 02..05 are upper-level amenities ONLY (zero cross-building lobby teleportation!).
+  const isCyber = room.elevator.style === 'cyber';
+  const upperPool = isCyber
+    ? [
+        { label: 'Midnight Ramen & Snack Mezzanine', sub: 'Served 3D Ramen & Nigiri', interiorId: 'ramen' },
+        { label: 'Cyber Tech Arcade Floor', sub: 'Playable Rail-Runner Reflex', interiorId: 'arcade' },
+        { label: 'Sound & Synth Broadcast Lab', sub: 'Playable 8-Pad Synth & Drums', interiorId: 'studio' },
+        { label: 'Cyber Executive Sky-Suite', sub: 'Neon Canopy Bed · Holo Lounge', interiorId: 'cyber-hotel-suite' },
+        { label: 'Aurora Rooftop Pool & Skybar', sub: 'Infinity Pool · Live DJ Pad', interiorId: 'cyber-hotel-rooftop' }
+      ]
+    : [
+        { label: 'Mezzanine Espresso & Pastry Bar', sub: 'Served 3D Coffee & Croissant', interiorId: 'coffee' },
+        { label: 'Sound & Synth Studio', sub: 'Playable 8-Pad Beat Studio', interiorId: 'studio' },
+        { label: 'Private Art & Sculpture Gallery', sub: 'Kinetic Art · Curator Tour', interiorId: 'museum' },
+        { label: 'Live Stock Market Trading Floor', sub: 'Buy & Sell Live Nowhere Stocks', interiorId: 'bank-penthouse' },
+        { label: 'Rooftop Infinity Pool & DJ Skybar', sub: 'Heated Pool · Live Beat Pad', interiorId: 'hotel-rooftop' }
+      ];
+  const filteredUpper = upperPool
+    .filter((u) => u.interiorId !== door.interiorId && !OTHER_BUILDING_LOBBIES.has(u.interiorId))
+    .slice(0, 4);
+  return [
+    { floorNum: '01', label: door.name, sub: 'Street Exit · Main Floor', interiorId: door.interiorId },
+    ...filteredUpper.map((u, i) => ({ floorNum: String(i + 2).padStart(2, '0'), ...u }))
+  ];
+}
+
 function enterBuilding(door) {
   const room = world.interiors[door.interiorId];
   if (!room || state.doorTransition) return;
   closeElevatorPanel();
   runDoorTransition('ENTERING INTERIOR', door.name, true, () => {
+    const customFloors = buildElevatorFloorsForBuilding(door, room);
     state.activeInterior = {
       interiorId: door.interiorId,
+      entryInteriorId: door.interiorId,
       name: door.name,
       buildingName: door.name,
-      elevatorFloors: room.elevator ? room.elevator.floors : null,
+      elevatorFloors: customFloors,
       returnX: door.returnX,
       returnZ: door.returnZ,
       returnYaw: door.returnYaw !== undefined ? door.returnYaw : -Math.PI * 0.5
     };
     world.setActiveInteriorRoom(door.interiorId);
+    if (room.setSignTitle) room.setSignTitle(door.name);
     if (room.elevator) {
       room.elevator.doorProgress = 1.0;
       room.elevator.doorTarget = 1.0;
@@ -2675,15 +2727,18 @@ function detectInteractables() {
       }
     } else if (room.elevator && (Math.hypot(px - room.elevator.x, pz - room.elevator.z) < 2.65 || Math.hypot(px - room.elevator.cabCenterX, pz - room.elevator.cabCenterZ) < 2.25)) {
       const insideCab = px < room.bounds.minX - 0.05;
+      const curFloors = state.activeInterior.elevatorFloors || room.elevator.floors;
+      const curFlObj = curFloors.find((f) => f.interiorId === room.id);
+      const flTag = curFlObj ? `FLOOR ${curFlObj.floorNum}` : room.elevator.floorLabel;
       found = {
         key: 'E',
         mood: 'is-kiosk',
         label: insideCab
-          ? `Inside Elevator (${room.elevator.floorLabel}) — Select Floor 1–5`
+          ? `Inside Elevator (${flTag}) — Select Floor 1–5`
           : `Walk Into Elevator / Select Floor 1–5`,
         action: () => openElevatorPanel(room)
       };
-    } else if (!room.noStreetExit && Math.hypot(px - room.exitPos.x, pz - room.exitPos.z) < 2.6) {
+    } else if ((!state.activeInterior.entryInteriorId ? !room.noStreetExit : state.activeInterior.interiorId === state.activeInterior.entryInteriorId) && Math.hypot(px - room.exitPos.x, pz - room.exitPos.z) < 2.6) {
       found = { key: 'E', mood: 'is-door', label: `Exit ${state.activeInterior.buildingName || state.activeInterior.name}`, action: exitBuilding };
     } else if (state.activeInterior.interiorId === 'boutique' && Math.hypot(px - 500, pz - 160.6) < 2.6) {
       found = { key: 'U', mood: 'is-wardrobe', label: 'Open Commuter Wardrobe', action: openWardrobe };
@@ -3085,6 +3140,9 @@ function animate(now) {
         state.activeInterior.interiorId = fl.interiorId;
         state.activeInterior.name = fl.label;
         world.setActiveInteriorRoom(fl.interiorId);
+        if (targetRoom.setSignTitle) {
+          targetRoom.setSignTitle(fl.interiorId === state.activeInterior.entryInteriorId ? state.activeInterior.buildingName : null);
+        }
         if (targetRoom.elevator) {
           targetRoom.elevator.doorProgress = 0.0;
           targetRoom.elevator.doorTarget = 0.0;
