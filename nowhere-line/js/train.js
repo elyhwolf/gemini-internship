@@ -10,7 +10,7 @@ import {
   geoPlane,
   geoTorus,
   lerp
-} from './gl.js';
+} from './gl.js?v=20';
 import {
   createCabinFloorTexture,
   createContactShadowTexture,
@@ -19,8 +19,8 @@ import {
   createSeatFabricTexture,
   createTrainFrontFasciaTexture,
   createTrainSidePanelTexture
-} from './textures.js';
-import { PLATFORM_Y, STATION_SPECS, WORLD_Z_MAX, WORLD_Z_MIN, getNearestStation } from './world.js';
+} from './textures.js?v=20';
+import { PLATFORM_Y, STATION_SPECS, WORLD_Z_MAX, WORLD_Z_MIN, getNearestStation } from './world.js?v=20';
 
 export class LightRail2066A {
   constructor(root) {
