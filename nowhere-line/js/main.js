@@ -83,7 +83,7 @@ const state = {
   elevatorOpen: false,
   elevatorRide: { active: false, phase: 0, startFloor: 1, endFloor: 1, targetFloor: null, elapsed: 0 },
   carRide: { active: false, car: null },
-  boatRide: { active: false, dir: 1, progress: 0, wakeTimer: 0, atIsland: false },
+  boatRide: { active: false, x: 32.8, z: 1080, yaw: 0, speed: 0, wakeTimer: 0 },
   activityOpen: null, // 'stocks' | 'beatpad' | 'arcade' | null
   liveAct: {
     active: false,
@@ -2883,7 +2883,13 @@ function updateLiveActivity(dt) {
   return 0;
 }
 
-document.getElementById('exitLiveActBtn')?.addEventListener('click', exitLiveActivity);
+document.getElementById('exitLiveActBtn')?.addEventListener('click', () => {
+  if (state.boatRide.active) {
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' }));
+  } else {
+    exitLiveActivity();
+  }
+});
 
 /* ============================================================================
    VISUAL LOCKER, UNLOCKABLE CHARACTERS & CREDIT SHOP (KEYS U / B)
@@ -4993,22 +4999,27 @@ function detectInteractables() {
           action: () => {
             if (act.kind === 'speed-chess') {
               openParkChess(false);
-            } else if (act.kind === 'boat-to-island') {
-              state.boatRide.active = true;
-              state.boatRide.dir = 1;
-              state.boatRide.progress = 0;
-              state.boatRide.wakeTimer = 0;
+            } else if (act.kind === 'boat-to-island' || act.kind === 'boat-to-pier') {
+              const b = state.boatRide;
+              b.active = true;
+              b.speed = 0;
+              b.wakeTimer = 0;
+              if (act.kind === 'boat-to-island') {
+                b.x = 33.4; b.z = 1080; b.yaw = 0;
+              } else {
+                b.x = 106.2; b.z = 1080; b.yaw = Math.PI;
+              }
               audio.playWaterSplash();
               audio.playFoghorn();
-              announcePA('Cast off from Harbor Pier! Sailing across Harbor Bay toward Treasure Island...');
-            } else if (act.kind === 'boat-to-pier') {
-              state.boatRide.active = true;
-              state.boatRide.dir = -1;
-              state.boatRide.progress = 0;
-              state.boatRide.wakeTimer = 0;
-              audio.playWaterSplash();
-              audio.playFoghorn();
-              announcePA('Sailing back across Harbor Bay to Harbor Pier...');
+              syncLiveActHud({
+                theme: 'theme-water',
+                title: 'Harbor Sailboat',
+                scoreText: '0 KTS',
+                status: '',
+                controls: '↑↓ / WS Throttle · ←→ / AD Steer · SPACE Horn · E Dock',
+                showMeter: false
+              });
+              announcePA('Aboard the Harbor Sailboat! Use Arrow Keys (or WASD) to drive across the bay to Treasure Island!');
             } else if (act.kind === 'island-chest') {
               world.setIslandChestOpen(true);
               if (!state.claimedRewards.has('island-chest-1000')) {
@@ -5718,51 +5729,90 @@ function animate(now) {
     world.carCabinRig.visible = false;
   }
 
-  // Live Animated Harbor Pier <-> Treasure Island 3D Boat Voyage!
+  // Playable 3D Harbor Sailboat Driving Physics (Arrow Keys / WASD to steer & throttle, E to dock!)
   if (state.boatRide.active && !frozen) {
     const br = state.boatRide;
-    br.progress = Math.min(1, br.progress + dt / 6.2);
-    const u = br.progress * br.progress * (3 - 2 * br.progress); // smoothstep ease
-    const startX = br.dir > 0 ? 32.8 : 106.4;
-    const endX = br.dir > 0 ? 106.4 : 32.8;
-    const bx = lerp(startX, endX, u);
-    const tSec = now * 0.001;
-    const bobY = 0.18 + Math.sin(tSec * 2.8) * 0.08;
-    const roll = Math.sin(tSec * 2.2) * 0.055;
-    const boatYaw = br.dir > 0 ? 0 : Math.PI;
-    world.setHarborBoatTransform(bx, bobY, 1080, boatYaw, roll);
-    state.player.pos.x = bx - br.dir * 1.35;
-    state.player.pos.y = bobY + 0.88;
-    state.player.pos.z = 1080;
-    state.player.yaw = br.dir > 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
-    br.wakeTimer -= dt;
-    if (br.wakeTimer <= 0) {
-      br.wakeTimer = 0.24;
-      world.spawnWaterRipple(bx - br.dir * 2.9, 0.02, 1080, '#bae6fd');
+    let throttle = 0;
+    let steer = 0;
+    if (state.keys['ArrowUp'] || state.keys['KeyW']) throttle += 1;
+    if (state.keys['ArrowDown'] || state.keys['KeyS']) throttle -= 1;
+    if (state.keys['ArrowLeft'] || state.keys['KeyA']) steer += 1;
+    if (state.keys['ArrowRight'] || state.keys['KeyD']) steer -= 1;
+
+    const targetSpd = throttle > 0 ? 15.5 : (throttle < 0 ? -6.0 : 0);
+    br.speed = lerp(br.speed, targetSpd, Math.min(1, dt * (throttle !== 0 ? 2.4 : 1.5)));
+    const turnAuthority = 0.45 + Math.min(1, Math.abs(br.speed) / 6.0) * 0.95;
+    br.yaw += steer * dt * 1.45 * turnAuthority * (br.speed < -0.5 ? -1 : 1);
+
+    const fwdX = Math.cos(br.yaw);
+    const fwdZ = -Math.sin(br.yaw);
+    let nx = clamp(br.x + fwdX * br.speed * dt, 32.8, 224.0);
+    let nz = clamp(br.z + fwdZ * br.speed * dt, 935.0, 1225.0);
+
+    // Solid collision around Lighthouse Rock (48, 1055) & Treasure Island shoreline (128, 1080)
+    const dLh = Math.hypot(nx - 48, nz - 1055);
+    if (dLh < 10.6) {
+      const k = 10.6 / (dLh || 0.01);
+      nx = 48 + (nx - 48) * k;
+      nz = 1055 + (nz - 1055) * k;
+      br.speed *= 0.6;
     }
-    if (br.progress >= 1) {
-      br.active = false;
-      br.atIsland = br.dir > 0;
-      audio.playWaterSplash();
-      if (br.dir > 0) {
-        state.player.pos.x = 111.0;
-        state.player.pos.y = 0.45;
-        state.player.pos.z = 1080;
-        state.player.yaw = Math.PI * 0.5;
-        announcePA('Docked at Treasure Island! Explore the island and open the 1,000 CR Treasure Chest!');
-      } else {
-        state.player.pos.x = 28.5;
-        state.player.pos.y = 0.42;
-        state.player.pos.z = 1080;
-        state.player.yaw = -Math.PI * 0.5;
-        announcePA('Returned safely to Harbor Pier.');
+    const dIsl = Math.hypot(nx - 128, nz - 1080);
+    if (dIsl < 18.2) {
+      const k = 18.2 / (dIsl || 0.01);
+      nx = 128 + (nx - 128) * k;
+      nz = 1080 + (nz - 1080) * k;
+      br.speed *= 0.6;
+    }
+    // Keep clear of Lighthouse Footbridge (x: 24..46, z: 1051..1066)
+    if (nx < 46.5 && nz >= 1050.5 && nz <= 1066.5) {
+      if (Math.abs(nz - 1066.5) < Math.abs(nz - 1050.5)) nz = 1066.5;
+      else nz = 1050.5;
+      br.speed *= 0.65;
+    }
+    br.x = nx;
+    br.z = nz;
+
+    const tSec = now * 0.001;
+    const bobY = 0.18 + Math.sin(tSec * 2.8) * 0.07;
+    const bankRoll = Math.sin(tSec * 2.1) * 0.035 + steer * Math.min(1, Math.abs(br.speed) / 10) * 0.14;
+    world.setHarborBoatTransform(br.x, bobY, br.z, br.yaw, bankRoll);
+
+    // Seat player squarely on the rear cockpit bench (local x = -1.35, clear of mast/sail & deck floor!)
+    state.player.pos.x = br.x - 1.35 * fwdX;
+    state.player.pos.y = bobY + 0.88;
+    state.player.pos.z = br.z - 1.35 * fwdZ;
+    state.player.yaw = Math.atan2(fwdX, fwdZ);
+
+    // Smooth trailing camera behind the boat
+    const desiredCamYaw = Math.atan2(fwdX, fwdZ);
+    let cyDiff = desiredCamYaw - state.cam.yaw;
+    while (cyDiff > Math.PI) cyDiff -= Math.PI * 2;
+    while (cyDiff < -Math.PI) cyDiff += Math.PI * 2;
+    state.cam.yaw += cyDiff * Math.min(1, dt * 2.8);
+
+    // Wake ripples when moving
+    if (Math.abs(br.speed) > 1.2) {
+      br.wakeTimer -= dt;
+      if (br.wakeTimer <= 0) {
+        br.wakeTimer = 0.22;
+        world.spawnWaterRipple(br.x - 2.9 * fwdX, 0.02, br.z - 2.9 * fwdZ, '#bae6fd');
       }
     }
+
+    const nearPier = br.x <= 40.5 && br.z >= 1063 && br.z <= 1098;
+    const nearIsland = Math.hypot(br.x - 128, br.z - 1080) <= 25.5 || (br.x >= 99 && br.x <= 118 && Math.abs(br.z - 1080) <= 10);
+    const kts = Math.round(Math.abs(br.speed) * 1.4);
+    syncLiveActHud({
+      scoreText: `${kts} KTS`,
+      status: nearIsland ? 'NEAR TREASURE ISLAND — PRESS E TO DOCK' : (nearPier ? 'NEAR HARBOR PIER — PRESS E TO DOCK' : ''),
+      showMeter: false
+    });
   } else {
-    // Gentle idle bobbing at whichever dock the Harbor Boat is moored at
+    // Gentle idle bobbing wherever the Harbor Sailboat is moored
     const tSec = now * 0.001;
-    const parkX = state.boatRide.atIsland ? 106.4 : 32.8;
-    world.setHarborBoatTransform(parkX, 0.18 + Math.sin(tSec * 2.1) * 0.05, 1080, state.boatRide.atIsland ? Math.PI : 0, Math.sin(tSec * 1.7) * 0.03);
+    const br = state.boatRide;
+    world.setHarborBoatTransform(br.x, 0.18 + Math.sin(tSec * 2.1) * 0.05, br.z, br.yaw, Math.sin(tSec * 1.7) * 0.03);
   }
 
   if (state.liveAct.active && !frozen) {
@@ -6618,6 +6668,45 @@ window.addEventListener('keydown', (e) => {
     return;
   }
 
+  // Driving the Harbor Sailboat: Arrow Keys/WASD steer, SPACE horn, E or ESC docks at Pier or Treasure Island!
+  if (state.boatRide.active) {
+    if (e.code === 'Space') {
+      e.preventDefault();
+      audio.playFoghorn();
+      return;
+    }
+    if (e.code === 'KeyE' || e.code === 'Escape') {
+      const br = state.boatRide;
+      const nearPier = br.x <= 40.5 && br.z >= 1063 && br.z <= 1098;
+      const nearIsland = Math.hypot(br.x - 128, br.z - 1080) <= 25.5 || (br.x >= 99 && br.x <= 118 && Math.abs(br.z - 1080) <= 10);
+      if (nearIsland) {
+        br.active = false;
+        br.speed = 0;
+        br.x = 106.2; br.z = 1080; br.yaw = Math.PI;
+        const hud = document.getElementById('liveActivityHud');
+        if (hud) hud.hidden = true;
+        state.player.pos.x = 111.0; state.player.pos.y = 0.45; state.player.pos.z = 1080;
+        state.player.yaw = Math.PI * 0.5;
+        audio.playWaterSplash();
+        announcePA('Docked at Treasure Island! Explore the island and open the 1,000 CR Treasure Chest!');
+      } else if (nearPier || e.code === 'Escape') {
+        br.active = false;
+        br.speed = 0;
+        br.x = 33.4; br.z = 1080; br.yaw = 0;
+        const hud = document.getElementById('liveActivityHud');
+        if (hud) hud.hidden = true;
+        state.player.pos.x = 28.5; state.player.pos.y = 0.42; state.player.pos.z = 1080;
+        state.player.yaw = -Math.PI * 0.5;
+        audio.playWaterSplash();
+        announcePA('Docked back at Harbor Pier.');
+      } else {
+        announcePA('Steer close to Harbor Pier or Treasure Island and press E to dock (or ESC to return to pier).');
+      }
+      return;
+    }
+    return;
+  }
+
   // Live 2K26 Pickup Basketball Controls (ONLY Space shoots/blocks, C Crossover, E Steal!)
   if (state.liveAct.active) {
     if (!frozen) moveSpeed = updateLiveActivity(dt);
@@ -6638,13 +6727,6 @@ window.addEventListener('keydown', (e) => {
       tryStealBasketball();
       return;
     }
-  }
-
-  // Riding inside a City Car: E to exit onto sidewalk, T to chat with the driver!
-  if (state.carRide.active) {
-    if (e.code === 'KeyE') { exitCarRide(false); return; }
-    if (e.code === 'KeyT') { chatWithCarDriver(state.carRide.car, true); return; }
-    return;
   }
 
   if (e.code === 'KeyE') {
