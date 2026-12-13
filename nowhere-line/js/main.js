@@ -23,7 +23,7 @@ import {
   getNearestStation,
   getStationById,
   isInAnyTunnel
-} from './world.js?v=63';
+} from './world.js?v=65';
 
 const CAM_MODES = ['third', 'first'];
 
@@ -83,6 +83,7 @@ const state = {
   elevatorOpen: false,
   elevatorRide: { active: false, phase: 0, startFloor: 1, endFloor: 1, targetFloor: null, elapsed: 0 },
   carRide: { active: false, car: null },
+  boatRide: { active: false, dir: 1, progress: 0, wakeTimer: 0, atIsland: false },
   activityOpen: null, // 'stocks' | 'beatpad' | 'arcade' | null
   liveAct: {
     active: false,
@@ -355,6 +356,7 @@ function applySavedGame(data) {
   }
   if (Array.isArray(data.claimedRewards)) {
     data.claimedRewards.forEach((rid) => state.claimedRewards.add(rid));
+    if (state.claimedRewards.has('island-chest-1000')) world.setIslandChestOpen(true);
   }
   if (typeof data.teleportTokens === 'number') {
     state.teleportTokens = Math.max(0, Math.floor(data.teleportTokens));
@@ -1193,6 +1195,15 @@ function getSurfaceHeight(x, z, curY, currentlyAboard) {
     h = Math.max(h, pierH);
   }
 
+  // Harbor Bay Treasure Island & Island Wooden Jetty Dock (x = 108..143, z = 1065..1095)
+  const onIslandJetty = x >= 107.4 && x <= 116.8 && z >= 1077.5 && z <= 1082.5;
+  const distIsland = Math.hypot(x - 128, z - 1080);
+  if (onIslandJetty) h = Math.max(h, 0.45);
+  if (distIsland <= 15.0) {
+    const islH = distIsland <= 11.4 ? 0.88 : lerp(0.88, 0.55, clamp((distIsland - 11.4) / 3.6, 0, 1));
+    h = Math.max(h, islH);
+  }
+
   // Amber Crossing West Clocktower Plaza Ramp (x ∈ [-24, -6.8], z ∈ [338, 386])
   if (x <= -6.8 && x >= -24 && z >= 338 && z <= 386) {
     const atClockRamp = Math.abs(z - 360) < 13.5;
@@ -1362,9 +1373,25 @@ function solveHorizontalCollision(prevX, prevZ, nextX, nextZ, curY) {
   const inTunnelZ = isInAnyTunnel(nextZ, 2);
 
   const minXBound = inTunnelZ ? -3.48 : (inDowntownZ ? -84 : (inNorthCityZ ? -44 : (inOffStationWestZ ? -34 : -22)));
-  const maxXBound = inTunnelZ ? 3.48 : (inCityZ ? 128 : (inHarborZ ? 55 : (inOffStationEastZ ? 44 : (inAuroraPierZ ? 34 : 22))));
+  const maxXBound = inTunnelZ ? 3.48 : (inCityZ ? 128 : (inHarborZ ? 146 : (inOffStationEastZ ? 44 : (inAuroraPierZ ? 34 : 22))));
   let x = clamp(nextX, minXBound, maxXBound);
   let z = clamp(nextZ, WORLD_Z_MIN + 4, WORLD_Z_MAX - 10);
+
+  // Keep player safely on Treasure Island beach & jetty while exploring the island!
+  if (inHarborZ && prevX > 102) {
+    const onJetty = x >= 108.0 && x <= 116.8 && z >= 1078.0 && z <= 1082.0;
+    const dxI = x - 128, dzI = z - 1080;
+    const dI = Math.hypot(dxI, dzI);
+    if (!onJetty && dI > 14.2) {
+      if (x < 116.8 && Math.abs(z - 1080) < 3.6) {
+        x = clamp(x, 108.0, 116.8);
+        z = clamp(z, 1078.0, 1082.0);
+      } else {
+        x = 128 + (dxI / dI) * 14.2;
+        z = 1080 + (dzI / dI) * 14.2;
+      }
+    }
+  }
 
   // If playing pickup basketball, keep comfortably within Nowhere Park Court bounds!
   if (state.hoops.active) {
@@ -4678,7 +4705,7 @@ function selectCharacter(charId) {
 function detectInteractables() {
   const promptEl = document.getElementById('interactPrompt');
   const inspectorModalOpen = state.encounter.mode === 'prompt' || !document.getElementById('inspectorModal').hidden;
-  if (!state.started || state.dead || state.hudHidden || state.dialogueOpen || state.doorTransition || state.elevatorOpen || state.elevatorRide.active || state.activityOpen || state.carRide.active || state.liveAct.active || inspectorModalOpen || state.encounter.mode === 'fight' || state.hoops.active) {
+  if (!state.started || state.dead || state.hudHidden || state.dialogueOpen || state.doorTransition || state.elevatorOpen || state.elevatorRide.active || state.activityOpen || state.carRide.active || state.boatRide.active || state.liveAct.active || inspectorModalOpen || state.encounter.mode === 'fight' || state.hoops.active) {
     promptEl.hidden = true;
     state.activeAction = null;
     return;
@@ -4951,17 +4978,51 @@ function detectInteractables() {
     }
   }
 
-  // 4b. Outdoor Scenic Activities (Fishing Piers, Mountain Bonfire, Snowball Target Range, Pinecrest Campfire!)
-  if (!found && !state.activeInterior && !state.player.aboardTrain && !state.carRide.active && world.outdoorActivities) {
+  // 4b. Outdoor Scenic Activities (Fishing Piers, Boat to Treasure Island, 1,000 CR Chest, Lemonade Stand, etc.)
+  if (!found && !state.activeInterior && !state.player.aboardTrain && !state.carRide.active && !state.boatRide.active && world.outdoorActivities) {
     for (const act of world.outdoorActivities) {
       if (Math.hypot(px - act.x, pz - act.z) < act.radius) {
+        let actLabel = act.label;
+        if (act.kind === 'island-chest' && state.claimedRewards.has('island-chest-1000')) {
+          actLabel = 'Inspect Opened Treasure Chest';
+        }
         found = {
           key: 'E',
           mood: act.mood || 'is-quest',
-          label: act.label,
+          label: actLabel,
           action: () => {
             if (act.kind === 'speed-chess') {
               openParkChess(false);
+            } else if (act.kind === 'boat-to-island') {
+              state.boatRide.active = true;
+              state.boatRide.dir = 1;
+              state.boatRide.progress = 0;
+              state.boatRide.wakeTimer = 0;
+              audio.playWaterSplash();
+              audio.playFoghorn();
+              announcePA('Cast off from Harbor Pier! Sailing across Harbor Bay toward Treasure Island...');
+            } else if (act.kind === 'boat-to-pier') {
+              state.boatRide.active = true;
+              state.boatRide.dir = -1;
+              state.boatRide.progress = 0;
+              state.boatRide.wakeTimer = 0;
+              audio.playWaterSplash();
+              audio.playFoghorn();
+              announcePA('Sailing back across Harbor Bay to Harbor Pier...');
+            } else if (act.kind === 'island-chest') {
+              world.setIslandChestOpen(true);
+              if (!state.claimedRewards.has('island-chest-1000')) {
+                state.claimedRewards.add('island-chest-1000');
+                quests.credits += 1000;
+                updateQuestTrackerUI();
+                saveGameProgress(false);
+                audio.playSynthChord('dj');
+                audio.playServiceBell();
+                announcePA('TREASURE CHEST OPENED!! Claimed +1,000 CR in Harbor Bay gold!');
+              } else {
+                audio.playServiceBell();
+                announcePA('The Treasure Island chest is already open (+1,000 CR claimed).');
+              }
             } else if (act.kind === 'archery' || act.kind === 'axe-throw' || act.kind === 'snowball' || act.kind === 'fish-harbor' || act.kind === 'fish-aurora' || act.kind === 'cyber-drone' || act.kind === 'snowman' || act.kind === 'fountain-wish' || act.kind === 'foghorn') {
               startLiveActivity(act.kind);
             } else if (act.kind === 'busker-stage' || act.kind === 'street-piano' || act.kind === 'street-dj' || act.kind === 'campfire') {
@@ -5417,7 +5478,7 @@ function animate(now) {
   const wantsSprint = !!(state.keys['ShiftLeft'] || state.keys['ShiftRight']);
   let sprinting = false;
 
-  if (!frozen && !train.manualDrive && !state.carRide.active && !state.liveAct.active) {
+  if (!frozen && !train.manualDrive && !state.carRide.active && !state.boatRide.active && !state.liveAct.active) {
     let fInput = 0, rInput = 0;
     if (state.keys['KeyW'] || state.keys['ArrowUp']) fInput += 1;
     if (state.keys['KeyS'] || state.keys['ArrowDown']) fInput -= 1;
@@ -5617,10 +5678,12 @@ function animate(now) {
         || (px >= 22.6 && px <= 27.8 && pz >= 1052.4 && pz <= 1066.5)
         || (px >= 24.5 && px <= 45.4 && pz >= 1052.2 && pz <= 1057.8)
         || Math.hypot(px - 48, pz - 1055) <= 7.0;
-      if (!state.dead && inHarborWaterBand && !onPierDeck && py <= 0.16) {
+      const onTreasureIsland = (px >= 107.4 && px <= 116.8 && pz >= 1077.5 && pz <= 1082.5)
+        || Math.hypot(px - 128, pz - 1080) <= 15.2;
+      if (!state.dead && !state.boatRide.active && !onTreasureIsland && inHarborWaterBand && !onPierDeck && py <= 0.16) {
         triggerGameOver('Swept into the freezing deep waters of Harbor Bay.');
       }
-      if (!state.dead && pz >= 1066.6 && pz <= 1100 && px > 30.25) {
+      if (!state.dead && !state.boatRide.active && !onTreasureIsland && pz >= 1066.6 && pz <= 1100 && px > 30.25 && px < 107.0) {
         triggerGameOver('Stepped off the end of Harbor Pier into Harbor Bay.');
       }
       const inAuroraWater = pz >= 4040 && pz <= 4360 && px > 10.2;
@@ -5655,13 +5718,62 @@ function animate(now) {
     world.carCabinRig.visible = false;
   }
 
+  // Live Animated Harbor Pier <-> Treasure Island 3D Boat Voyage!
+  if (state.boatRide.active && !frozen) {
+    const br = state.boatRide;
+    br.progress = Math.min(1, br.progress + dt / 6.2);
+    const u = br.progress * br.progress * (3 - 2 * br.progress); // smoothstep ease
+    const startX = br.dir > 0 ? 32.8 : 106.4;
+    const endX = br.dir > 0 ? 106.4 : 32.8;
+    const bx = lerp(startX, endX, u);
+    const tSec = now * 0.001;
+    const bobY = 0.18 + Math.sin(tSec * 2.8) * 0.08;
+    const roll = Math.sin(tSec * 2.2) * 0.055;
+    const boatYaw = br.dir > 0 ? 0 : Math.PI;
+    world.setHarborBoatTransform(bx, bobY, 1080, boatYaw, roll);
+    state.player.pos.x = bx - br.dir * 0.65;
+    state.player.pos.y = bobY + 0.56;
+    state.player.pos.z = 1080;
+    state.player.yaw = br.dir > 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
+    br.wakeTimer -= dt;
+    if (br.wakeTimer <= 0) {
+      br.wakeTimer = 0.24;
+      world.spawnWaterRipple(bx - br.dir * 2.9, 0.02, 1080, '#bae6fd');
+    }
+    if (br.progress >= 1) {
+      br.active = false;
+      br.atIsland = br.dir > 0;
+      audio.playWaterSplash();
+      if (br.dir > 0) {
+        state.player.pos.x = 111.0;
+        state.player.pos.y = 0.45;
+        state.player.pos.z = 1080;
+        state.player.yaw = Math.PI * 0.5;
+        announcePA('Docked at Treasure Island! Explore the island and open the 1,000 CR Treasure Chest!');
+      } else {
+        state.player.pos.x = 28.5;
+        state.player.pos.y = 0.42;
+        state.player.pos.z = 1080;
+        state.player.yaw = -Math.PI * 0.5;
+        announcePA('Returned safely to Harbor Pier.');
+      }
+    }
+  } else {
+    // Gentle idle bobbing at whichever dock the Harbor Boat is moored at
+    const tSec = now * 0.001;
+    const parkX = state.boatRide.atIsland ? 106.4 : 32.8;
+    world.setHarborBoatTransform(parkX, 0.18 + Math.sin(tSec * 2.1) * 0.05, 1080, state.boatRide.atIsland ? Math.PI : 0, Math.sin(tSec * 1.7) * 0.03);
+  }
+
   if (state.liveAct.active && !frozen) {
     moveSpeed = updateLiveActivity(dt);
   }
   activeRig.root.setPos(state.player.pos.x, state.player.pos.y, state.player.pos.z);
   activeRig.root.rotation.y = state.player.yaw;
   activeRig.root.visible = state.cameraMode === 'third' && !train.manualDrive && !state.carRide.active;
-  if (state.liveAct.active) {
+  if (state.boatRide.active) {
+    activeRig.animate(dt, 0, false, false, true, false);
+  } else if (state.liveAct.active) {
     // Rig already animated inside updateLiveActivity(dt)
   } else if (state.hoops.active) {
     const h = state.hoops;

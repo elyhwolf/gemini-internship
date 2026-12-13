@@ -739,6 +739,118 @@ export function buildWorld(root) {
     root.add(boat);
   });
 
+  // =========================================================================
+  // RIDEABLE HARBOR PIER BOAT -> TREASURE ISLAND (x = 128, z = 1080) & 1,000 CR CHEST!
+  // =========================================================================
+  const boatHullMat = createMaterial({ color: '#f8fafc', roughness: 0.34, metalness: 0.14 });
+  const boatNavyMat = createMaterial({ color: '#1e3a5f', roughness: 0.42, metalness: 0.18 });
+  const boatTeakMat = createMaterial({ map: createWoodPlankTexture('#8b5a2b', 2, 3), color: '#b87d44', roughness: 0.68 });
+  const boatBrassMat = createMaterial({ color: '#f59e0b', metalness: 0.88, roughness: 0.22 });
+  const boatSailMat = createMaterial({ color: '#fef9ef', roughness: 0.55, doubleSided: true });
+
+  // Playable 3D Harbor Launch Sailboat moored right at the East edge of Harbor Pier (x = 32.8, z = 1080)
+  const harborBoat = new Node3D().setPos(32.8, 0.18, 1080);
+  harborBoat.add(new Mesh3D(geoBox(5.2, 0.62, 2.3), boatHullMat).setPos(0, 0.12, 0));
+  harborBoat.add(new Mesh3D(geoBox(5.3, 0.16, 2.36), boatNavyMat).setPos(0, 0.32, 0));
+  harborBoat.add(new Mesh3D(geoCone(1.15, 1.6, 4), boatHullMat).setPos(3.35, 0.14, 0).setRot(0, Math.PI * 0.25, -Math.PI * 0.5));
+  harborBoat.add(new Mesh3D(geoBox(4.6, 0.12, 1.95), boatTeakMat).setPos(0, 0.44, 0));
+  // Gunwales & wooden passenger bench
+  harborBoat.add(new Mesh3D(geoBox(4.9, 0.28, 0.14), boatTeakMat).setPos(0, 0.58, -1.04));
+  harborBoat.add(new Mesh3D(geoBox(4.9, 0.28, 0.14), boatTeakMat).setPos(0, 0.58, 1.04));
+  harborBoat.add(new Mesh3D(geoBox(0.75, 0.28, 1.85), boatTeakMat).setPos(-0.7, 0.56, 0));
+  // Mast, crisp sail & glowing bow lantern
+  harborBoat.add(new Mesh3D(geoCylinder(0.055, 0.075, 4.8, 8), woodMat).setPos(0.85, 2.8, 0));
+  harborBoat.add(new Mesh3D(geoBox(2.4, 0.06, 0.06), woodMat).setPos(-0.35, 1.65, 0));
+  harborBoat.add(new Mesh3D(geoPlane(2.3, 3.1), boatSailMat).setPos(-0.25, 3.25, 0.06));
+  harborBoat.add(new Mesh3D(geoSphere(0.14, 8, 6), lampGlassMat).setPos(2.75, 0.78, 0));
+  root.add(harborBoat);
+
+  // Second moored wooden runabout alongside the pier (x = 32.8, z = 1087.5)
+  const dockBoat2 = new Node3D().setPos(32.8, 0.16, 1087.5);
+  dockBoat2.add(new Mesh3D(geoBox(4.2, 0.55, 1.9), boatNavyMat).setPos(0, 0.1, 0));
+  dockBoat2.add(new Mesh3D(geoBox(3.7, 0.1, 1.6), boatTeakMat).setPos(0, 0.38, 0));
+  dockBoat2.add(new Mesh3D(geoBox(0.55, 0.24, 1.55), boatTeakMat).setPos(0, 0.5, 0));
+  root.add(dockBoat2);
+
+  // Lush 3D Treasure Island in the middle of Harbor Bay (center: x = 128, z = 1080)
+  const islandSandMat = createMaterial({ color: '#e6c88c', roughness: 0.88, castShadow: false });
+  const islandGrassMat = createMaterial({ map: createTerrainTexture(), color: '#3b7a3e', roughness: 0.9, castShadow: false });
+  const islandPalmMat = createMaterial({ color: '#2b6e35', roughness: 0.84 });
+  const islandRockMat = createMaterial({ color: '#64748b', roughness: 0.9 });
+  const islandGroup = new Node3D().setPos(128, 0, 1080);
+  // Wide sandy beach shoal + grassy elevated terrace
+  islandGroup.add(new Mesh3D(geoCylinder(15.2, 18.2, 0.85, 22), islandSandMat).setPos(0, 0.12, 0));
+  islandGroup.add(new Mesh3D(geoCylinder(11.4, 13.4, 0.52, 20), islandGrassMat).setPos(0, 0.62, 0));
+  // West Wooden Jetty Dock (world x: 108..116, z: 1077.8..1082.2)
+  islandGroup.add(new Mesh3D(geoBox(9.2, 0.34, 4.4), pierWoodMat).setPos(-16.0, 0.28, 0));
+  [-19.5, -15.5, -11.5].forEach((jx) => {
+    [-1.9, 1.9].forEach((jz) => {
+      islandGroup.add(new Mesh3D(geoCylinder(0.14, 0.16, 2.2, 7), woodMat).setPos(jx, -0.35, jz));
+    });
+  });
+  islandGroup.add(new Mesh3D(geoSphere(0.18, 8, 6), lampGlassMat).setPos(-19.5, 1.35, -1.9));
+  const islandLight = new PointLight3D('#fde68a', 15, 36).setPos(129, 3.8, 1080);
+  root.add(islandLight);
+  lampLights.push({ light: islandLight, stationZ: 1080, baseIntensity: 15, range: 160 });
+
+  // Coastal Palm / Pine Trees & Boulders framing Treasure Island
+  [
+    { ox: -5.5, oz: -6.8, h: 6.2 },
+    { ox: 6.4, oz: -5.2, h: 6.8 },
+    { ox: 5.2, oz: 6.6, h: 5.8 },
+    { ox: -6.2, oz: 6.2, h: 5.4 }
+  ].forEach((pt) => {
+    islandGroup.add(new Mesh3D(geoCylinder(0.18, 0.30, pt.h, 8), woodMat).setPos(pt.ox, 0.8 + pt.h * 0.5, pt.oz));
+    islandGroup.add(new Mesh3D(geoSphere(1.9, 10, 8), islandPalmMat).setPos(pt.ox, 0.8 + pt.h + 0.4, pt.oz));
+    islandGroup.add(new Mesh3D(geoSphere(1.4, 8, 6), islandPalmMat).setPos(pt.ox + 0.9, 0.8 + pt.h - 0.1, pt.oz + 0.6));
+    solidCylinders.push({ x: 128 + pt.ox, z: 1080 + pt.oz, r: 0.42, minY: 0, maxY: pt.h + 2 });
+  });
+  [[-3.2, 8.2], [8.5, 1.8], [3.4, -8.5]].forEach(([rx, rz]) => {
+    islandGroup.add(new Mesh3D(geoSphere(1.15, 8, 6), islandRockMat).setPos(rx, 0.95, rz).setScale(1.3, 0.72, 1.1));
+    solidCylinders.push({ x: 128 + rx, z: 1080 + rz, r: 1.25, minY: 0, maxY: 1.8 });
+  });
+
+  // 3D Brass-Bound Wooden Treasure Chest with Hinged Lid & Glowing 1,000 CR Gold Pile (world x = 129, z = 1080)!
+  const chestWoodMat = createMaterial({ map: createWoodPlankTexture('#6b3a19', 2, 2), color: '#7c431d', roughness: 0.65 });
+  const chestGoldMat = createMaterial({ color: '#facc15', emissive: '#eab308', emissiveIntensity: 1.25, metalness: 0.92, roughness: 0.14 });
+  const chestGemMat = createMaterial({ color: '#34d399', emissive: '#10b981', emissiveIntensity: 1.4, roughness: 0.1 });
+  const chestNode = new Node3D().setPos(1.2, 0.88, 0);
+  // Stone pedestal under chest
+  chestNode.add(new Mesh3D(geoCylinder(1.25, 1.45, 0.22, 12), islandRockMat).setPos(0, 0.11, 0));
+  // Chest lower body + brass straps & front lock clasp
+  chestNode.add(new Mesh3D(geoBox(1.45, 0.68, 0.92), chestWoodMat).setPos(0, 0.56, 0));
+  [-0.56, 0.56].forEach((sx) => chestNode.add(new Mesh3D(geoBox(0.11, 0.72, 0.96), boatBrassMat).setPos(sx, 0.56, 0)));
+  chestNode.add(new Mesh3D(geoBox(0.24, 0.24, 0.08), boatBrassMat).setPos(-0.74, 0.68, 0).setRot(0, Math.PI * 0.5, 0));
+  // Glowing gold coins & emerald gems tucked inside the chest!
+  const chestLoot = new Node3D().setPos(0, 0.82, 0);
+  chestLoot.add(new Mesh3D(geoBox(1.22, 0.24, 0.72), chestGoldMat));
+  [[-0.28, 0.18, -0.14], [0.22, 0.20, 0.12], [0.0, 0.22, -0.05]].forEach(([gx, gy, gz]) => {
+    chestLoot.add(new Mesh3D(geoSphere(0.14, 8, 6), chestGoldMat).setPos(gx, gy, gz));
+  });
+  chestLoot.add(new Mesh3D(geoCone(0.11, 0.26, 6), chestGemMat).setPos(-0.08, 0.26, 0.14));
+  chestNode.add(chestLoot);
+  // Hinged lid pivot on east edge so it swings open dramatically facing the arriving player!
+  const chestLidPivot = new Node3D().setPos(0.46, 0.90, 0);
+  chestLidPivot.add(new Mesh3D(geoBox(1.48, 0.28, 0.94), chestWoodMat).setPos(-0.46, 0.14, 0));
+  [-0.56, 0.56].forEach((sx) => chestLidPivot.add(new Mesh3D(geoBox(0.11, 0.31, 0.98), boatBrassMat).setPos(-0.46 + sx, 0.14, 0)));
+  chestNode.add(chestLidPivot);
+  islandGroup.add(chestNode);
+  obstacles.push({ minX: 128.2, maxX: 130.2, minZ: 1079.2, maxZ: 1080.8, bottomY: 0.85, topY: 1.9 });
+
+  root.add(islandGroup);
+
+  const islandChest = {
+    lidPivot: chestLidPivot,
+    opened: false,
+    openAngle: 0
+  };
+  function setIslandChestOpen(open) {
+    islandChest.opened = Boolean(open);
+  }
+  function setHarborBoatTransform(x, y, z, yaw, roll = 0) {
+    harborBoat.setPos(x, y, z).setRot(0, yaw, roll);
+  }
+
   /* =========================================================================
      THE WHOLE EXPLORABLE CITY (DOWNTOWN CENTRAL z=1440 <-> MIDTOWN PLAZA z=1800)
      Walk right off the platforms onto Nowhere Boulevard, past 36+ skyscrapers,
@@ -1964,7 +2076,10 @@ export function buildWorld(root) {
     // Dream Alley
     { id: 'act-dream-yuzu', x: 14.5, z: 706, radius: 3.2, mood: 'is-seat', kind: 'yuzu-stand', label: 'Drink Fresh Yuzu Lemonade (+100% Energy)' },
     { id: 'act-dream-paint', x: 18.5, z: 736, radius: 3.2, mood: 'is-quest', kind: 'easel-paint', label: 'Paint Valley Landscape on Easel' },
-    // Harbor Pier
+    // Harbor Pier & Treasure Island Boat + 1,000 CR Chest!
+    { id: 'act-harbor-boat-go', x: 29.5, z: 1080, radius: 3.6, mood: 'is-train', kind: 'boat-to-island', label: 'Ride Harbor Boat to Treasure Island' },
+    { id: 'act-island-boat-back', x: 110.5, z: 1080, radius: 3.8, mood: 'is-train', kind: 'boat-to-pier', label: 'Ride Boat Back to Harbor Pier' },
+    { id: 'act-island-chest', x: 129.2, z: 1080, radius: 3.4, mood: 'is-quest', kind: 'island-chest', label: 'Open Island Treasure Chest (+1,000 CR)' },
     { id: 'act-harbor-horn', x: 22.0, z: 1094, radius: 3.2, mood: 'is-train', kind: 'foghorn', label: 'Sound Harbor Foghorn & Spot Ferries' },
     { id: 'act-harbor-roll', x: 16.5, z: 1068, radius: 3.2, mood: 'is-seat', kind: 'lobster-roll', label: 'Order Fresh Pier Lobster Roll (+100% HP/Energy)' },
     // Downtown Central
@@ -5073,6 +5188,10 @@ export function buildWorld(root) {
     if (cyberDroneNode.visible) {
       for (const rot of droneRotors) rot.rotation.y += dt * 28;
     }
+    // Smoothly swing open the Treasure Island 1,000 CR Chest lid!
+    const targetLid = islandChest.opened ? -1.42 : 0;
+    islandChest.openAngle = lerp(islandChest.openAngle, targetLid, Math.min(1, dt * 6.5));
+    islandChest.lidPivot.rotation.z = islandChest.openAngle;
 
     // Gently bob visible quest collectibles
     Object.values(questProps).forEach((p, idx) => {
@@ -5104,6 +5223,8 @@ export function buildWorld(root) {
     setRangeGuide,
     setFishingBobber,
     setCyberDrone,
+    setHarborBoatTransform,
+    setIslandChestOpen,
     upgradeSnowman,
     spawnWaterRipple,
     spawnActivityProjectile,
