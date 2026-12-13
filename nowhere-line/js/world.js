@@ -14,7 +14,7 @@ import {
   lerp,
   lerpRGB,
   parseRGB
-} from './gl.js?v=39';
+} from './gl.js?v=40';
 import {
   createAlloyWheelTexture,
   createBallastTexture,
@@ -49,7 +49,7 @@ import {
   createTerrainTexture,
   createWaterTexture,
   createWoodPlankTexture
-} from './textures.js?v=39';
+} from './textures.js?v=40';
 
 export const STATION_SPECS = [
   {
@@ -1024,81 +1024,111 @@ export function buildWorld(root) {
 
   function buildRealisticCar({ color, isTaxi = false, isSuv = false, neonMat = null, neonHex = null }) {
     const car = new Node3D();
+    const bodyPivot = new Node3D();
+    car.add(bodyPivot);
     const paintMat = createMaterial({
       map: createCarPaintTexture(color, isTaxi, neonHex),
       roughness: 0.14,
       metalness: 0.72,
       bumpScale: 0.12
     });
+    const hazardMat = createMaterial({ color: '#f59e0b', emissive: '#f59e0b', emissiveIntensity: 0.0, roughness: 0.25 });
+    const brakeMat = createMaterial({ color: '#ef4444', emissive: '#ef4444', emissiveIntensity: 0.9, roughness: 0.22 });
+    const steamMat = createMaterial({ color: '#e2e8f0', emissive: '#cbd5e1', emissiveIntensity: 0.25, roughness: 0.95, opacity: 0.62 });
 
     // 1. Deep Grounded Ambient-Occlusion Shadow + Projected Road Headlight Cone!
     car.add(new Mesh3D(geoPlane(2.72, 5.35), shadowMat).setPos(0, 0.21, 0).setRot(-Math.PI / 2, 0, 0));
     car.add(new Mesh3D(geoPlane(2.8, 5.2), headPoolMat).setPos(0, 0.22, 4.65).setRot(-Math.PI / 2, 0, 0));
 
-    // 2. Sculpted Lower Aerodynamic Chassis, Rocker Panels & Bumpers
-    car.add(new Mesh3D(geoBox(1.94, 0.22, 4.58), bumperMat).setPos(0, 0.44, 0));
-    car.add(new Mesh3D(geoBox(1.96, 0.56, 4.46), paintMat).setPos(0, 0.80, 0));
+    // 2. Sculpted Lower Aerodynamic Chassis, Rocker Panels & Bumpers (mounted on bodyPivot for realistic brake pitch & turn roll!)
+    bodyPivot.add(new Mesh3D(geoBox(1.94, 0.22, 4.58), bumperMat).setPos(0, 0.44, 0));
+    bodyPivot.add(new Mesh3D(geoBox(1.96, 0.56, 4.46), paintMat).setPos(0, 0.80, 0));
     // Sculpted Hood Deck (Front) & Rear Trunk / Hatch
-    car.add(new Mesh3D(geoBox(1.86, 0.14, 1.38), paintMat).setPos(0, 1.10, 1.46).setRot(0.06, 0, 0));
+    bodyPivot.add(new Mesh3D(geoBox(1.86, 0.14, 1.38), paintMat).setPos(0, 1.10, 1.46).setRot(0.06, 0, 0));
     if (!isSuv) {
-      car.add(new Mesh3D(geoBox(1.86, 0.12, 0.95), paintMat).setPos(0, 1.11, -1.68).setRot(-0.04, 0, 0));
+      bodyPivot.add(new Mesh3D(geoBox(1.86, 0.12, 0.95), paintMat).setPos(0, 1.11, -1.68).setRot(-0.04, 0, 0));
     }
+
+    // Articulated Driver-Side Door (hinged at front pillar x = 0.98, z = 0.72 so it swings outward realistically!)
+    const driverDoorPivot = new Node3D().setPos(0.98, 0.80, 0.72);
+    driverDoorPivot.add(new Mesh3D(geoBox(0.08, 0.54, 1.06), paintMat).setPos(0.01, 0, -0.53));
+    driverDoorPivot.add(new Mesh3D(geoBox(0.06, 0.34, 0.86), carGlassMat).setPos(0.0, 0.40, -0.53));
+    driverDoorPivot.add(new Mesh3D(geoBox(0.04, 0.05, 0.16), chromeTrimMat).setPos(0.06, 0.14, -0.84));
+    bodyPivot.add(driverDoorPivot);
 
     // 3. Tapered Greenhouse Cabin, Sloped Windshield, Rear Glass, Roof & Side Mirrors
     const cabLen = isSuv ? 2.75 : 2.18;
     const cabZ = isSuv ? -0.45 : -0.18;
     const cabH = isSuv ? 0.68 : 0.56;
     const cabY = 1.08 + cabH * 0.5;
-    car.add(new Mesh3D(geoBox(1.66, cabH, cabLen), carGlassMat).setPos(0, cabY, cabZ));
+    bodyPivot.add(new Mesh3D(geoBox(1.66, cabH, cabLen), carGlassMat).setPos(0, cabY, cabZ));
     // Painted Roof Cap & Chrome Side Window Beltline Trim
-    car.add(new Mesh3D(geoBox(1.62, 0.08, cabLen - 0.18), paintMat).setPos(0, cabY + cabH * 0.5 + 0.02, cabZ));
+    bodyPivot.add(new Mesh3D(geoBox(1.62, 0.08, cabLen - 0.18), paintMat).setPos(0, cabY + cabH * 0.5 + 0.02, cabZ));
     // Sloped Laminated Front Windshield & Rear Glass Panels
-    car.add(new Mesh3D(geoBox(1.62, 0.68, 0.07), carGlassMat).setPos(0, cabY - 0.02, cabZ + cabLen * 0.5 + 0.14).setRot(-0.46, 0, 0));
+    bodyPivot.add(new Mesh3D(geoBox(1.62, 0.68, 0.07), carGlassMat).setPos(0, cabY - 0.02, cabZ + cabLen * 0.5 + 0.14).setRot(-0.46, 0, 0));
     if (!isSuv) {
-      car.add(new Mesh3D(geoBox(1.60, 0.64, 0.07), carGlassMat).setPos(0, cabY - 0.02, cabZ - cabLen * 0.5 - 0.14).setRot(0.46, 0, 0));
+      bodyPivot.add(new Mesh3D(geoBox(1.60, 0.64, 0.07), carGlassMat).setPos(0, cabY - 0.02, cabZ - cabLen * 0.5 - 0.14).setRot(0.46, 0, 0));
     }
     // Side-View Wing Mirrors
     [-1.04, 1.04].forEach((mx) => {
-      car.add(new Mesh3D(geoBox(0.18, 0.11, 0.16), paintMat).setPos(mx, 1.14, 0.68));
+      bodyPivot.add(new Mesh3D(geoBox(0.18, 0.11, 0.16), paintMat).setPos(mx, 1.14, 0.68));
     });
 
     // NYC Yellow Cab Illuminated Roof Medallion Light Box!
     if (isTaxi) {
-      car.add(new Mesh3D(geoBox(0.68, 0.20, 0.24), taxiSignMat).setPos(0, cabY + cabH * 0.5 + 0.15, 0.05));
+      bodyPivot.add(new Mesh3D(geoBox(0.68, 0.20, 0.24), taxiSignMat).setPos(0, cabY + cabH * 0.5 + 0.15, 0.05));
     }
     if (neonMat) {
-      car.add(new Mesh3D(geoBox(1.78, 0.07, 4.1), neonMat).setPos(0, 0.30, 0));
+      bodyPivot.add(new Mesh3D(geoBox(1.78, 0.07, 4.1), neonMat).setPos(0, 0.30, 0));
     }
 
-    // 4. Detailed Front Fascia (Textured Chrome Grille + License Plate + Dual LED Headlights + Amber Markers)
-    car.add(new Mesh3D(geoPlane(1.18, 0.44), carGrilleMat).setPos(0, 0.72, 2.25));
+    // 4. Detailed Front Fascia (Textured Chrome Grille + License Plate + Dual LED Headlights + Blinking Amber Hazards)
+    bodyPivot.add(new Mesh3D(geoPlane(1.18, 0.44), carGrilleMat).setPos(0, 0.72, 2.25));
     [-0.68, 0.68].forEach((hx) => {
-      car.add(new Mesh3D(geoBox(0.36, 0.15, 0.09), headMat).setPos(hx, 0.84, 2.22));
-      car.add(new Mesh3D(geoBox(0.12, 0.10, 0.08), drlAmberMat).setPos(hx + Math.sign(hx) * 0.22, 0.82, 2.18));
+      bodyPivot.add(new Mesh3D(geoBox(0.36, 0.15, 0.09), headMat).setPos(hx, 0.84, 2.22));
+      bodyPivot.add(new Mesh3D(geoBox(0.16, 0.12, 0.10), hazardMat).setPos(hx + Math.sign(hx) * 0.22, 0.82, 2.19));
     });
 
-    // 5. Detailed Rear Fascia (Full-Width Ruby LED Brake Bar + License Plate + Twin Chrome Exhausts)
-    car.add(new Mesh3D(geoBox(1.76, 0.14, 0.09), tailMat).setPos(0, 0.86, -2.23));
-    car.add(new Mesh3D(geoBox(0.46, 0.22, 0.05), chromeTrimMat).setPos(0, 0.62, -2.24));
+    // 5. Detailed Rear Fascia (Dynamic Ruby LED Brake Bar + Rear Amber Hazards + License Plate + Twin Chrome Exhausts)
+    bodyPivot.add(new Mesh3D(geoBox(1.76, 0.14, 0.09), brakeMat).setPos(0, 0.86, -2.23));
+    [-0.86, 0.86].forEach((hx) => {
+      bodyPivot.add(new Mesh3D(geoBox(0.16, 0.12, 0.10), hazardMat).setPos(hx, 0.86, -2.24));
+    });
+    bodyPivot.add(new Mesh3D(geoBox(0.46, 0.22, 0.05), chromeTrimMat).setPos(0, 0.62, -2.24));
     [-0.56, 0.56].forEach((ex) => {
-      car.add(new Mesh3D(geoCylinder(0.055, 0.055, 0.18, 8), chromeTrimMat).setPos(ex, 0.38, -2.28).setRot(Math.PI * 0.5, 0, 0));
+      bodyPivot.add(new Mesh3D(geoCylinder(0.055, 0.055, 0.18, 8), chromeTrimMat).setPos(ex, 0.38, -2.28).setRot(Math.PI * 0.5, 0, 0));
     });
 
-    // 6. Four Spinning Multi-Part Wheels (Deep Rubber Tire + Textured 5-Spoke Machined Alloy Rims!)
+    // Accident Hood Steam Plume (hidden until fender-bender!)
+    const accidentSmoke = new Node3D().setPos(0, 1.24, 1.65);
+    accidentSmoke.visible = false;
+    const smokePuffs = [];
+    for (let s = 0; s < 4; s++) {
+      const puff = new Mesh3D(geoSphere(0.18 + s * 0.05, 8, 6), steamMat).setPos((s % 2 ? 0.12 : -0.12), s * 0.28, (s - 1.5) * 0.12);
+      accidentSmoke.add(puff);
+      smokePuffs.push(puff);
+    }
+    bodyPivot.add(accidentSmoke);
+
+    // 6. Four Spinning Multi-Part Wheels with Front Steering Pivots!
     const wheels = [];
+    const frontSteerPivots = [];
     const tireGeo = geoCylinder(0.35, 0.35, 0.24, 14);
     const rimGeo = geoCylinder(0.31, 0.31, 0.26, 14);
     [-0.95, 0.95].forEach((wx) => {
       [-1.38, 1.38].forEach((wz) => {
-        const wNode = new Node3D().setPos(wx, 0.50, wz);
+        const steerNode = new Node3D().setPos(wx, 0.50, wz);
+        const wNode = new Node3D();
         wNode.add(new Mesh3D(tireGeo, wheelTireMat).setRot(0, 0, Math.PI * 0.5));
         wNode.add(new Mesh3D(rimGeo, alloyRimMat).setRot(0, 0, Math.PI * 0.5));
-        car.add(wNode);
+        steerNode.add(wNode);
+        car.add(steerNode);
         wheels.push(wNode);
+        if (wz > 0) frontSteerPivots.push(steerNode);
       });
     });
 
-    return { node: car, wheels };
+    return { node: car, bodyPivot, driverDoorPivot, wheels, frontSteerPivots, hazardMat, brakeMat, accidentSmoke, smokePuffs };
   }
 
   // 10 Realistic Live Moving 3D AI City Cars cruising up & down Nowhere Boulevard & East Avenue — STOPPABLE & RIDEABLE!
@@ -1132,14 +1162,45 @@ export function buildWorld(root) {
     g.visible = false;
     const jMat = createMaterial({ color: accentHex || '#38bdf8', roughness: 0.72 });
     const pMat = createMaterial({ color: '#1e293b', roughness: 0.8 });
+    const shoeMat = createMaterial({ color: '#18181b', roughness: 0.7 });
     const sMat = createMaterial({ color: '#d8a684', roughness: 0.62 });
     const hMat = createMaterial({ color: '#1f1916', roughness: 0.85 });
-    g.add(new Mesh3D(geoBox(0.36, 0.56, 0.20), jMat).setPos(0, 1.12, 0));
-    g.add(new Mesh3D(geoBox(0.14, 0.64, 0.14), pMat).setPos(-0.09, 0.52, 0));
-    g.add(new Mesh3D(geoBox(0.14, 0.64, 0.14), pMat).setPos(0.09, 0.52, 0));
-    g.add(new Mesh3D(geoSphere(0.125, 10, 8), sMat).setPos(0, 1.54, 0));
-    g.add(new Mesh3D(geoSphere(0.132, 8, 8), hMat).setPos(0, 1.58, -0.02));
-    return g;
+    const cardMat = createMaterial({ color: '#f8fafc', emissive: '#e2e8f0', emissiveIntensity: 0.22, roughness: 0.45 });
+
+    // Torso
+    g.add(new Mesh3D(geoBox(0.36, 0.54, 0.20), jMat).setPos(0, 1.12, 0));
+    // Articulated Legs
+    const leftLeg = new Node3D().setPos(-0.09, 0.84, 0);
+    leftLeg.add(new Mesh3D(geoBox(0.13, 0.62, 0.14), pMat).setPos(0, -0.31, 0));
+    leftLeg.add(new Mesh3D(geoBox(0.14, 0.10, 0.22), shoeMat).setPos(0, -0.62, 0.04));
+    g.add(leftLeg);
+
+    const rightLeg = new Node3D().setPos(0.09, 0.84, 0);
+    rightLeg.add(new Mesh3D(geoBox(0.13, 0.62, 0.14), pMat).setPos(0, -0.31, 0));
+    rightLeg.add(new Mesh3D(geoBox(0.14, 0.10, 0.22), shoeMat).setPos(0, -0.62, 0.04));
+    g.add(rightLeg);
+
+    // Articulated Arms + Holdable Insurance/License Card
+    const leftArm = new Node3D().setPos(-0.23, 1.32, 0);
+    leftArm.add(new Mesh3D(geoBox(0.11, 0.48, 0.11), jMat).setPos(0, -0.22, 0));
+    leftArm.add(new Mesh3D(geoSphere(0.055, 8, 6), sMat).setPos(0, -0.47, 0));
+    g.add(leftArm);
+
+    const rightArm = new Node3D().setPos(0.23, 1.32, 0);
+    rightArm.add(new Mesh3D(geoBox(0.11, 0.48, 0.11), jMat).setPos(0, -0.22, 0));
+    rightArm.add(new Mesh3D(geoSphere(0.055, 8, 6), sMat).setPos(0, -0.47, 0));
+    const infoCard = new Mesh3D(geoBox(0.16, 0.20, 0.02), cardMat).setPos(0, -0.48, 0.11);
+    infoCard.visible = false;
+    rightArm.add(infoCard);
+    g.add(rightArm);
+
+    // Articulated Head
+    const head = new Node3D().setPos(0, 1.54, 0);
+    head.add(new Mesh3D(geoSphere(0.125, 10, 8), sMat));
+    head.add(new Mesh3D(geoSphere(0.132, 8, 8), hMat).setPos(0, 0.04, -0.02));
+    g.add(head);
+
+    return { root: g, leftLeg, rightLeg, leftArm, rightArm, head, infoCard };
   }
 
   for (let i = 0; i < downtownCarSpecs.length; i++) {
@@ -1150,29 +1211,47 @@ export function buildWorld(root) {
     const speed = 9.5 + (i % 4) * 2.8;
     const built = buildRealisticCar(downtownCarSpecs[i]);
     const drv = DOWNTOWN_DRIVERS[i % DOWNTOWN_DRIVERS.length];
-    const exitDriverNode = makeCarExitDriver(drv.accent);
-    built.node.add(exitDriverNode);
+    const exitDriver = makeCarExitDriver(drv.accent);
+    cityGroup.add(exitDriver.root);
     const startZ = 1350 + i * 52;
     built.node.setPos(laneX, 0, startZ).setRot(0, dir > 0 ? 0 : Math.PI, 0);
     cityGroup.add(built.node);
     trafficCars.push({
       id: `dt-car-${i}`,
       node: built.node,
+      bodyPivot: built.bodyPivot,
+      driverDoorPivot: built.driverDoorPivot,
       wheels: built.wheels,
-      exitDriverNode,
+      frontSteerPivots: built.frontSteerPivots,
+      hazardMat: built.hazardMat,
+      brakeMat: built.brakeMat,
+      accidentSmoke: built.accidentSmoke,
+      smokePuffs: built.smokePuffs,
+      exitDriver,
       x: laneX,
       laneX,
       altLaneX,
       z: startZ,
       dir,
       yaw: dir > 0 ? 0 : Math.PI,
-      phase: 'drive', // 'drive' | 'halt' | 'turning'
+      phase: 'drive', // 'drive' | 'halt' | 'turning' | 'accident'
       phaseTimer: 0,
       turnStartX: laneX,
       turnTargetX: altLaneX,
       turnBaseZ: startZ,
       turnStartYaw: dir > 0 ? 0 : Math.PI,
       justHaltedAtEnd: false,
+      accidentPartner: null,
+      accidentSpot: null,
+      accidentRole: 0,
+      accidentMediated: false,
+      accidentCooldown: 0,
+      accidentJustStarted: false,
+      doorOpenAmt: 0,
+      steerAngle: 0,
+      pitchAmt: 0,
+      rollAmt: 0,
+      joltTimer: 0,
       speed,
       curSpeed: speed,
       minZ: 1335,
@@ -3650,15 +3729,22 @@ export function buildWorld(root) {
       neonHex: isCyan ? '#22d3ee' : '#ec4899'
     });
     const drv = NORTHSTAR_DRIVERS[i % NORTHSTAR_DRIVERS.length];
-    const exitDriverNode = makeCarExitDriver(drv.accent);
-    built.node.add(exitDriverNode);
+    const exitDriver = makeCarExitDriver(drv.accent);
+    northCity.add(exitDriver.root);
     built.node.setPos(x, 0, z).setRot(0, dir > 0 ? 0 : Math.PI, 0);
     northCity.add(built.node);
     trafficCars.push({
       id: `ns-car-${i}`,
       node: built.node,
+      bodyPivot: built.bodyPivot,
+      driverDoorPivot: built.driverDoorPivot,
       wheels: built.wheels,
-      exitDriverNode,
+      frontSteerPivots: built.frontSteerPivots,
+      hazardMat: built.hazardMat,
+      brakeMat: built.brakeMat,
+      accidentSmoke: built.accidentSmoke,
+      smokePuffs: built.smokePuffs,
+      exitDriver,
       x,
       laneX: x,
       altLaneX,
@@ -3672,6 +3758,17 @@ export function buildWorld(root) {
       turnBaseZ: z,
       turnStartYaw: dir > 0 ? 0 : Math.PI,
       justHaltedAtEnd: false,
+      accidentPartner: null,
+      accidentSpot: null,
+      accidentRole: 0,
+      accidentMediated: false,
+      accidentCooldown: 0,
+      accidentJustStarted: false,
+      doorOpenAmt: 0,
+      steerAngle: 0,
+      pitchAmt: 0,
+      rollAmt: 0,
+      joltTimer: 0,
       speed: 12.5 + (i % 4) * 2.6,
       curSpeed: 12.5 + (i % 4) * 2.6,
       minZ: 3085,
@@ -3923,7 +4020,10 @@ export function buildWorld(root) {
   const rainPoints = new Points3D(rainPos, { color: '#cfe0f5', size: 2.2, opacity: 0.65 });
   root.add(rainPoints);
 
+  let trafficAnimClock = 0;
+
   function updateEnvironment(dt, focusZ, trainZ, env) {
+    trafficAnimClock += dt;
     // Interpolate smoothly across all 8 station biomes!
     let idx = 0;
     for (let i = 0; i < STATION_SPECS.length - 1; i++) {
@@ -4005,26 +4105,182 @@ export function buildWorld(root) {
       rainPoints.dirty = true;
     }
 
-    // Animate live city traffic cars: smooth braking at avenue ends, driver stepping out, realistic 180° U-turn into opposite lane (zero teleport respawns!)
+    // Animate live city traffic cars:
+    // 1) Realistic avenue-end halt (door swings open, articulated driver walks out & looks around, climbs back in, door shuts, steered U-turn with body roll)
+    // 2) Zero car-to-car noclip + live fender-bender accident scene where both NPCs step out and exchange insurance info!
+    const t = trafficAnimClock;
+    const hazardPulse = Math.sin(t * 7.5) > 0 ? 2.4 : 0.0;
+    const setDriverPose = (drv, x, z, yaw, walkPhase, walkAmp, talking, showCard) => {
+      if (!drv || !drv.root) return;
+      drv.root.visible = true;
+      drv.root.setPos(x, 0, z).setRot(0, yaw, 0);
+      const stride = Math.sin(walkPhase) * 0.55 * walkAmp;
+      drv.leftLeg.rotation.x = stride;
+      drv.rightLeg.rotation.x = -stride;
+      if (talking) {
+        drv.leftArm.rotation.x = -0.35 + Math.sin(t * 4.4) * 0.28;
+        drv.leftArm.rotation.z = 0.14;
+        drv.rightArm.rotation.x = showCard ? -1.05 + Math.sin(t * 2.5) * 0.08 : -0.45 + Math.cos(t * 3.8) * 0.25;
+        drv.rightArm.rotation.z = -0.10;
+        drv.head.rotation.y = Math.sin(t * 2.1) * 0.18;
+        drv.head.rotation.x = Math.sin(t * 3.4) * 0.08;
+      } else {
+        drv.leftArm.rotation.x = -stride * 0.8;
+        drv.leftArm.rotation.z = 0.06;
+        drv.rightArm.rotation.x = stride * 0.8;
+        drv.rightArm.rotation.z = -0.06;
+        drv.head.rotation.y = walkAmp < 0.15 ? Math.sin(t * 1.9) * 0.42 : 0;
+        drv.head.rotation.x = 0;
+      }
+      if (drv.infoCard) drv.infoCard.visible = Boolean(showCard);
+    };
+
     for (const car of trafficCars) {
       const cMin = car.minZ !== undefined ? car.minZ : 1335;
       const cMax = car.maxZ !== undefined ? car.maxZ : 1885;
+      car.accidentJustStarted = false;
+      if (car.accidentCooldown > 0) car.accidentCooldown = Math.max(0, car.accidentCooldown - dt);
+      if (car.joltTimer > 0) car.joltTimer = Math.max(0, car.joltTimer - dt);
+
       if (car.stopped && !car.playerRiding) {
         car.stopTimer = Math.max(0, car.stopTimer - dt);
         if (car.stopTimer <= 0) car.stopped = false;
       }
 
-      if (car.phase === 'halt') {
-        // Came to a full halt at end of avenue: driver steps out beside the door, then steps back in to turn around!
+      let targetDoor = 0;
+      let targetSteer = 0;
+      let targetPitch = 0;
+      let targetRoll = 0;
+      let hazardsOn = false;
+      let brakingHard = false;
+
+      if (car.phase === 'accident') {
+        // FULL LIVE ACCIDENT & INFO-EXCHANGE SCENE (14.5 seconds total)
         car.curSpeed = 0;
+        hazardsOn = true;
+        brakingHard = true;
         car.phaseTimer -= dt;
-        if (car.exitDriverNode) {
-          const outAmt = Math.sin(clamp(1 - car.phaseTimer / 1.8, 0, 1) * Math.PI);
-          car.exitDriverNode.visible = outAmt > 0.08;
-          car.exitDriverNode.setPos(1.32 + outAmt * 0.45, 0, 0.15).setRot(0, Math.PI * 0.5, 0);
+        const elapsed = 14.5 - car.phaseTimer;
+        const sinY = Math.sin(car.yaw);
+        const cosY = Math.cos(car.yaw);
+        // Door exit point in world space (driver side local x=+1.35, z=+0.15)
+        const doorWorldX = car.x + cosY * 1.38 + sinY * 0.15;
+        const doorWorldZ = car.z - sinY * 1.38 + cosY * 0.15;
+        const spot = car.accidentSpot || { x: doorWorldX + 0.6, z: doorWorldZ };
+        const partner = car.accidentPartner;
+        const offsetSign = car.accidentRole === 0 ? -0.62 : 0.62;
+        const standX = spot.x;
+        const standZ = spot.z + offsetSign;
+
+        if (elapsed < 0.7) {
+          // 0.0 - 0.7s: Driver door swings open
+          targetDoor = clamp(elapsed / 0.65, 0, 1);
+          if (car.exitDriver) car.exitDriver.root.visible = false;
+        } else if (elapsed < 2.6) {
+          // 0.7 - 2.6s: Driver steps out & walks to meeting point between bumpers
+          targetDoor = elapsed < 1.5 ? 1 : clamp(1 - (elapsed - 1.5) / 0.7, 0.25, 1);
+          const u = clamp((elapsed - 0.7) / 1.9, 0, 1);
+          const sU = u * u * (3 - 2 * u);
+          const dx = lerp(doorWorldX, standX, sU);
+          const dz = lerp(doorWorldZ, standZ, sU);
+          const faceYaw = Math.atan2(standX - doorWorldX, standZ - doorWorldZ);
+          setDriverPose(car.exitDriver, dx, dz, faceYaw, elapsed * 9.5, 1.0, false, false);
+        } else if (elapsed < 11.8) {
+          // 2.6 - 11.8s: Exchanging insurance cards & gesturing beside the cars!
+          targetDoor = 0.25;
+          const facePartnerYaw = car.accidentRole === 0 ? 0 : Math.PI;
+          const showCard = elapsed > 4.8 && elapsed < 10.6;
+          setDriverPose(car.exitDriver, standX, standZ, facePartnerYaw, 0, 0, true, showCard);
+        } else if (elapsed < 13.7) {
+          // 11.8 - 13.7s: Walk back to driver door
+          const u = clamp((elapsed - 11.8) / 1.9, 0, 1);
+          const sU = u * u * (3 - 2 * u);
+          targetDoor = clamp(0.25 + sU * 0.75, 0.25, 1);
+          const dx = lerp(standX, doorWorldX, sU);
+          const dz = lerp(standZ, doorWorldZ, sU);
+          const faceYaw = Math.atan2(doorWorldX - standX, doorWorldZ - standZ);
+          setDriverPose(car.exitDriver, dx, dz, faceYaw, elapsed * 9.5, 1.0, false, false);
+        } else {
+          // 13.7 - 14.5s: Driver back inside, door swings shut cleanly
+          if (car.exitDriver) car.exitDriver.root.visible = false;
+          targetDoor = clamp(1 - (elapsed - 13.7) / 0.75, 0, 1);
         }
+
+        // Animate subtle hood steam puffs on the front car/rear-ender
+        if (car.accidentSmoke) {
+          car.accidentSmoke.visible = elapsed < 12.2;
+          if (car.smokePuffs) {
+            for (let s = 0; s < car.smokePuffs.length; s++) {
+              const ph = ((t * 0.85 + s * 0.25) % 1);
+              car.smokePuffs[s].setPos(
+                Math.sin(t * 2.2 + s * 1.7) * 0.16 * ph,
+                0.08 + ph * 1.15,
+                Math.cos(t * 1.8 + s) * 0.12 * ph
+              );
+              const sc = 0.55 + ph * 1.1;
+              car.smokePuffs[s].setScale(sc, sc * 0.85, sc);
+            }
+          }
+        }
+
         if (car.phaseTimer <= 0) {
-          if (car.exitDriverNode) car.exitDriverNode.visible = false;
+          if (car.exitDriver) car.exitDriver.root.visible = false;
+          if (car.accidentSmoke) car.accidentSmoke.visible = false;
+          car.phase = 'drive';
+          car.accidentPartner = null;
+          car.accidentSpot = null;
+          car.accidentMediated = false;
+          car.accidentCooldown = 16.0;
+          car.curSpeed = 1.4;
+          if (partner && partner.phase === 'accident') {
+            partner.phaseTimer = Math.min(partner.phaseTimer, 0.05);
+          }
+        }
+      } else if (car.phase === 'halt') {
+        // POLISHED AVENUE-END HALT: hazards blink, door opens, driver steps out & checks avenue, climbs back in, door closes!
+        car.curSpeed = 0;
+        hazardsOn = true;
+        brakingHard = true;
+        car.phaseTimer -= dt;
+        const totalHalt = 3.4;
+        const elapsed = totalHalt - car.phaseTimer;
+        const sinY = Math.sin(car.yaw);
+        const cosY = Math.cos(car.yaw);
+        const doorX = car.x + cosY * 1.32 + sinY * 0.18;
+        const doorZ = car.z - sinY * 1.32 + cosY * 0.18;
+        const outX = car.x + cosY * 2.18 + sinY * 0.45;
+        const outZ = car.z - sinY * 2.18 + cosY * 0.45;
+
+        if (elapsed < 0.55) {
+          targetDoor = clamp(elapsed / 0.52, 0, 1);
+          if (car.exitDriver) car.exitDriver.root.visible = false;
+        } else if (elapsed < 1.35) {
+          targetDoor = 1;
+          const u = clamp((elapsed - 0.55) / 0.8, 0, 1);
+          const sU = u * u * (3 - 2 * u);
+          const dx = lerp(doorX, outX, sU);
+          const dz = lerp(doorZ, outZ, sU);
+          const faceYaw = Math.atan2(outX - doorX, outZ - doorZ);
+          setDriverPose(car.exitDriver, dx, dz, faceYaw, elapsed * 9.0, 1.0, false, false);
+        } else if (elapsed < 2.15) {
+          targetDoor = 0.72;
+          // Driver stands outside looking left & right down the avenue
+          setDriverPose(car.exitDriver, outX, outZ, car.yaw, 0, 0, false, false);
+        } else if (elapsed < 2.95) {
+          targetDoor = 1;
+          const u = clamp((elapsed - 2.15) / 0.8, 0, 1);
+          const sU = u * u * (3 - 2 * u);
+          const dx = lerp(outX, doorX, sU);
+          const dz = lerp(outZ, doorZ, sU);
+          const faceYaw = Math.atan2(doorX - outX, doorZ - outZ);
+          setDriverPose(car.exitDriver, dx, dz, faceYaw, elapsed * 9.0, 1.0, false, false);
+        } else {
+          if (car.exitDriver) car.exitDriver.root.visible = false;
+          targetDoor = clamp(1 - (elapsed - 2.95) / 0.42, 0, 1);
+        }
+
+        if (car.phaseTimer <= 0) {
+          if (car.exitDriver) car.exitDriver.root.visible = false;
           car.phase = 'turning';
           car.phaseTimer = 0;
           car.turnStartX = car.x;
@@ -4033,16 +4289,25 @@ export function buildWorld(root) {
           car.turnStartYaw = car.dir > 0 ? 0 : Math.PI;
         }
       } else if (car.phase === 'turning') {
-        // Smooth 180-degree U-turn arc across into the opposite-direction lane!
-        const turnDur = 1.85;
+        // POLISHED 180-DEGREE CURVED U-TURN WITH STEERED FRONT WHEELS, BODY ROLL & SMOOTH ARC VELOCITY!
+        if (car.exitDriver) car.exitDriver.root.visible = false;
+        if (car.accidentSmoke) car.accidentSmoke.visible = false;
+        hazardsOn = true;
+        const turnDur = 2.65;
         car.phaseTimer = Math.min(turnDur, car.phaseTimer + dt);
         const rawT = car.phaseTimer / turnDur;
-        const ease = rawT * rawT * (3 - 2 * rawT);
+        // Smoother quintic ease for realistic steering wheel lock & unwind
+        const ease = rawT * rawT * rawT * (rawT * (rawT * 6 - 15) + 10);
+        const arcRadiusZ = Math.abs(car.turnTargetX - car.turnStartX) * 0.52;
         car.x = lerp(car.turnStartX, car.turnTargetX, ease);
-        car.z = car.turnBaseZ + car.dir * Math.sin(ease * Math.PI) * 3.2;
+        car.z = car.turnBaseZ + car.dir * Math.sin(ease * Math.PI) * arcRadiusZ;
         const turnSign = car.turnTargetX > car.turnStartX ? -1 : 1;
         car.yaw = car.turnStartYaw + turnSign * ease * Math.PI;
-        car.curSpeed = 3.2;
+        const turnArcWeight = Math.sin(rawT * Math.PI);
+        targetSteer = turnSign * 0.48 * turnArcWeight;
+        targetRoll = -turnSign * 0.055 * turnArcWeight;
+        car.curSpeed = 1.4 + turnArcWeight * 3.8;
+
         if (car.phaseTimer >= turnDur) {
           car.dir = -car.dir;
           const prevLane = car.laneX;
@@ -4052,18 +4317,51 @@ export function buildWorld(root) {
           car.z = clamp(car.turnBaseZ, cMin + 2, cMax - 2);
           car.yaw = car.dir > 0 ? 0 : Math.PI;
           car.phase = 'drive';
-          car.curSpeed = 1.2;
+          car.curSpeed = 1.6;
         }
       } else {
-        // Normal driving phase with smooth deceleration as the car approaches either end of the avenue!
-        if (car.exitDriverNode) car.exitDriverNode.visible = false;
+        // NORMAL DRIVING PHASE: smooth avenue-end braking + smart same-lane car-following (prevents casual noclip!)
+        if (car.exitDriver) car.exitDriver.root.visible = false;
+        if (car.accidentSmoke) car.accidentSmoke.visible = false;
+
         const distToEnd = car.dir > 0 ? (cMax - car.z) : (car.z - cMin);
         let targetSpd = (car.stopped && !car.playerRiding) ? 0 : car.speed;
-        if (distToEnd < 24) {
-          targetSpd = Math.min(targetSpd, Math.max(0, (distToEnd / 24) * car.speed));
+        if (distToEnd < 28) {
+          targetSpd = Math.min(targetSpd, Math.max(0, Math.pow(distToEnd / 28, 0.85) * car.speed));
+          if (distToEnd < 18) brakingHard = true;
         }
-        car.curSpeed = lerp(car.curSpeed !== undefined ? car.curSpeed : car.speed, targetSpd, Math.min(1, dt * 4.8));
+
+        // Look ahead in the same lane so normal traffic slows gracefully behind slower/halted cars
+        let nearestAhead = 999;
+        let aheadCar = null;
+        for (const other of trafficCars) {
+          if (other === car || other.city !== car.city) continue;
+          if (Math.abs(other.x - car.x) > 2.35) continue;
+          const dz = (other.z - car.z) * car.dir;
+          if (dz > 0 && dz < nearestAhead) {
+            nearestAhead = dz;
+            aheadCar = other;
+          }
+        }
+        if (aheadCar && nearestAhead < 14.5) {
+          if (nearestAhead < 6.4) {
+            targetSpd = Math.min(targetSpd, Math.max(0, aheadCar.curSpeed * 0.4));
+            brakingHard = true;
+          } else {
+            const frac = clamp((nearestAhead - 6.4) / 8.1, 0, 1);
+            targetSpd = Math.min(targetSpd, lerp(aheadCar.curSpeed, car.speed, frac));
+            if (targetSpd < car.curSpeed - 1.5) brakingHard = true;
+          }
+        }
+
+        const prevSpd = car.curSpeed !== undefined ? car.curSpeed : car.speed;
+        const accelRate = targetSpd < prevSpd ? 3.8 : 2.6;
+        car.curSpeed = lerp(prevSpd, targetSpd, Math.min(1, dt * accelRate));
         if (Math.abs(car.curSpeed) < 0.08 && targetSpd <= 0.1) car.curSpeed = 0;
+
+        // Realistic chassis brake nose-dive & acceleration squat
+        const accelDelta = (car.curSpeed - prevSpd) / Math.max(0.008, dt);
+        targetPitch = clamp(-accelDelta * 0.0045, -0.042, 0.048);
 
         car.z += car.dir * car.curSpeed * dt;
         car.yaw = car.dir > 0 ? 0 : Math.PI;
@@ -4072,11 +4370,96 @@ export function buildWorld(root) {
           car.z = clamp(car.z, cMin, cMax);
           car.curSpeed = 0;
           car.phase = 'halt';
-          car.phaseTimer = 1.8;
+          car.phaseTimer = 3.4;
           car.justHaltedAtEnd = true;
         }
       }
 
+      // Smoothly interpolate door swing, front steering, suspension pitch/roll, and lights
+      car.doorOpenAmt = lerp(car.doorOpenAmt || 0, targetDoor, Math.min(1, dt * 7.5));
+      car.steerAngle = lerp(car.steerAngle || 0, targetSteer, Math.min(1, dt * 8.5));
+      car.pitchAmt = lerp(car.pitchAmt || 0, targetPitch, Math.min(1, dt * 9.0));
+      car.rollAmt = lerp(car.rollAmt || 0, targetRoll, Math.min(1, dt * 7.0));
+
+      const joltPitch = car.joltTimer > 0 ? Math.sin(car.joltTimer * 44) * 0.075 * (car.joltTimer / 0.45) : 0;
+      if (car.bodyPivot) {
+        car.bodyPivot.setRot(car.pitchAmt + joltPitch, 0, car.rollAmt);
+      }
+      if (car.driverDoorPivot) {
+        car.driverDoorPivot.rotation.y = car.doorOpenAmt * 1.08;
+      }
+      if (car.frontSteerPivots) {
+        for (const sp of car.frontSteerPivots) sp.rotation.y = car.steerAngle;
+      }
+      if (car.hazardMat) {
+        car.hazardMat.emissiveIntensity = hazardsOn ? hazardPulse : 0.0;
+      }
+      if (car.brakeMat) {
+        car.brakeMat.emissiveIntensity = (brakingHard || car.stopped) ? 2.4 : 0.85;
+      }
+    }
+
+    // STRICT CAR-TO-CAR PHYSICAL COLLISION RESOLUTION (ZERO NOCLIP!) + TRIGGER LIVE ACCIDENT SCENE!
+    for (let i = 0; i < trafficCars.length; i++) {
+      const a = trafficCars[i];
+      for (let j = i + 1; j < trafficCars.length; j++) {
+        const b = trafficCars[j];
+        if (a.city !== b.city) continue;
+        const dx = b.x - a.x;
+        const dz = b.z - a.z;
+        const minSepX = 2.18;
+        const minSepZ = 4.92;
+        if (Math.abs(dx) < minSepX && Math.abs(dz) < minSepZ) {
+          // Physically separate both cars immediately so they NEVER clip through each other!
+          const overlapX = minSepX - Math.abs(dx);
+          const overlapZ = minSepZ - Math.abs(dz);
+          if (Math.abs(dx) < 1.35 || overlapZ <= overlapX) {
+            const push = (overlapZ * 0.5 + 0.04) * (dz >= 0 ? 1 : -1);
+            a.z -= push;
+            b.z += push;
+          } else {
+            const push = (overlapX * 0.5 + 0.04) * (dx >= 0 ? 1 : -1);
+            a.x -= push;
+            b.x += push;
+          }
+
+          // If they actually collided while moving (and neither is already in an accident), launch the full accident scene!
+          const impactSpeed = Math.abs(a.curSpeed || 0) + Math.abs(b.curSpeed || 0);
+          const canTriggerAccident = a.phase !== 'accident' && b.phase !== 'accident'
+            && (a.accidentCooldown || 0) <= 0 && (b.accidentCooldown || 0) <= 0
+            && (impactSpeed > 1.6 || a.phase === 'turning' || b.phase === 'turning');
+          if (canTriggerAccident) {
+            const midZ = (a.z + b.z) * 0.5;
+            const sideX = Math.max(a.x, b.x) + 1.95;
+            const spot = { x: sideX, z: midZ };
+            a.phase = 'accident';
+            b.phase = 'accident';
+            a.phaseTimer = 14.5;
+            b.phaseTimer = 14.5;
+            a.curSpeed = 0;
+            b.curSpeed = 0;
+            a.joltTimer = 0.45;
+            b.joltTimer = 0.45;
+            a.accidentPartner = b;
+            b.accidentPartner = a;
+            a.accidentSpot = spot;
+            b.accidentSpot = spot;
+            a.accidentRole = 0;
+            b.accidentRole = 1;
+            a.accidentMediated = false;
+            b.accidentMediated = false;
+            a.accidentJustStarted = true;
+          } else {
+            // Soft bump while already stopped/cooling down: zero velocity so no jitter
+            a.curSpeed = Math.min(a.curSpeed || 0, 0.2);
+            b.curSpeed = Math.min(b.curSpeed || 0, 0.2);
+          }
+        }
+      }
+    }
+
+    // Apply final world transforms & wheel spin after physical separation
+    for (const car of trafficCars) {
       car.node.setPos(car.x, 0, car.z).setRot(0, car.yaw, 0);
       if (car.wheels && car.curSpeed > 0.05) {
         const spin = (car.curSpeed * dt) / 0.35;

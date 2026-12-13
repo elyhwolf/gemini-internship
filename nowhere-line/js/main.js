@@ -1,8 +1,8 @@
-import { TransitAudio } from './audio.js?v=39';
-import { OUTFIT_PRESETS, PLAYER_PROFILES, createCommuterCrowd, createHumanRig } from './characters.js?v=39';
-import { Node3D, Renderer3D, clamp, lerp } from './gl.js?v=39';
-import { QUEST_DEFS, QuestManager } from './quests.js?v=39';
-import { LightRail2066A } from './train.js?v=39';
+import { TransitAudio } from './audio.js?v=40';
+import { OUTFIT_PRESETS, PLAYER_PROFILES, createCommuterCrowd, createHumanRig } from './characters.js?v=40';
+import { Node3D, Renderer3D, clamp, lerp } from './gl.js?v=40';
+import { QUEST_DEFS, QuestManager } from './quests.js?v=40';
+import { LightRail2066A } from './train.js?v=40';
 import {
   LOOP_SHIFT_Z,
   LOOP_WRAP_NORTH_Z,
@@ -21,7 +21,7 @@ import {
   getNearestStation,
   getStationById,
   isInAnyTunnel
-} from './world.js?v=39';
+} from './world.js?v=40';
 
 const CAM_MODES = ['third', 'first'];
 
@@ -3688,15 +3688,51 @@ function exitCarRide(atAvenueEnd = false) {
       }
     }
 
-    // 6. Hail & Stop Passing City Cars (Talk to Driver & Ride Inside!)
+    // 6. Hail & Stop Passing City Cars (OR Watch/Mediate Live Fender-Bender Info Exchange!)
     if (!found && !state.activeInterior && !state.player.aboardTrain && !state.carRide.active) {
       let bestCar = null;
-      let bestD = 5.4;
+      let bestD = 5.8;
       for (const car of world.trafficCars) {
         const d = Math.hypot(px - car.x, pz - car.z);
         if (d < bestD) { bestD = d; bestCar = car; }
       }
-      if (bestCar) {
+      if (bestCar && bestCar.phase === 'accident') {
+        const partnerName = bestCar.accidentPartner?.driver?.name || 'Other Driver';
+        found = {
+          key: 'E',
+          mood: 'is-kiosk',
+          label: `Watch Accident Info Exchange (${bestCar.driver.name} & ${partnerName})`,
+          action: () => {
+            const partner = bestCar.accidentPartner;
+            const d1 = bestCar.driver;
+            const d2 = partner?.driver || { name: 'Commuter Driver', initials: 'CD' };
+            const plate1 = `NWL-${String(204 + (bestCar.id.charCodeAt(bestCar.id.length - 1) % 790))}`;
+            const plate2 = `NWL-${String(512 + ((partner?.id || '0').charCodeAt((partner?.id || '0').length - 1) % 480))}`;
+            const alreadyHelped = bestCar.accidentMediated || partner?.accidentMediated;
+            openDialogue({
+              initials: d1.initials,
+              name: `${d1.name} & ${d2.name}`,
+              role: `TRAFFIC FENDER-BENDER · ${bestCar.city.toUpperCase()}`,
+              text: `${d1.name}: "Whoa—easy on the bumper! Everybody alright?"  ${d2.name}: "Yeah, just a scratch! Here's my Nowhere Mutual insurance card — plate ${plate2}. Let me snap a photo of ${plate1} too so we're all squared away."`,
+              questLine: alreadyHelped
+                ? 'You already acted as a witness (+35 CR). Both drivers are wrapping up their paperwork.'
+                : 'Both drivers stepped out with their hazard lights blinking to swap insurance & license plates.',
+              primaryLabel: alreadyHelped ? 'Continue Watching' : 'Act as Witness & Mediate (+35 CR)',
+              onPrimary: () => {
+                if (!alreadyHelped) {
+                  bestCar.accidentMediated = true;
+                  if (partner) partner.accidentMediated = true;
+                  quests.credits += 35;
+                  updateQuestTrackerUI();
+                  audio.playValidatorBeep();
+                  announcePA(`Good Samaritan Witness! Earned +35 CR helping ${d1.name} & ${d2.name} exchange info.`);
+                }
+                closeDialogue();
+              }
+            });
+          }
+        };
+      } else if (bestCar) {
         found = {
           key: 'E',
           mood: 'is-train',
@@ -4719,6 +4755,22 @@ function exitCarRide(atAvenueEnd = false) {
     }
 
     world.updateEnvironment(dt, focusZ, train.z, renderer.env);
+    // Detect any live car-to-car fender-bender near the player: play crash crunch + horn & announce the info-exchange scene!
+    for (const car of world.trafficCars) {
+      if (car.accidentJustStarted) {
+        const partner = car.accidentPartner;
+        const nearPlayer = !state.activeInterior && Math.hypot(state.player.pos.x - car.x, state.player.pos.z - car.z) < 90;
+        const ridingInvolved = state.carRide.active && (state.carRide.car === car || state.carRide.car === partner);
+        if (ridingInvolved) {
+          exitCarRide(false);
+        }
+        if (nearPlayer || ridingInvolved) {
+          audio.playMetalClank();
+          audio.playHorn();
+          announcePA(`Fender-bender on ${car.city} Avenue! ${car.driver.name} & ${partner?.driver?.name || 'another driver'} are stepping out to exchange insurance info.`);
+        }
+      }
+    }
     // If the car you're riding in reached the end of the avenue and halted, let you step out cleanly while the driver turns around!
     if (state.carRide.active && state.carRide.car && state.carRide.car.justHaltedAtEnd) {
       exitCarRide(true);
