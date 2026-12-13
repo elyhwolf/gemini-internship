@@ -1,6 +1,6 @@
-import { Mesh3D, Node3D, createMaterial, geoBox, geoCone, geoCylinder, geoPlane, geoSphere, parseRGB } from './gl.js?v=22';
-import { createContactShadowTexture, createDenimTexture, createFabricWeaveTexture, createHumanFaceTexture } from './textures.js?v=22';
-import { PLATFORM_Y, STATION_SPECS } from './world.js?v=22';
+import { Mesh3D, Node3D, createMaterial, geoBox, geoCone, geoCylinder, geoPlane, geoSphere, parseRGB } from './gl.js?v=23';
+import { createContactShadowTexture, createDenimTexture, createFabricWeaveTexture, createHumanFaceTexture } from './textures.js?v=23';
+import { PLATFORM_Y, STATION_SPECS } from './world.js?v=23';
 
 export const PLAYER_PROFILES = {
   noah: {
@@ -795,23 +795,23 @@ export const NAMED_NPCS = [
     }
   },
   {
-    id: 'clara',
-    name: 'Keeper Clara Nguyen',
-    initials: 'CN',
+    id: 'uma',
+    name: 'Uma',
+    initials: 'UM',
     accent: '#32d583',
-    role: 'Sanctuary Keeper · Capybara Petting Zoo',
+    role: 'Sanctuary Director · Capybara Petting Zoo',
     stationId: 'dream-alley',
     x: 15.2, y: 0.16, z: 716.2, yaw: -Math.PI * 0.4,
-    profile: { coat: '#2d5a3c', shirt: '#fef9c3', pants: '#3f3728', scarf: '#facc15', skin: '#e6c2a2', hair: '#191716', hairStyle: 'long', shoes: '#422c1b', bag: '#5c4028', height: 1.67, isQuestNpc: true },
+    profile: { coat: '#2d5a3c', shirt: '#fef9c3', pants: '#3f3728', scarf: '#facc15', skin: '#d8ad8c', hair: '#181416', hairStyle: 'long', shoes: '#422c1b', bag: '#5c4028', height: 1.67, isQuestNpc: true },
     questId: 'capybara-whisperer',
-    topicLabel: 'Ask about real-life capybaras',
-    topicText: 'We care for 6 real-life capybaras here: Gort, Quandale, Yuzu, Biscuit, Pumpkin, and Mochi! Real capybaras are semi-aquatic giant rodents native to South America—they have webbed feet, love warm yuzu baths, and even let birds perch on their backs!',
+    topicLabel: 'Ask Uma about real-life capybaras',
+    topicText: 'I run the sanctuary here with 6 real-life capybaras: Gort, Quandale, Yuzu, Biscuit, Pumpkin, and Mochi! Real capybaras are semi-aquatic giant rodents native to South America—they have webbed feet, love warm yuzu baths, and even let birds perch on their backs!',
     lines: {
-      offer: 'Welcome to the Nowhere Line Capybara Sanctuary & Petting Zoo! Step inside the gate, pet at least 3 of our 6 capybaras (Gort is soaking in the yuzu hot spring!), and grab the Fresh Yuzu Fruit Crate by the trough for 420 Credits!',
-      active: 'Walk up to Gort, Quandale, Yuzu, Biscuit, Pumpkin, or Mochi and press E to pet them—and pick up the Fresh Yuzu Fruit Crate by the watermelon trough!',
+      offer: 'Hey! I’m Uma, and welcome to my Capybara Sanctuary & Petting Zoo! Step inside the gate, pet at least 3 of our 6 capybaras (Gort is soaking in the yuzu hot spring!), and grab the Fresh Yuzu Fruit Crate by the trough for 420 Credits!',
+      active: 'Walk up to Gort, Quandale, Yuzu, Biscuit, Pumpkin, or Mochi and press E to pet them—and grab the Fresh Yuzu Fruit Crate by the watermelon trough!',
       ready: 'Look how happy the whole herd is—you can hear them purring from here! Here is 420 Credits, honorary Capybara Keeper.',
-      done: 'Feel free to visit Gort and the herd anytime you stop at Dream Alley!',
-      hint: 'Pet 3 capybaras (E) in the Dream Alley Petting Zoo and collect the Fresh Yuzu Fruit Crate.'
+      done: 'Feel free to visit me, Gort, and the herd anytime you stop at Dream Alley!',
+      hint: 'Pet 3 capybaras (E) in Uma’s Dream Alley Petting Zoo and collect the Fresh Yuzu Fruit Crate.'
     }
   },
   {

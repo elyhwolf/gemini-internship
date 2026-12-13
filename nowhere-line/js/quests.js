@@ -178,13 +178,13 @@ export const QUEST_DEFS = {
   },
   'capybara-whisperer': {
     id: 'capybara-whisperer',
-    title: 'Capybara Sanctuary Keeper',
+    title: "Uma's Capybara Sanctuary",
     reward: 420,
     stationId: 'dream-alley',
     steps: {
-      offer: 'Meet Keeper Clara Nguyen at the Capybara Sanctuary & Petting Zoo east of Dream Alley',
-      collect: 'Pet 3 real-life capybaras in the sanctuary & grab the Fresh Yuzu Fruit Crate',
-      return: 'Report back to Keeper Clara Nguyen at the Capybara Sanctuary gate'
+      offer: 'Meet Uma at the Capybara Sanctuary & Petting Zoo east of Dream Alley',
+      collect: 'Pet 3 real-life capybaras in Uma’s sanctuary & grab the Fresh Yuzu Fruit Crate',
+      return: 'Report back to Uma at the Capybara Sanctuary gate'
     }
   },
   'harbor-bottle': {
@@ -411,7 +411,7 @@ export class QuestManager {
       if (this.pettedCapybaras.size >= 3 && this.collectedYuzuCrate) {
         cq.stage = 'return';
         this._syncProps();
-        if (this.onNotify) this.onNotify(`You befriended ${capyName} and gathered the yuzu crate! Return to Keeper Clara at the gate.`);
+        if (this.onNotify) this.onNotify(`You befriended ${capyName} and gathered the yuzu crate! Return to Uma at the gate.`);
       } else if (this.pettedCapybaras.size >= 3 && !this.collectedYuzuCrate) {
         if (this.onNotify) this.onNotify(`3+ capybaras befriended! Now grab the Fresh Yuzu Fruit Crate by the watermelon trough.`);
       }
@@ -463,7 +463,7 @@ export class QuestManager {
       this.collectedYuzuCrate = true;
       if (this.pettedCapybaras.size >= 3) {
         this.state['capybara-whisperer'].stage = 'return';
-        if (this.onNotify) this.onNotify('Picked up the Fresh Yuzu Crate & befriended the herd! Return to Keeper Clara.');
+        if (this.onNotify) this.onNotify('Picked up the Fresh Yuzu Crate & befriended the herd! Return to Uma at the gate.');
       } else {
         if (this.onNotify) this.onNotify(`Picked up Fresh Yuzu Crate! Now pet ${3 - this.pettedCapybaras.size} more capybara(s) in the sanctuary.`);
       }

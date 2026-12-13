@@ -1,8 +1,8 @@
 import { TransitAudio } from './audio.js?v=bgm10';
-import { OUTFIT_PRESETS, PLAYER_PROFILES, createCommuterCrowd, createHumanRig } from './characters.js?v=22';
-import { Node3D, Renderer3D, clamp, lerp } from './gl.js?v=22';
-import { QUEST_DEFS, QuestManager } from './quests.js?v=22';
-import { LightRail2066A } from './train.js?v=22';
+import { OUTFIT_PRESETS, PLAYER_PROFILES, createCommuterCrowd, createHumanRig } from './characters.js?v=23';
+import { Node3D, Renderer3D, clamp, lerp } from './gl.js?v=23';
+import { QUEST_DEFS, QuestManager } from './quests.js?v=23';
+import { LightRail2066A } from './train.js?v=23';
 import {
   LOOP_SHIFT_Z,
   LOOP_WRAP_NORTH_Z,
@@ -21,7 +21,7 @@ import {
   getNearestStation,
   getStationById,
   isInAnyTunnel
-} from './world.js?v=22';
+} from './world.js?v=23';
 
 const CAM_MODES = ['third', 'first'];
 

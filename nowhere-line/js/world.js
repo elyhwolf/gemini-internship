@@ -14,7 +14,7 @@ import {
   lerp,
   lerpRGB,
   parseRGB
-} from './gl.js?v=22';
+} from './gl.js?v=23';
 import {
   createAlloyWheelTexture,
   createBallastTexture,
@@ -47,7 +47,7 @@ import {
   createTerrainTexture,
   createWaterTexture,
   createWoodPlankTexture
-} from './textures.js?v=22';
+} from './textures.js?v=23';
 
 export const STATION_SPECS = [
   {
@@ -1117,7 +1117,7 @@ export function buildWorld(root) {
     solidCylinders.push({ x: 13.5, z: 720 + az, r: 0.28, minY: 0, maxY: 4.2 });
   });
   landmarksGroup.add(new Mesh3D(geoBox(0.45, 0.42, 7.6), warmTimberMat).setPos(13.5, 4.15, 720));
-  const zooSignTex = createStorefrontSignTexture('CAPYBARA SANCTUARY', 'PETTING ZOO & YUZU HOT SPRING', '#1b2e1e', '#facc15');
+  const zooSignTex = createStorefrontSignTexture("UMA'S CAPYBARA ZOO", 'PETTING SANCTUARY & YUZU BATH', '#1b2e1e', '#facc15');
   landmarksGroup.add(
     new Mesh3D(geoPlane(6.2, 1.45), createMaterial({ map: zooSignTex, emissiveMap: zooSignTex, emissive: '#ffffff', emissiveIntensity: 0.65, doubleSided: true }))
       .setPos(13.25, 4.85, 720)
