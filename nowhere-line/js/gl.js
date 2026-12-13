@@ -749,6 +749,31 @@ export class Renderer3D {
 
       vec3 toLinear(vec3 c) { return pow(max(c, vec3(0.0)), vec3(2.2)); }
 
+      // Fast world-space procedural micro-grain (adds organic surface variation to stone, snow, concrete, bark & foliage)
+      float hash31(vec3 p) {
+        p = fract(p * 0.1031);
+        p += dot(p, p.yzx + 33.33);
+        return fract((p.x + p.y) * p.z);
+      }
+      float valNoise3(vec3 p) {
+        vec3 i = floor(p);
+        vec3 f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        float n000 = hash31(i);
+        float n100 = hash31(i + vec3(1.0, 0.0, 0.0));
+        float n010 = hash31(i + vec3(0.0, 1.0, 0.0));
+        float n110 = hash31(i + vec3(1.0, 1.0, 0.0));
+        float n001 = hash31(i + vec3(0.0, 0.0, 1.0));
+        float n101 = hash31(i + vec3(1.0, 0.0, 1.0));
+        float n011 = hash31(i + vec3(0.0, 1.0, 1.0));
+        float n111 = hash31(i + vec3(1.0, 1.0, 1.0));
+        float nx00 = mix(n000, n100, f.x);
+        float nx10 = mix(n010, n110, f.x);
+        float nx01 = mix(n001, n101, f.x);
+        float nx11 = mix(n011, n111, f.x);
+        return mix(mix(nx00, nx10, f.y), mix(nx01, nx11, f.y), f.z);
+      }
+
       // Physically scale-invariant screen-space derivative bump mapping (Mikkelsen)
       vec3 perturbNormalFromHeight(vec3 N, vec3 pos, float height, float bumpMeters) {
         vec3 dPdx = dFdx(pos);
@@ -848,9 +873,12 @@ export class Renderer3D {
             N = perturbNormalFromHeight(N, vWorldPos, texLum, uBumpScale * 0.014 * distFade * grazeFade);
           }
 
-          // Micro-roughness variation from texture luminance (mortar/grout rougher, polished stone smoother)
-          float rough = clamp(uRoughness + (uHasMap == 1 ? (0.48 - texLum) * 0.16 : 0.0), 0.05, 0.98);
+          // Micro-roughness variation + world-space procedural surface grain (eliminates flat plastic surfaces!)
+          float grainFade = 1.0 - smoothstep(16.0, 72.0, camDist);
+          float wGrain = (valNoise3(vWorldPos * 3.8) * 0.65 + valNoise3(vWorldPos * 11.5) * 0.35) - 0.5;
+          float rough = clamp(uRoughness + (uHasMap == 1 ? (0.48 - texLum) * 0.16 : 0.0) + wGrain * 0.11 * grainFade, 0.04, 0.98);
           float metal = clamp(uMetalness, 0.0, 1.0);
+          albedo *= (1.0 + wGrain * (uHasMap == 1 ? 0.065 : 0.095) * grainFade);
 
           // Real-time animated micro-ripples & wet-puddle mirror sheen on Harbor Bay & Rain Stations
           if (uWetness > 0.05 || (rough < 0.16 && metal > 0.42 && N.y > 0.85)) {
@@ -878,23 +906,26 @@ export class Renderer3D {
           float sunShadow = computeSunShadow(geoN, L);
           vec3 direct = evalGGX(N, V, L, albedo, rough, metal, F0) * sunLin * sunShadow;
 
-          // 2. Hemisphere Diffuse IBL + Contact/Crevice Ambient Occlusion
+          // 2. Hemisphere Diffuse IBL + Contact/Crevice & Ground-Plane Architectural Ambient Occlusion
           float hemiMix = N.y * 0.5 + 0.5;
-          float groundAO = mix(0.64, 1.0, smoothstep(-0.5, 0.65, N.y));
-          float cavityAO = uHasMap == 1 ? mix(0.84, 1.0, smoothstep(0.08, 0.55, texLum)) : 1.0;
+          float groundAO = mix(0.62, 1.0, smoothstep(-0.5, 0.65, N.y));
+          // Subtle ground-contact darkening near y = 0..0.48 on vertical walls, curbs, pillars, trunks & feet
+          float contactAO = mix(1.0, mix(0.76, 1.0, smoothstep(0.0, 0.48, max(vWorldPos.y, 0.0))), 1.0 - abs(geoN.y));
+          float cavityAO = uHasMap == 1 ? mix(0.82, 1.0, smoothstep(0.08, 0.55, texLum)) : 1.0;
           // Subtle shadow-side cool sky bounce so shadowed regions stay atmospheric & detailed
-          float shadowFill = mix(0.74, 1.0, sunShadow);
-          vec3 ambientDiff = mix(hemiGndLin, hemiSkyLin, hemiMix) * uHemiIntensity * 0.76 * albedo * (1.0 - metal * 0.65) * groundAO * cavityAO * shadowFill;
+          float shadowFill = mix(0.72, 1.0, sunShadow);
+          vec3 ambientDiff = mix(hemiGndLin, hemiSkyLin, hemiMix) * uHemiIntensity * 0.78 * albedo * (1.0 - metal * 0.65) * groundAO * contactAO * cavityAO * shadowFill;
 
-          // 3. Sky/Horizon Environment Specular IBL + Grazing Fresnel
+          // 3. Sky/Horizon Environment Specular IBL + Automotive Clearcoat & Grazing Fresnel
           float ndv = max(dot(N, V), 0.0);
           vec3 F_ibl = F0 + (max(vec3(1.0 - rough), F0) - F0) * pow(1.0 - ndv, 5.0);
           vec3 R = reflect(-V, N);
           vec3 envRefl = mix(hemiGndLin * 0.72, skyHorLin, smoothstep(-0.25, 0.08, R.y));
           envRefl = mix(envRefl, skyTopLin, smoothstep(0.08, 0.78, R.y));
-          float rSun = pow(max(dot(R, L), 0.0), mix(96.0, 6.0, rough));
-          envRefl += sunLin * rSun * (1.0 - rough) * 0.24 * sunShadow;
-          vec3 ambientSpec = envRefl * F_ibl * mix(0.95, 0.18, rough) * (0.48 + 0.52 * shadowFill);
+          float rSun = pow(max(dot(R, L), 0.0), mix(112.0, 6.0, rough));
+          envRefl += sunLin * rSun * (1.0 - rough) * 0.28 * sunShadow;
+          float clearcoat = smoothstep(0.30, 0.08, rough) * pow(1.0 - ndv, 3.2) * 0.24;
+          vec3 ambientSpec = (envRefl * F_ibl * mix(0.98, 0.18, rough) + envRefl * clearcoat) * (0.48 + 0.52 * shadowFill);
 
           // 4. 16 Real-Time Point Lights (true linear radiance)
           vec3 ptSum = vec3(0.0);
@@ -932,15 +963,20 @@ export class Renderer3D {
           lit = ambientDiff + ambientSpec + direct + ptSum + spotSum + emCol * uEmissiveIntensity * 1.45;
         }
 
-        // Height-aware exponential aerial perspective fog (in Linear HDR space!)
+        // Height-aware exponential aerial perspective fog with Mie Sun In-Scattering (Linear HDR!)
         float dCam = length(uCamPos - vWorldPos);
+        vec3 viewDir = (vWorldPos - uCamPos) / max(dCam, 0.001);
+        float sunScatter = pow(max(dot(viewDir, normalize(uSunDir)), 0.0), 4.0) * clamp(uSunIntensity * 0.26, 0.0, 0.55);
+        vec3 atmFog = mix(fogLin, toLinear(uSunColor) * 1.15, sunScatter * 0.55);
         float heightFactor = exp(-max(vWorldPos.y - 2.0, 0.0) * 0.012);
         float fogAmt = 1.0 - exp(-pow(dCam * uFogDensity * mix(0.65, 1.0, heightFactor), 1.48));
-        vec3 hdrCol = mix(lit, fogLin, clamp(fogAmt, 0.0, 0.96));
+        vec3 hdrCol = mix(lit, atmFog, clamp(fogAmt, 0.0, 0.96));
 
-        // ACES Filmic Tone Mapping + subtle contrast polish + sRGB Gamma Encoding
+        // ACES Filmic Tone Mapping + subtle cinematic micro-contrast + sRGB Gamma Encoding
         vec3 mapped = (hdrCol * (2.51 * hdrCol + 0.03)) / (hdrCol * (2.43 * hdrCol + 0.59) + 0.14);
         vec3 srgb = pow(clamp(mapped, 0.0, 1.0), vec3(1.0 / 2.2));
+        // Gentle filmic S-curve for richer shadows & crisp highlights
+        srgb = clamp(mix(srgb, srgb * srgb * (3.0 - 2.0 * srgb), 0.14), 0.0, 1.0);
         fragColor = vec4(srgb, alpha);
       }
     `);

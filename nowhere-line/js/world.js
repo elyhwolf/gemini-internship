@@ -14,7 +14,7 @@ import {
   lerp,
   lerpRGB,
   parseRGB
-} from './gl.js?v=37';
+} from './gl.js?v=38';
 import {
   createAlloyWheelTexture,
   createBallastTexture,
@@ -49,7 +49,7 @@ import {
   createTerrainTexture,
   createWaterTexture,
   createWoodPlankTexture
-} from './textures.js?v=37';
+} from './textures.js?v=38';
 
 export const STATION_SPECS = [
   {
@@ -3802,8 +3802,13 @@ export function buildWorld(root) {
   const crownMat = createMaterial({ map: foliageTex, color: '#ffffff', roughness: 0.86, bumpScale: 0.55 });
   function addTreeCluster(zStart, zEnd, count, palette, style = 'deciduous', onlyWest = false) {
     const trunks = new InstancedMesh3D(geoCylinder(0.18, 0.34, 4.2, 7), trunkMat, count);
-    const crownGeo = style === 'pine' ? geoCone(2.5, 9.6, 8) : geoSphere(2.8, 9, 7);
-    const crowns = new InstancedMesh3D(crownGeo, crownMat, count);
+    // Multi-tiered realistic evergreens (3 layered boughs) & lush asymmetric deciduous canopies (2 layered clusters)!
+    const crownGeoA = style === 'pine' ? geoCone(2.7, 5.2, 9) : geoSphere(2.8, 10, 8);
+    const crownGeoB = style === 'pine' ? geoCone(2.1, 4.6, 9) : geoSphere(2.15, 9, 7);
+    const crownGeoC = style === 'pine' ? geoCone(1.4, 3.8, 8) : null;
+    const crownsA = new InstancedMesh3D(crownGeoA, crownMat, count);
+    const crownsB = new InstancedMesh3D(crownGeoB, crownMat, count);
+    const crownsC = crownGeoC ? new InstancedMesh3D(crownGeoC, crownMat, count) : null;
 
     for (let i = 0; i < count; i++) {
       const z = zStart + Math.random() * (zEnd - zStart);
@@ -3812,26 +3817,34 @@ export function buildWorld(root) {
         (z >= -28 && z <= 28) ||
         (z >= 336 && z <= 388) ||
         (z >= 688 && z <= 754) ||
-        (z >= 2136 && z <= 2188);
-      const forceWest = onlyWest || inOffStationClearing || (z >= 895 && z <= 1275) || (z >= 1310 && z <= 1910) || (z >= 2580 && z <= 4520);
+        (z >= 2120 && z <= 2200) ||
+        (z >= 2480 && z <= 2564) ||
+        (z >= 4158 && z <= 4244);
+      const forceWest = onlyWest || (z >= 895 && z <= 1275) || (z >= 1310 && z <= 1910) || (z >= 2580 && z <= 4520);
       const side = forceWest ? -1 : (Math.random() > 0.5 ? 1 : -1);
-      const x = side * (12.0 + Math.random() * 62);
+      const minDistX = inOffStationClearing ? 34.0 : 12.0;
+      const x = side * (minDistX + Math.random() * 58);
       const sc = 0.72 + Math.random() * 0.95;
       const ry = Math.random() * Math.PI * 2;
       const rgb = parseRGB(palette[i % palette.length]);
       const j = 0.88 + Math.random() * 0.24;
+      const colA = [clamp(rgb[0] * j * 0.92, 0, 1), clamp(rgb[1] * j * 0.92, 0, 1), clamp(rgb[2] * j * 0.92, 0, 1)];
+      const colB = [clamp(rgb[0] * j * 1.04, 0, 1), clamp(rgb[1] * j * 1.04, 0, 1), clamp(rgb[2] * j * 1.04, 0, 1)];
+      const colC = [clamp(rgb[0] * j * 1.14, 0, 1), clamp(rgb[1] * j * 1.14, 0, 1), clamp(rgb[2] * j * 1.14, 0, 1)];
 
       trunks.setInstance(i, { x, y: 2.0 * sc, z }, { x: 0, y: ry, z: 0 }, { x: sc, y: sc, z: sc });
       solidCylinders.push({ x, z, r: 0.36 * sc, minY: 0, maxY: 4.5 * sc });
-      crowns.setInstance(
-        i,
-        { x, y: (style === 'pine' ? 6.4 : 5.4) * sc, z },
-        { x: 0, y: ry, z: 0 },
-        { x: sc * (0.9 + Math.random() * 0.35), y: sc * (0.9 + Math.random() * 0.35), z: sc },
-        [clamp(rgb[0] * j, 0, 1), clamp(rgb[1] * j, 0, 1), clamp(rgb[2] * j, 0, 1)]
-      );
+      if (style === 'pine') {
+        crownsA.setInstance(i, { x, y: 4.6 * sc, z }, { x: 0, y: ry, z: 0 }, { x: sc, y: sc, z: sc }, colA);
+        crownsB.setInstance(i, { x, y: 7.1 * sc, z }, { x: 0, y: ry + 0.5, z: 0 }, { x: sc, y: sc, z: sc }, colB);
+        crownsC.setInstance(i, { x, y: 9.4 * sc, z }, { x: 0, y: ry + 1.1, z: 0 }, { x: sc, y: sc, z: sc }, colC);
+      } else {
+        crownsA.setInstance(i, { x, y: 5.2 * sc, z }, { x: 0, y: ry, z: 0 }, { x: sc * 1.05, y: sc * 0.92, z: sc * 1.05 }, colA);
+        crownsB.setInstance(i, { x: x + Math.cos(ry) * 0.85 * sc, y: 6.45 * sc, z: z + Math.sin(ry) * 0.85 * sc }, { x: 0, y: ry, z: 0 }, { x: sc * 0.92, y: sc * 0.85, z: sc * 0.92 }, colB);
+      }
     }
-    root.add(trunks, crowns);
+    root.add(trunks, crownsA, crownsB);
+    if (crownsC) root.add(crownsC);
   }
 
   addTreeCluster(-52, 560, 320, ['#b8321c', '#d8691e', '#e39a2b', '#8d2417', '#c94c1d'], 'deciduous', false);
