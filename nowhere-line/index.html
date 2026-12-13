@@ -6,9 +6,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Nowhere Line — 3D Open-World Light Rail &amp; City</title>
   <meta name="description"
-    content="Explore an 8-station 3D light-rail open world with a full walkable Downtown City, interactive people, story quests, a live schematic train map, and drivable NJ Transit 2066A.">
+    content="Explore a 12-station 3D light-rail open world with two walkable cities, interactive people, story quests, a live schematic train map, and drivable Nowhere Transportation 2066A.">
   <link rel="icon" type="image/svg+xml" href="/nowhere-line/assets/favicon.svg">
-  <link rel="stylesheet" href="/nowhere-line/style.css?v=20261212-v26">
+  <link rel="stylesheet" href="/nowhere-line/style.css?v=20261212-v27">
 </head>
 
 <body>
@@ -34,7 +34,7 @@
             <h1 class="station-name" id="stationName">Hit Avenue</h1>
             <div class="led-board" aria-live="polite">
               <span class="led-dot is-boarding" id="ledDot"></span>
-              <span class="led-train" id="ledTrainName">NJ TRANSIT 2066A</span>
+              <span class="led-train" id="ledTrainName">NOWHERE TRANSPORTATION 2066A</span>
               <span class="led-eta" id="ledEta">BOARDING</span>
             </div>
           </div>
@@ -193,7 +193,7 @@
       <!-- Center-Top PA Announcement Pill -->
       <div class="pa-banner" id="paBanner" role="status" aria-live="polite" hidden>
         <span class="pa-dot"></span>
-        <span id="paText">NJ Transit 2066A now boarding at Hit Avenue.</span>
+        <span id="paText">Nowhere Transportation 2066A now boarding at Hit Avenue.</span>
       </div>
 
       <!-- Live Inspector Pursuit / Brawl Combat HUD -->
@@ -256,6 +256,83 @@
         </div>
       </div>
 
+      <!-- Live Riding-Inside-Elevator Cab Floor Readout -->
+      <div class="elev-ride-banner" id="elevRideBanner" hidden>
+        <span class="elev-ride-arrow" id="elevRideArrow">▲</span>
+        <strong class="elev-ride-num" id="elevRideNum">01</strong>
+        <span class="elev-ride-dest" id="elevRideDest">ASCENDING TO FLOOR 05</span>
+      </div>
+
+      <!-- Live City Car Passenger Ride HUD -->
+      <div class="car-ride-hud" id="carRideHud" hidden>
+        <div class="car-ride-meta">
+          <span class="car-ride-kicker" id="carRideKicker">YELLOW CAB · NOWHERE BLVD</span>
+          <strong class="car-ride-driver" id="carRideDriver">Driver: Sal Moretti</strong>
+        </div>
+        <div class="car-ride-actions">
+          <button type="button" class="mini-action-btn is-accent" id="carChatBtn">Chat with Driver (T)</button>
+          <button type="button" class="mini-action-btn is-active" id="carViewBtn">Car View (V)</button>
+          <button type="button" class="mini-action-btn is-doors-locked" id="carExitBtn">Stop &amp; Step Out (E)</button>
+        </div>
+      </div>
+
+      <!-- Live Stock Market Trading Terminal (Metro Bank / Financial Towers Floor 04) -->
+      <div class="activity-modal" id="stockModal" hidden>
+        <div class="act-sheet">
+          <div class="act-head">
+            <div>
+              <span class="act-kicker">NOWHERE EXCHANGE · LIVE MARKET TERMINAL</span>
+              <h3 class="act-title">Stock Trading Desk</h3>
+            </div>
+            <div class="act-balance-pill">CASH <strong id="stockCashVal">0 CR</strong> &middot; PORT <strong id="stockPortVal">0 CR</strong></div>
+            <button type="button" class="dlg-close" id="closeStockBtn" aria-label="Close stock terminal">
+              <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
+            </button>
+          </div>
+          <div class="stock-rows" id="stockRows"></div>
+          <div class="act-foot">PRICES TICK LIVE EVERY 1.5 SECONDS · BUY LOW, SELL HIGH FOR REAL CREDITS</div>
+        </div>
+      </div>
+
+      <!-- Interactive 8-Pad Beat & Synth Studio Console (Sound Studio & Rooftop DJ Decks) -->
+      <div class="activity-modal" id="beatPadModal" hidden>
+        <div class="act-sheet is-cyber">
+          <div class="act-head">
+            <div>
+              <span class="act-kicker">NOWHERE SOUND LAB · LIVE SYNTH &amp; DRUM DECK</span>
+              <h3 class="act-title">8-Pad Beat &amp; Synth Console</h3>
+            </div>
+            <button type="button" class="dlg-close" id="closeBeatPadBtn" aria-label="Close beat pad">
+              <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
+            </button>
+          </div>
+          <div class="beat-grid" id="beatPadGrid"></div>
+          <div class="act-foot">CLICK ANY PAD OR PRESS KEYS 1-8 TO PLAY LIVE STUDIO BEATS &amp; CHORDS</div>
+        </div>
+      </div>
+
+      <!-- Playable Rail-Runner Reflex Arcade Cabinet (Northstar Tech Arcade) -->
+      <div class="activity-modal" id="arcadeModal" hidden>
+        <div class="act-sheet is-cyber">
+          <div class="act-head">
+            <div>
+              <span class="act-kicker">NORTHSTAR TECH ARCADE · HIGH-SCORE CABINET</span>
+              <h3 class="act-title">Rail-Runner Reflex DX</h3>
+            </div>
+            <div class="act-balance-pill">SCORE <strong id="arcadeScoreVal">0</strong> &middot; BEST <strong id="arcadeBestVal">0</strong></div>
+            <button type="button" class="dlg-close" id="closeArcadeBtn" aria-label="Close arcade cabinet">
+              <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
+            </button>
+          </div>
+          <div class="arcade-track-wrap">
+            <div class="arcade-zone" id="arcadeTargetZone"></div>
+            <div class="arcade-cursor" id="arcadeCursor"></div>
+          </div>
+          <div class="arcade-status" id="arcadeStatus">PRESS SPACE OR CLICK HIT WHEN THE BEAM ENTERS THE CYAN ZONE (+25 CR PER HIT!)</div>
+          <button type="button" class="mini-action-btn is-active arcade-hit-btn" id="arcadeHitBtn">LOCK SIGNAL (SPACE)</button>
+        </div>
+      </div>
+
       <!-- Architectural Elevator Floor Selector Panel (Hotels, Skyscrapers, Clocktower & Lighthouse) -->
       <div class="elevator-modal" id="elevatorModal" hidden>
         <div class="elev-bezel">
@@ -285,7 +362,7 @@
       <div class="inspector-modal" id="inspectorModal" hidden>
         <div class="insp-stripe"></div>
         <div class="insp-head">
-          <span class="insp-kicker">NJ TRANSIT FARE ENFORCEMENT · TICKET CHECK</span>
+          <span class="insp-kicker">NOWHERE TRANSPORTATION FARE ENFORCEMENT · TICKET CHECK</span>
           <h3 class="insp-title" id="inspModalTitle">Inspector Kowalski</h3>
         </div>
         <p class="insp-text" id="inspModalText">Hold it right there — let me see your validated transit pass before you
@@ -417,7 +494,7 @@
             <canvas id="systemMapCanvas" width="620" height="440"
               aria-label="Interactive Nowhere Line schematic map"></canvas>
             <div class="map-legend">
-              <span><i class="lg-dot is-train"></i> NJ Transit 2066A</span>
+              <span><i class="lg-dot is-train"></i> Nowhere Transportation 2066A</span>
               <span><i class="lg-dot is-player"></i> You</span>
               <span><i class="lg-dot is-quest"></i> Active Quest</span>
               <span>Click any station node to inspect or travel</span>
@@ -541,7 +618,7 @@
             <span class="incident-stamp" id="goStationStamp">SECTOR: HIT AVENUE &middot; 0m</span>
           </div>
           <h2 class="go-title">OFF THE LINE</h2>
-          <p class="go-reason" id="gameOverReason">Struck by NJ Transit 2066A on the active track corridor.</p>
+          <p class="go-reason" id="gameOverReason">Struck by Nowhere Transportation 2066A on the active track corridor.</p>
           <div class="go-actions">
             <button type="button" class="ticket-btn" id="respawnStationBtn">
               <span class="ticket-btn-main">
@@ -653,7 +730,7 @@
     </div>
   </div>
 
-  <script type="module" src="/nowhere-line/js/main.js?v=20261212-v26"></script>
+  <script type="module" src="/nowhere-line/js/main.js?v=20261212-v27"></script>
 </body>
 
 </html>

@@ -1,6 +1,6 @@
-import { Mesh3D, Node3D, createMaterial, geoBox, geoCone, geoCylinder, geoPlane, geoSphere, parseRGB } from './gl.js?v=26';
-import { createContactShadowTexture, createDenimTexture, createFabricWeaveTexture, createHumanFaceTexture } from './textures.js?v=26';
-import { PLATFORM_Y, STATION_SPECS } from './world.js?v=26';
+import { Mesh3D, Node3D, createMaterial, geoBox, geoCone, geoCylinder, geoPlane, geoSphere, parseRGB } from './gl.js?v=27';
+import { createContactShadowTexture, createDenimTexture, createFabricWeaveTexture, createHumanFaceTexture } from './textures.js?v=27';
+import { PLATFORM_Y, STATION_SPECS } from './world.js?v=27';
 
 export const PLAYER_PROFILES = {
   noah: {
@@ -901,7 +901,7 @@ export const NAMED_NPCS = [
     profile: { coat: '#1b1433', shirt: '#22d3ee', pants: '#111827', scarf: '#ec4899', skin: '#a87250', hair: '#15131e', hairStyle: 'fade', shoes: '#f8fafc', bag: 'none', height: 1.77, isQuestNpc: false },
     questId: null,
     topicLabel: 'Ask about the rooftop view',
-    topicText: 'From 24 stories up you can see NJ Transit 2066A rolling down Nowhere Boulevard like a ribbon of light. Step up to the decks and hit E if you want to drop a synth track!',
+    topicText: 'From 24 stories up you can see Nowhere Transportation 2066A rolling down Nowhere Boulevard like a ribbon of light. Step up to the decks and hit E if you want to drop a synth track!',
     lines: {
       default: 'Welcome to the 24th-floor Rooftop Skybar! Grab a dip in the infinity pool or step behind my turntables to trigger a skyline synth drop.'
     }
@@ -1179,7 +1179,7 @@ export function createCommuterCrowd(root) {
       name,
       initials: name.slice(0, 2).toUpperCase(),
       accent: '#38bdf8',
-      role: 'NJ Transit 2066A Passenger',
+      role: 'Nowhere Transportation 2066A Passenger',
       isNamed: false,
       dialoguePool: AMBIENT_POOLS.cabin,
       dialogueIdx: i,
@@ -1220,7 +1220,7 @@ export function createCommuterCrowd(root) {
     return {
       ...def,
       accent: '#facc15',
-      role: 'NJ Transit Fare Enforcement',
+      role: 'Nowhere Transportation Fare Enforcement',
       rig,
       stationId: null,
       homeX: 3.4,

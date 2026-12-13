@@ -11,7 +11,7 @@ export const QUEST_DEFS = {
     steps: {
       offer: 'Talk to Elena at Hit Avenue',
       validate: 'Validate your pass at the Hit Avenue Ticket Validator',
-      ride: 'Board NJ Transit 2066A and arrive at Dream Alley'
+      ride: 'Board Nowhere Transportation 2066A and arrive at Dream Alley'
     }
   },
   'lost-vinyl': {
@@ -365,7 +365,7 @@ export class QuestManager {
     const q = this.state['first-commute'];
     if (q.status === 'active' && q.stage === 'validate') {
       q.stage = 'ride';
-      if (this.onNotify) this.onNotify('Pass validated! Step aboard NJ Transit 2066A and ride north to Dream Alley.');
+      if (this.onNotify) this.onNotify('Pass validated! Step aboard Nowhere Transportation 2066A and ride north to Dream Alley.');
     }
   }
 

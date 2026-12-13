@@ -1,4 +1,4 @@
-import { Texture2D } from './gl.js?v=26';
+import { Texture2D } from './gl.js?v=27';
 
 function makeCanvas(w, h) {
   const c = document.createElement('canvas');
@@ -1259,32 +1259,15 @@ export function createTrainFrontFasciaTexture() {
   ctx.strokeRect(8, 8, 496, 240);
 
   ctx.fillStyle = '#14171f';
-  ctx.font = '800 50px "Avenir Next", "Helvetica Neue", sans-serif';
-  ctx.textAlign = 'left';
+  ctx.font = '800 30px "Avenir Next", "Helvetica Neue", sans-serif';
+  ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('NJ', 36, 70);
-  ctx.font = '700 44px "Avenir Next", "Helvetica Neue", sans-serif';
-  ctx.fillText('TRANSIT', 108, 70);
-
-  [{ x: 356, color: '#e56f2c' }, { x: 382, color: '#c83e7c' }, { x: 408, color: '#2b5ea8' }].forEach((st) => {
-    ctx.fillStyle = st.color;
-    ctx.beginPath();
-    ctx.moveTo(st.x, 38); ctx.lineTo(st.x + 28, 38); ctx.lineTo(st.x + 56, 102); ctx.lineTo(st.x + 28, 102);
-    ctx.closePath();
-    ctx.fill();
-  });
-
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(228, 114, 56, 32);
-  ctx.fillStyle = '#b91c1c';
-  for (let sy = 0; sy < 32; sy += 6) ctx.fillRect(228, 114 + sy, 56, 3);
-  ctx.fillStyle = '#1e3a8a';
-  ctx.fillRect(228, 114, 24, 17);
+  ctx.fillText('NOWHERE TRANSPORTATION', 256, 74, 456);
 
   ctx.fillStyle = '#181c24';
   ctx.font = '700 42px ui-monospace, SFMono-Regular, Menlo, monospace';
   ctx.textAlign = 'center';
-  ctx.fillText('2066A', 256, 186);
+  ctx.fillText('2066A', 256, 178);
 
   [{ x: 36, y: 158 }, { x: 374, y: 158 }].forEach((hl) => {
     ctx.fillStyle = '#1d222a';
@@ -1480,7 +1463,7 @@ export function createDynamicCabinMonitor() {
     ctx.fillStyle = '#e2e8f0';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('NJ TRANSIT · HBLR CAR 2066A', 256, 28);
+    ctx.fillText('NOWHERE TRANSPORTATION · CAR 2066A', 256, 28);
     ctx.font = '700 40px ui-monospace, SFMono-Regular, Menlo, monospace';
     ctx.fillStyle = '#ffae34';
     ctx.shadowColor = 'rgba(255, 174, 52, 0.7)';

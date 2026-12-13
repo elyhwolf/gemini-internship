@@ -14,7 +14,7 @@ import {
   lerp,
   lerpRGB,
   parseRGB
-} from './gl.js?v=26';
+} from './gl.js?v=27';
 import {
   createAlloyWheelTexture,
   createBallastTexture,
@@ -47,7 +47,7 @@ import {
   createTerrainTexture,
   createWaterTexture,
   createWoodPlankTexture
-} from './textures.js?v=26';
+} from './textures.js?v=27';
 
 export const STATION_SPECS = [
   {
@@ -1096,7 +1096,19 @@ export function buildWorld(root) {
     return { node: car, wheels };
   }
 
-  // 10 Realistic Live Moving 3D AI City Cars cruising up & down Nowhere Boulevard & East Avenue!
+  // 10 Realistic Live Moving 3D AI City Cars cruising up & down Nowhere Boulevard & East Avenue — STOPPABLE & RIDEABLE!
+  const DOWNTOWN_DRIVERS = [
+    { name: 'Sal "Speedy" Moretti', initials: 'SM', role: 'Yellow Cab #402 · 28 Years on Nowhere Blvd', accent: '#facc15', lines: ['Hop in, pal! Best view of the Nowhere Transportation 2066A is right here from the front passenger seat.', 'Been driving Nowhere Boulevard since Apex Coffee was just a roaster cart. Where we cruisin’ today?', 'Watch the crosswalks at Downtown Central—people jump straight off the platform onto the avenue!'] },
+    { name: 'Tessa Lindholm', initials: 'TL', role: 'Street Photographer · Crimson Coupe', accent: '#ef4444', lines: ['Just chasing that golden twilight reflection off Metro Bank Tower. Need a lift up the boulevard?', 'I always keep my camera on the dash—Midtown Plaza neon hits different right around dusk.', 'Funny thing: I met Uma over at Dream Alley yesterday and took forty shots of Gort in the yuzu bath!'] },
+    { name: 'Ray Brooks', initials: 'RB', role: 'Devon’s Cousin · Blue City SUV', accent: '#3b82f6', lines: ['Heading past Nowhere Park Court to see if Devon is still undefeated in pickup! Want to ride along?', 'My SUV has the smoothest suspension on East Avenue—just watch out when I hit the express lane.', 'If you ever get bored downtown, take the elevator up to the 5th-floor rooftop pool at Meridian Grand!'] },
+    { name: 'Clara Sterling', initials: 'CS', role: 'Financial Analyst · Pearl Sedan', accent: '#e2e8f0', lines: ['Just wrapped a wild session on the Metro Bank trading floor—Nowhere Transportation stock is up 14%!', 'Want a ride? I can cruise you past the Central Fountain and Midtown Plaza while we talk markets.', 'Pro tip: step into Metro Bank Tower and ride the elevator to Floor 04 to trade live stocks yourself!'] },
+    { name: 'Mateo Cruz', initials: 'MC', role: 'Sound Engineer · Midnight SUV', accent: '#a855f7', lines: ['Testing my new bass mix on the car speakers before my session at Northgate Sound Studio! Hop in!', 'Nothing beats cruising past Skyline Cinema with the windows cracked and the city lights rolling by.', 'Swing by Northgate Sound Studio if you want to play our live 8-pad beat & synth desk!'] },
+    { name: 'Hannah Cho', initials: 'HC', role: 'Botanist · Emerald Sedan', accent: '#10b981', lines: ['Delivering fresh citrus saplings to the Veritas Lofts rooftop conservatory! Need a ride?', 'Did you know you can ride the elevator all the way up to Floor 05 in Veritas Lofts to feed the koi fish?', 'This avenue feels so alive when the twilight lamps flicker on.'] },
+    { name: 'Vinny "Nightshift" Park', initials: 'VP', role: 'Yellow Cab #819 · Downtown Express', accent: '#facc15', lines: ['Flagged me down just in time! Climb in and take in the skyline from the passenger seat.', 'I know every shortcut from Nowhere County Jail to Midtown Plaza—though I hope you stay out of Cell A!', 'Eastside 24H Diner serves the tallest stack of buttermilk pancakes in the whole city.'] },
+    { name: 'Owen Gallagher', initials: 'OG', role: 'Structural Architect · Slate SUV', accent: '#64748b', lines: ['Checking the glass skybridges up near Midtown Plaza. Hop in for a quick architectural tour!', 'Every single tower on this boulevard has a working 5-floor elevator now—even the Westside row!', 'Wait till you drive 2066A north through the 360-meter Mountain Tunnel into Northstar City.'] },
+    { name: 'Priya’s Sister Ananya', initials: 'AN', role: 'Lighting Designer · Violet Coupe', accent: '#c084fc', lines: ['Heading to check on my sister Priya by the Central Fountain! Want to ride along?', 'I programmed half the twilight facade lights along Nowhere Boulevard—looks pretty sharp from inside the car, right?', 'Try catching a movie reel at Skyline Grand Cinema or rolling a strike at Westside Lanes!'] },
+    { name: 'Darius Vance', initials: 'DV', role: 'Transit Historian · Pearl SUV', accent: '#38bdf8', lines: ['Cruising parallel to Nowhere Transportation 2066A! Hop in and race the light rail down the avenue.', 'That brick clocktower back at Amber Crossing has been ticking since 1904—you can even ride its lift to the Great Bell!', 'Nothing like a sunset cruise through Nowhere City.'] }
+  ];
   const downtownCarSpecs = [
     { color: '#f5b82e', isTaxi: true, isSuv: false },
     { color: '#b91c1c', isTaxi: false, isSuv: false },
@@ -1119,8 +1131,56 @@ export function buildWorld(root) {
     const startZ = 1350 + i * 52;
     built.node.setPos(laneX, 0, startZ).setRot(0, dir > 0 ? 0 : Math.PI, 0);
     cityGroup.add(built.node);
-    trafficCars.push({ node: built.node, wheels: built.wheels, x: laneX, z: startZ, dir, speed, minZ: 1335, maxZ: 1885 });
+    trafficCars.push({
+      id: `dt-car-${i}`,
+      node: built.node,
+      wheels: built.wheels,
+      x: laneX,
+      z: startZ,
+      dir,
+      speed,
+      curSpeed: speed,
+      minZ: 1335,
+      maxZ: 1885,
+      city: 'Nowhere City',
+      carLabel: downtownCarSpecs[i].isTaxi ? 'Yellow Cab' : (downtownCarSpecs[i].isSuv ? 'City SUV' : 'City Sedan'),
+      driver: DOWNTOWN_DRIVERS[i % DOWNTOWN_DRIVERS.length],
+      stopped: false,
+      stopTimer: 0,
+      playerRiding: false,
+      dialogueIdx: 0
+    });
   }
+
+  // Realistic 3D Inside-the-Car Interior Cockpit Rig (Dashboard, Glowing Gauges, Steering Wheel, Seated Driver, A-Pillars & Mirror!)
+  const carCabinRig = new Node3D();
+  carCabinRig.visible = false;
+  const dashMat = createMaterial({ color: '#141820', roughness: 0.42, metalness: 0.35, doubleSided: true });
+  const trimMat = createMaterial({ color: '#27303f', roughness: 0.32, metalness: 0.55, doubleSided: true });
+  const gaugeMat = createMaterial({ color: '#7dd3fc', emissive: '#38bdf8', emissiveIntensity: 1.9 });
+  const navScreenMat = createMaterial({ color: '#bbf7d0', emissive: '#34d399', emissiveIntensity: 1.5 });
+  const leatherMat = createMaterial({ color: '#1e1b22', roughness: 0.72 });
+  // Main dashboard cowl + glovebox + center console
+  carCabinRig.add(new Mesh3D(geoBox(1.86, 0.46, 0.62), dashMat).setPos(0, 0.86, 0.88));
+  carCabinRig.add(new Mesh3D(geoBox(0.32, 0.42, 1.45), dashMat).setPos(0, 0.62, 0.15));
+  // Glowing digital speedometer cluster (left / driver side) + center GPS nav display!
+  carCabinRig.add(new Mesh3D(geoBox(0.46, 0.16, 0.04), gaugeMat).setPos(-0.46, 1.04, 0.58).setRot(-0.22, 0, 0));
+  carCabinRig.add(new Mesh3D(geoBox(0.30, 0.18, 0.04), navScreenMat).setPos(0, 1.04, 0.60).setRot(-0.18, 0, 0));
+  // Steering wheel & column on left (driver side, x = -0.46)
+  carCabinRig.add(new Mesh3D(geoCylinder(0.04, 0.05, 0.32, 8), trimMat).setPos(-0.46, 0.96, 0.50).setRot(Math.PI * 0.42, 0, 0));
+  carCabinRig.add(new Mesh3D(geoCylinder(0.19, 0.19, 0.035, 16), leatherMat).setPos(-0.46, 1.02, 0.36).setRot(Math.PI * 0.42, 0, 0));
+  // Seated 3D Driver right beside you in the left seat (x = -0.46, z = -0.05)!
+  carCabinRig.add(new Mesh3D(geoBox(0.42, 0.54, 0.24), createMaterial({ color: '#1e293b', roughness: 0.75 })).setPos(-0.46, 0.98, -0.06));
+  carCabinRig.add(new Mesh3D(geoSphere(0.13, 12, 10), createMaterial({ color: '#d6a686', roughness: 0.62 })).setPos(-0.46, 1.38, -0.02));
+  carCabinRig.add(new Mesh3D(geoSphere(0.135, 10, 8), createMaterial({ color: '#1f1916', roughness: 0.85 })).setPos(-0.46, 1.44, -0.04));
+  // Windshield A-pillars, upper roof visor & rear-view mirror
+  [-0.84, 0.84].forEach((px) => {
+    carCabinRig.add(new Mesh3D(geoBox(0.08, 0.78, 0.10), trimMat).setPos(px, 1.36, 0.82).setRot(-0.44, 0, 0));
+    carCabinRig.add(new Mesh3D(geoBox(0.10, 0.62, 1.55), dashMat).setPos(px * 1.04, 0.72, 0.12));
+  });
+  carCabinRig.add(new Mesh3D(geoBox(1.76, 0.08, 1.4), trimMat).setPos(0, 1.66, 0.02));
+  carCabinRig.add(new Mesh3D(geoBox(0.26, 0.08, 0.04), trimMat).setPos(0, 1.50, 0.64));
+  root.add(carCabinRig);
 
   root.add(cityGroup);
 
@@ -1455,21 +1515,44 @@ export function buildWorld(root) {
     const flMat = createMaterial({
       map: cfg.floorMap || null,
       color: cfg.floor,
-      roughness: cfg.floorRough ?? 0.55,
-      metalness: cfg.floorMetal ?? 0.1,
-      bumpScale: cfg.floorMap ? 0.42 : 0.0,
+      roughness: cfg.floorRough ?? 0.45,
+      metalness: cfg.floorMetal ?? 0.14,
+      bumpScale: cfg.floorMap ? 0.44 : 0.0,
+      doubleSided: true,
       castShadow: false
     });
-    const wlMat = createMaterial({ map: cfg.wallMap || null, color: cfg.wall, roughness: 0.8, bumpScale: cfg.wallMap ? 0.36 : 0.0, castShadow: false });
-    const ceilMat = createMaterial({ color: cfg.ceiling, roughness: 0.7, castShadow: false });
+    const wlMat = createMaterial({ map: cfg.wallMap || null, color: cfg.wall, roughness: 0.76, bumpScale: cfg.wallMap ? 0.38 : 0.0, doubleSided: true, castShadow: false });
+    const ceilMat = createMaterial({ color: cfg.ceiling, roughness: 0.68, doubleSided: true, castShadow: false });
+    const trimAccentMat = createMaterial({ color: '#1a1e26', roughness: 0.45, metalness: 0.35, doubleSided: true, castShadow: false });
 
-    // Floor, Ceiling & 4 Solid Interior Walls
+    // Floor, Ceiling, Architectural Crown/Baseboard Molding, Ceiling Coffer Beams & 4 Solid Interior Walls!
     room.add(new Mesh3D(geoBox(rw, 0.16, rd), flMat).setPos(0, 0, 0));
     room.add(new Mesh3D(geoBox(rw, 0.2, rd), ceilMat).setPos(0, rh, 0));
-    room.add(new Mesh3D(geoBox(rw, rh, 0.25), wlMat).setPos(0, rh * 0.5, -rd * 0.5));
-    room.add(new Mesh3D(geoBox(rw, rh, 0.25), wlMat).setPos(0, rh * 0.5, rd * 0.5));
-    room.add(new Mesh3D(geoBox(0.25, rh, rd), wlMat).setPos(-rw * 0.5, rh * 0.5, 0));
-    room.add(new Mesh3D(geoBox(0.25, rh, rd), wlMat).setPos(rw * 0.5, rh * 0.5, 0));
+    room.add(new Mesh3D(geoBox(rw, rh, 0.28), wlMat).setPos(0, rh * 0.5, -rd * 0.5));
+    room.add(new Mesh3D(geoBox(rw, rh, 0.28), wlMat).setPos(0, rh * 0.5, rd * 0.5));
+    room.add(new Mesh3D(geoBox(0.28, rh, rd), wlMat).setPos(rw * 0.5, rh * 0.5, 0));
+    // Architectural baseboard & crown trim + recessed ceiling beams (upgraded luxury visuals!)
+    room.add(new Mesh3D(geoBox(rw, 0.22, 0.34), trimAccentMat).setPos(0, 0.18, -rd * 0.5));
+    room.add(new Mesh3D(geoBox(rw, 0.22, 0.34), trimAccentMat).setPos(0, 0.18, rd * 0.5));
+    room.add(new Mesh3D(geoBox(0.34, 0.22, rd), trimAccentMat).setPos(rw * 0.5, 0.18, 0));
+    [-rd * 0.25, rd * 0.25].forEach((bz) => {
+      room.add(new Mesh3D(geoBox(rw - 0.4, 0.18, 0.26), trimAccentMat).setPos(0, rh - 0.14, bz));
+    });
+
+    if (cfg.elevator) {
+      // Split West Wall cleanly around the real walk-in 3D Elevator Doorway!
+      const ez = cfg.elevator.localZ ?? 2.2;
+      const doorHalf = 1.15;
+      const doorH = 2.88;
+      const nLen = (ez - doorHalf) - (-rd * 0.5);
+      const sLen = (rd * 0.5) - (ez + doorHalf);
+      if (nLen > 0.1) room.add(new Mesh3D(geoBox(0.28, rh, nLen), wlMat).setPos(-rw * 0.5, rh * 0.5, -rd * 0.5 + nLen * 0.5));
+      if (sLen > 0.1) room.add(new Mesh3D(geoBox(0.28, rh, sLen), wlMat).setPos(-rw * 0.5, rh * 0.5, ez + doorHalf + sLen * 0.5));
+      room.add(new Mesh3D(geoBox(0.28, rh - doorH, doorHalf * 2 + 0.2), wlMat).setPos(-rw * 0.5, doorH + (rh - doorH) * 0.5, ez));
+    } else {
+      room.add(new Mesh3D(geoBox(0.28, rh, rd), wlMat).setPos(-rw * 0.5, rh * 0.5, 0));
+      room.add(new Mesh3D(geoBox(0.34, 0.22, rd), trimAccentMat).setPos(-rw * 0.5, 0.18, 0));
+    }
 
     // Recessed overhead lighting + warm room point lights
     const lStrip = createMaterial({ color: '#fff8e8', emissive: cfg.lightColor, emissiveIntensity: 2.0 });
@@ -1489,14 +1572,13 @@ export function buildWorld(root) {
       const winMat = cfg.windowStyle === 'aurora' ? intAuroraWindowMat : intSkyWindowMat;
       room.add(new Mesh3D(geoBox(rw - 2.6, 2.75, 0.16), winMat).setPos(0, 2.15, rd * 0.5 - 0.2));
       [-3.2, 0, 3.2].forEach((mx) => room.add(new Mesh3D(geoBox(0.14, 2.8, 0.22), elevDarkMat).setPos(mx, 2.15, rd * 0.5 - 0.22)));
-      // Glowing skyline light dots visible outside the panoramic penthouse window!
       for (let wi = -5; wi <= 5; wi++) {
         const dotMat = (wi % 2 === 0) ? elevCallAmberMat : (cfg.windowStyle === 'aurora' ? intNeonMint : elevCallCyanMat);
         room.add(new Mesh3D(geoBox(0.32, 0.14 + Math.abs(wi % 3) * 0.18, 0.05), dotMat).setPos(wi * 0.95, 1.3 + ((wi + 5) % 4) * 0.42, rd * 0.5 - 0.29));
       }
     }
 
-    // Custom Room Furnishings, Working 3D Elevator Alcove & Interactive [E] Props!
+    // Custom Room Furnishings, REAL WALK-IN 3D RIDEABLE ELEVATOR CAB & Interactive [E] Props!
     const roomColliders = [];
     const roomProps = [];
     let elevatorInfo = null;
@@ -1505,31 +1587,80 @@ export function buildWorld(root) {
       const eStyle = cfg.elevator.style || 'brass';
       const frameMat = eStyle === 'cyber' ? intNeonCyan : (eStyle === 'brass' ? elevBrassMat : elevSteelMat);
       const doorMat = eStyle === 'cyber' ? elevDarkMat : elevSteelMat;
+      const cabWallMat = eStyle === 'cyber'
+        ? createMaterial({ color: '#101b30', roughness: 0.24, metalness: 0.65, doubleSided: true })
+        : createMaterial({ map: intWoodTex, color: '#6b4228', roughness: 0.42, metalness: 0.18, doubleSided: true });
+      const mirrorMat = createMaterial({ color: '#b8cde0', roughness: 0.06, metalness: 0.92, doubleSided: true });
       const callMat = eStyle === 'cyber' ? elevCallCyanMat : elevCallAmberMat;
       const ez = cfg.elevator.localZ ?? 2.2;
-      const ex = -rw * 0.5 + 0.22;
+      const ex = -rw * 0.5;
+      const cabD = 2.65; // Walk-in depth along -X
+      const cabW = 2.85; // Width along Z
+      const cabH = 3.05;
 
-      // Sculpted 3D Elevator Portal Frame + Twin Metallic Sliding Doors + Center Seam!
-      room.add(new Mesh3D(geoBox(0.36, 3.15, 2.65), frameMat).setPos(ex, 1.65, ez));
-      room.add(new Mesh3D(geoBox(0.24, 2.72, 1.02), doorMat).setPos(ex + 0.08, 1.46, ez - 0.54));
-      room.add(new Mesh3D(geoBox(0.24, 2.72, 1.02), doorMat).setPos(ex + 0.08, 1.46, ez + 0.54));
-      room.add(new Mesh3D(geoBox(0.26, 2.72, 0.05), elevDarkMat).setPos(ex + 0.09, 1.46, ez));
-      // Overhead Floor Indicator Sign + Illuminated Call Button Panel!
-      const flTex = createStorefrontSignTexture(cfg.elevator.floorLabel || 'ELEVATOR', 'PRESS E · SELECT FLOOR', '#0d1118', eStyle === 'cyber' ? '#22d3ee' : '#ffae34');
-      room.add(new Mesh3D(geoPlane(2.3, 0.58), createMaterial({ map: flTex, emissiveMap: flTex, emissive: '#ffffff', emissiveIntensity: 0.92, doubleSided: true })).setPos(ex + 0.22, 3.55, ez).setRot(0, Math.PI * 0.5, 0));
-      room.add(new Mesh3D(geoBox(0.14, 0.52, 0.28), elevDarkMat).setPos(ex + 0.14, 1.38, ez + 1.56));
-      room.add(new Mesh3D(geoBox(0.16, 0.14, 0.14), callMat).setPos(ex + 0.16, 1.46, ez + 1.56));
-      room.add(new PointLight3D(eStyle === 'cyber' ? '#22d3ee' : '#ffcf80', 5, 10).setPos(ex + 1.0, 2.9, ez));
+      // Exterior Doorway Jambs + Overhead Digital Floor Header + Exterior Call Button
+      room.add(new Mesh3D(geoBox(0.36, 3.05, 0.22), frameMat).setPos(ex + 0.06, 1.56, ez - 1.22));
+      room.add(new Mesh3D(geoBox(0.36, 3.05, 0.22), frameMat).setPos(ex + 0.06, 1.56, ez + 1.22));
+      room.add(new Mesh3D(geoBox(0.38, 0.28, 2.7), frameMat).setPos(ex + 0.06, 3.02, ez));
+      const flTex = createStorefrontSignTexture(cfg.elevator.floorLabel || 'ELEVATOR · 5 FLOORS', 'WALK INSIDE · PRESS E TO RIDE', '#0d1118', eStyle === 'cyber' ? '#22d3ee' : '#ffae34');
+      room.add(new Mesh3D(geoPlane(2.45, 0.62), createMaterial({ map: flTex, emissiveMap: flTex, emissive: '#ffffff', emissiveIntensity: 0.96, doubleSided: true })).setPos(ex + 0.28, 3.56, ez).setRot(0, Math.PI * 0.5, 0));
+      room.add(new Mesh3D(geoBox(0.14, 0.52, 0.28), elevDarkMat).setPos(ex + 0.16, 1.38, ez + 1.56));
+      room.add(new Mesh3D(geoBox(0.16, 0.14, 0.14), callMat).setPos(ex + 0.18, 1.46, ez + 1.56));
+
+      // REAL WALK-IN 3D ELEVATOR CAB (Polished Floor, Paneled Walls, Mirror, Handrails, Ceiling Light & 1-5 Floor Buttons!)
+      const cabNode = new Node3D().setPos(ex - cabD * 0.5, 0, ez);
+      cabNode.add(new Mesh3D(geoBox(cabD + 0.2, 0.16, cabW), createMaterial({ map: intMarbleTex, color: '#dce4ec', roughness: 0.18, doubleSided: true })).setPos(0, 0, 0));
+      cabNode.add(new Mesh3D(geoBox(cabD + 0.2, 0.18, cabW), createMaterial({ color: '#1b202a', roughness: 0.5, doubleSided: true })).setPos(0, cabH, 0));
+      // Warm Glowing Recessed Elevator Ceiling Light Panel!
+      cabNode.add(new Mesh3D(geoBox(1.6, 0.06, 1.8), createMaterial({ color: '#fff8e8', emissive: eStyle === 'cyber' ? '#22d3ee' : '#ffd584', emissiveIntensity: 2.2 })).setPos(0, cabH - 0.1, 0));
+      // Back Wall + Full-Width Polished Vanity Mirror!
+      cabNode.add(new Mesh3D(geoBox(0.18, cabH, cabW), cabWallMat).setPos(-cabD * 0.5, cabH * 0.5, 0));
+      cabNode.add(new Mesh3D(geoBox(0.06, 1.75, 2.05), mirrorMat).setPos(-cabD * 0.5 + 0.12, 1.65, 0));
+      // North & South Side Walls + Brass/Cyber Safety Handrails!
+      cabNode.add(new Mesh3D(geoBox(cabD, cabH, 0.18), cabWallMat).setPos(0, cabH * 0.5, -cabW * 0.5));
+      cabNode.add(new Mesh3D(geoBox(cabD, cabH, 0.18), cabWallMat).setPos(0, cabH * 0.5, cabW * 0.5));
+      cabNode.add(new Mesh3D(geoCylinder(0.035, 0.035, cabW - 0.4, 8), frameMat).setPos(-cabD * 0.5 + 0.22, 1.02, 0).setRot(Math.PI * 0.5, 0, 0));
+      cabNode.add(new Mesh3D(geoCylinder(0.035, 0.035, cabD - 0.5, 8), frameMat).setPos(0, 1.02, -cabW * 0.5 + 0.22).setRot(0, 0, Math.PI * 0.5));
+      cabNode.add(new Mesh3D(geoCylinder(0.035, 0.035, cabD - 0.5, 8), frameMat).setPos(0, 1.02, cabW * 0.5 - 0.22).setRot(0, 0, Math.PI * 0.5));
+      // Interior 5-Floor Illuminated Button Console inside the Elevator Cab (South-East corner)!
+      cabNode.add(new Mesh3D(geoBox(0.42, 0.92, 0.12), elevDarkMat).setPos(cabD * 0.5 - 0.42, 1.38, cabW * 0.5 - 0.14));
+      for (let bi = 0; bi < 5; bi++) {
+        cabNode.add(new Mesh3D(geoSphere(0.042, 8, 6), callMat).setPos(cabD * 0.5 - 0.42, 1.08 + bi * 0.15, cabW * 0.5 - 0.20));
+      }
+      cabNode.add(new PointLight3D(eStyle === 'cyber' ? '#38bdf8' : '#ffe099', 9, 10).setPos(0, 2.55, 0));
+      room.add(cabNode);
+
+      // Twin Animated 3D Sliding Metallic Elevator Doors (slide wide open so you can literally walk inside!)
+      const leftDoor = new Mesh3D(geoBox(0.14, 2.82, 1.12), doorMat).setPos(ex - 0.04, 1.48, ez - 0.56);
+      const rightDoor = new Mesh3D(geoBox(0.14, 2.82, 1.12), doorMat).setPos(ex - 0.04, 1.48, ez + 0.56);
+      room.add(leftDoor, rightDoor);
 
       elevatorInfo = {
         x: cx + ex + 1.15,
         z: centerZ + ez,
-        spawnX: cx + ex + 1.85,
+        cabCenterX: cx + ex - cabD * 0.5,
+        cabCenterZ: centerZ + ez,
+        cabBounds: {
+          minX: cx + ex - cabD + 0.42,
+          maxX: cx + ex + 0.85,
+          minZ: centerZ + ez - 1.02,
+          maxZ: centerZ + ez + 1.02
+        },
+        doorX: cx + ex,
+        doorZMin: centerZ + ez - 1.02,
+        doorZMax: centerZ + ez + 1.02,
+        spawnX: cx + ex - cabD * 0.5,
         spawnZ: centerZ + ez,
         spawnYaw: Math.PI * 0.5,
         style: eStyle,
         floorLabel: cfg.elevator.floorLabel || 'FLOOR 01',
-        floors: cfg.elevator.floors
+        floors: cfg.elevator.floors,
+        cabNode,
+        leftDoor,
+        rightDoor,
+        baseEz: ez,
+        doorProgress: 1.0, // Open on arrival so you can walk straight in/out!
+        doorTarget: 1.0
       };
     }
 
@@ -1555,44 +1686,140 @@ export function buildWorld(root) {
   const intMarbleTex = createMarbleTexture('#dce2e9', '#6e7c90', 3, 3);
   const intWallTex = createConcreteTexture('#c8ccd2', 2, 1);
 
+  // ALL 5 FLOORS ON EVERY SINGLE MULTI-STORY ELEVATOR!
   const GRAND_HOTEL_FLOORS = [
-    { floorNum: '01', label: 'Grand Lobby & Concierge', sub: 'Street Exit · Lounge', interiorId: 'hotel-lobby' },
-    { floorNum: '12', label: 'Presidential Sky Suite', sub: 'King Bed · Jacuzzi · Minibar', interiorId: 'hotel-suite' },
-    { floorNum: '24', label: 'Rooftop Infinity Pool & Skybar', sub: 'Heated Pool · Live DJ Deck', interiorId: 'hotel-rooftop' }
+    { floorNum: '01', label: 'Grand Lobby & Concierge', sub: 'Street Exit · Lounge · Bell', interiorId: 'hotel-lobby' },
+    { floorNum: '02', label: 'Mezzanine Espresso & Croissant Bar', sub: 'Served Coffee & Pastries', interiorId: 'coffee' },
+    { floorNum: '03', label: 'Luxury Spa, Sauna & Heated Lap Pool', sub: 'Cedar Sauna · Indoor Pool', interiorId: 'gym' },
+    { floorNum: '04', label: 'Presidential Sky Suite', sub: 'King Bed · Jacuzzi · Minibar', interiorId: 'hotel-suite' },
+    { floorNum: '05', label: 'Rooftop Infinity Pool & Live DJ Skybar', sub: 'Heated Pool · Live Beat Pad', interiorId: 'hotel-rooftop' }
   ];
   const CYBER_HOTEL_FLOORS = [
     { floorNum: '01', label: 'Prism Neon Atrium', sub: 'Street Exit · Hologram Lobby', interiorId: 'cyber-hotel-lobby' },
-    { floorNum: '18', label: 'Cyber Executive Sky-Suite', sub: 'Neon Bed · Holo Lounge', interiorId: 'cyber-hotel-suite' },
-    { floorNum: '36', label: 'Aurora Rooftop Pool & Skybar', sub: 'Infinity Pool · Synth DJ Deck', interiorId: 'cyber-hotel-rooftop' }
+    { floorNum: '02', label: 'Starlight Ramen & Sushi Lounge', sub: 'Served Tonkotsu & Nigiri', interiorId: 'ramen' },
+    { floorNum: '03', label: '24H Cyber Tech Arcade Floor', sub: 'Playable Rail-Runner Reflex', interiorId: 'arcade' },
+    { floorNum: '04', label: 'Cyber Executive Sky-Suite', sub: 'Neon Canopy Bed · Holo Lounge', interiorId: 'cyber-hotel-suite' },
+    { floorNum: '05', label: 'Aurora Rooftop Pool & Skybar', sub: 'Infinity Pool · Live DJ Pad', interiorId: 'cyber-hotel-rooftop' }
   ];
   const BANK_TOWER_FLOORS = [
-    { floorNum: 'B1', label: 'Subterranean Bullion Vault', sub: 'Blast Door · 24K Gold Bars', interiorId: 'bank-vault' },
     { floorNum: '01', label: 'Metro Tower Marble Atrium', sub: 'Street Exit · Security Desk', interiorId: 'bank' },
-    { floorNum: '40', label: 'Skyline Trading Floor', sub: 'Live Tickers · Market Bell', interiorId: 'bank-penthouse' }
+    { floorNum: '02', label: 'Subterranean 24K Gold Bullion Vault', sub: 'Blast Door · Gold Reserve', interiorId: 'bank-vault' },
+    { floorNum: '03', label: 'Private Client Art & Sculpture Gallery', sub: 'Kinetic Art · Curator Tour', interiorId: 'museum' },
+    { floorNum: '04', label: 'Live Stock Market Trading Floor', sub: 'Buy/Sell Live Stocks · Market Bell', interiorId: 'bank-penthouse' },
+    { floorNum: '05', label: 'Executive Rooftop Pool & Skybar', sub: 'Skyline Views · DJ Decks', interiorId: 'hotel-rooftop' }
   ];
   const TRANSIT_HQ_FLOORS = [
-    { floorNum: '01', label: 'Signal Control Operations', sub: 'Street Exit · Telemetry', interiorId: 'hq' },
-    { floorNum: '30', label: 'Nowhere Line Dispatch Observatory', sub: '3D Holo Rail Table · Live 2066A', interiorId: 'hq-observatory' }
+    { floorNum: '01', label: 'Signal Control Operations', sub: 'Street Exit · Rail Telemetry', interiorId: 'hq' },
+    { floorNum: '02', label: 'Motorman Espresso & Break Bar', sub: 'Served Espresso & Croissant', interiorId: 'coffee' },
+    { floorNum: '03', label: 'Nowhere Sound & PA Broadcast Lab', sub: 'Playable 8-Pad Synth & Drums', interiorId: 'studio' },
+    { floorNum: '04', label: 'Transit Finance & Stock Trading Desk', sub: 'Trade Live Nowhere Line Stocks', interiorId: 'bank-penthouse' },
+    { floorNum: '05', label: 'Holographic 12-Station Observatory', sub: 'Live 3D Mini-2066A Table', interiorId: 'hq-observatory' }
   ];
   const APT_TOWER_FLOORS = [
     { floorNum: '01', label: 'Residential Mailroom Lobby', sub: 'Street Exit · Parcel Lockers', interiorId: 'apt-lobby' },
-    { floorNum: '08', label: 'Penthouse Gamer & Synth Loft', sub: 'RGB Desk · Mini-Fridge · Sofa', interiorId: 'apt-loft' },
-    { floorNum: '18', label: 'Rooftop Botanical Conservatory', sub: 'Glass Greenhouse · Koi Pond', interiorId: 'apt-garden' }
+    { floorNum: '02', label: 'Residents’ Bowling & Billiards Club', sub: 'Roll a 3D Strike · Pool Table', interiorId: 'bowling' },
+    { floorNum: '03', label: 'Penthouse Gamer & Synth Loft', sub: 'RGB Desk · Mini-Fridge · Sofa', interiorId: 'apt-loft' },
+    { floorNum: '04', label: 'Residents’ Heated Pool & Cedar Sauna', sub: 'Indoor Lap Pool · Treadmills', interiorId: 'gym' },
+    { floorNum: '05', label: 'Rooftop Botanical Conservatory', sub: 'Glass Greenhouse · Koi Pond', interiorId: 'apt-garden' }
   ];
   const CLOCKTOWER_FLOORS = [
     { floorNum: '01', label: 'Clockwork Gear Chamber', sub: 'Street Exit · Giant Brass Gears', interiorId: 'clocktower' },
+    { floorNum: '02', label: 'Watchmaker’s Vinyl & Archive Room', sub: 'Rare Books · Turntable', interiorId: 'books' },
+    { floorNum: '03', label: 'Heritage Sculpture Gallery', sub: 'Kinetic Art · Marble Court', interiorId: 'museum' },
+    { floorNum: '04', label: 'Clocktower 70mm Film Lounge', sub: 'Served Popcorn · Switch Reels', interiorId: 'cinema' },
     { floorNum: '05', label: 'Great Bell Belfry Deck', sub: 'Tollable Bronze Station Bell', interiorId: 'clocktower-belfry' }
   ];
   const LIGHTHOUSE_FLOORS = [
     { floorNum: '01', label: 'Lighthouse Keeper Quarters', sub: 'Pier Exit · Nautical Charts', interiorId: 'lighthouse' },
-    { floorNum: '04', label: 'Fresnel Lantern Room', sub: 'Spinning Beacon · Bay Foghorn', interiorId: 'lighthouse-top' }
+    { floorNum: '02', label: 'Harbor Cider & Galley Kitchen', sub: 'Served Spiced Cider & Donuts', interiorId: 'cider-mill' },
+    { floorNum: '03', label: 'Maritime Art & Sculpture Hall', sub: 'Coastal Exhibits · Audio Tour', interiorId: 'museum' },
+    { floorNum: '04', label: 'Coastal Radio & Synth Studio', sub: 'Playable 8-Pad Synth Console', interiorId: 'studio' },
+    { floorNum: '05', label: 'Fresnel Lantern Room & Foghorn', sub: 'Spinning Beacon · Bay Foghorn', interiorId: 'lighthouse-top' }
   ];
 
-  // 1. Apex Coffee Roasters Interior (z = 0)
+  // REAL 3D SERVED FOOD ASSETS BUILDER (Pop onto restaurant counters when ordered, consumed when eaten!)
+  const servedFoods = {};
+  const foodPlateMat = createMaterial({ color: '#f8fafc', roughness: 0.22, metalness: 0.08 });
+  const foodCeramicRed = createMaterial({ color: '#991b1b', roughness: 0.25 });
+  const foodBrothMat = createMaterial({ color: '#d97706', emissive: '#b45309', emissiveIntensity: 0.2, roughness: 0.12 });
+  const foodNoodleMat = createMaterial({ color: '#fde68a', roughness: 0.65 });
+  const foodSalmonMat = createMaterial({ color: '#fb7185', roughness: 0.22 });
+  const foodTunaMat = createMaterial({ color: '#dc2626', roughness: 0.22 });
+  const foodNoriMat = createMaterial({ color: '#14261c', roughness: 0.85 });
+  const foodPancakeMat = createMaterial({ color: '#c6833e', roughness: 0.72 });
+  const foodButterMat = createMaterial({ color: '#fef08a', roughness: 0.35 });
+  const foodSyrupMat = createMaterial({ color: '#78350f', roughness: 0.12, metalness: 0.25 });
+  const foodShakeMat = createMaterial({ color: '#f9a8d4', roughness: 0.28 });
+
+  function addServedFoodToRoom(room, foodId, lx, ly, lz, kind) {
+    const g = new Node3D().setPos(lx, ly, lz);
+    g.visible = false;
+    if (kind === 'ramen') {
+      g.add(new Mesh3D(geoCylinder(0.28, 0.18, 0.20, 14), foodCeramicRed).setPos(0, 0.10, 0));
+      g.add(new Mesh3D(geoCylinder(0.24, 0.24, 0.03, 14), foodBrothMat).setPos(0, 0.17, 0));
+      g.add(new Mesh3D(geoSphere(0.14, 10, 8), foodNoodleMat).setPos(-0.04, 0.18, 0.02).setScale(1.2, 0.35, 1.0));
+      g.add(new Mesh3D(geoCylinder(0.08, 0.08, 0.03, 10), foodPlateMat).setPos(0.09, 0.19, -0.05));
+      g.add(new Mesh3D(geoSphere(0.045, 8, 6), yuzuMat).setPos(0.09, 0.21, -0.05)); // Soft-boiled egg yolk!
+      g.add(new Mesh3D(geoBox(0.09, 0.02, 0.11), createMaterial({ color: '#9a3412', roughness: 0.5 })).setPos(-0.08, 0.20, -0.07)); // Chashu pork
+      g.add(new Mesh3D(geoBox(0.36, 0.015, 0.015), warmTimberMat).setPos(0.08, 0.22, 0.12).setRot(0, 0.28, 0)); // Chopsticks
+      g.add(new Mesh3D(geoBox(0.36, 0.015, 0.015), warmTimberMat).setPos(0.08, 0.22, 0.16).setRot(0, 0.22, 0));
+    } else if (kind === 'sushi') {
+      // Cedar geta sushi board + 4 glossy Salmon & Tuna Nigiri + Wasabi!
+      g.add(new Mesh3D(geoBox(0.68, 0.05, 0.36), warmTimberMat).setPos(0, 0.04, 0));
+      [-0.22, -0.07, 0.08, 0.23].forEach((sx, si) => {
+        g.add(new Mesh3D(geoBox(0.10, 0.06, 0.18), foodPlateMat).setPos(sx, 0.09, 0)); // Sushi rice
+        g.add(new Mesh3D(geoBox(0.11, 0.035, 0.20), si % 2 === 0 ? foodSalmonMat : foodTunaMat).setPos(sx, 0.13, 0)); // Fish slice
+        g.add(new Mesh3D(geoBox(0.04, 0.09, 0.19), foodNoriMat).setPos(sx, 0.105, 0)); // Nori band
+      });
+      g.add(new Mesh3D(geoCone(0.045, 0.06, 8), createMaterial({ color: '#65a30d', roughness: 0.7 })).setPos(0.28, 0.09, -0.12)); // Wasabi
+    } else if (kind === 'pancakes') {
+      // White diner plate + 4 stacked golden buttermilk pancakes + butter pat + syrup!
+      g.add(new Mesh3D(geoCylinder(0.32, 0.28, 0.03, 16), foodPlateMat).setPos(0, 0.02, 0));
+      for (let pi = 0; pi < 4; pi++) {
+        g.add(new Mesh3D(geoCylinder(0.22 - pi * 0.008, 0.22 - pi * 0.008, 0.042, 16), foodPancakeMat).setPos(0, 0.055 + pi * 0.044, 0));
+      }
+      g.add(new Mesh3D(geoCylinder(0.18, 0.20, 0.015, 14), foodSyrupMat).setPos(0, 0.215, 0));
+      g.add(new Mesh3D(geoBox(0.08, 0.04, 0.08), foodButterMat).setPos(0, 0.24, 0));
+    } else if (kind === 'milkshake') {
+      // Tall fountain strawberry milkshake with whipped cream, cherry & straw!
+      g.add(new Mesh3D(geoCylinder(0.11, 0.075, 0.34, 12), foodShakeMat).setPos(0, 0.17, 0));
+      g.add(new Mesh3D(geoSphere(0.10, 10, 8), foodPlateMat).setPos(0, 0.35, 0)); // Whipped cream
+      g.add(new Mesh3D(geoSphere(0.032, 8, 6), foodTunaMat).setPos(0.01, 0.44, 0)); // Cherry!
+      g.add(new Mesh3D(geoCylinder(0.012, 0.012, 0.24, 6), foodTunaMat).setPos(0.05, 0.42, 0.02).setRot(0, 0, -0.22)); // Straw
+    } else if (kind === 'coffee') {
+      // Espresso latte cup + saucer + golden butter croissant on walnut tray!
+      g.add(new Mesh3D(geoBox(0.58, 0.03, 0.36), warmTimberMat).setPos(0, 0.02, 0));
+      g.add(new Mesh3D(geoCylinder(0.14, 0.12, 0.02, 12), foodPlateMat).setPos(-0.13, 0.045, 0));
+      g.add(new Mesh3D(geoCylinder(0.09, 0.07, 0.13, 12), foodPlateMat).setPos(-0.13, 0.11, 0));
+      g.add(new Mesh3D(geoCylinder(0.08, 0.08, 0.02, 12), foodPancakeMat).setPos(-0.13, 0.17, 0)); // Latte crema
+      g.add(new Mesh3D(geoSphere(0.11, 10, 8), foodPancakeMat).setPos(0.14, 0.08, 0).setScale(1.35, 0.62, 0.78)); // Croissant
+    } else if (kind === 'cider') {
+      // Spiced cider mug + cinnamon stick + 2 golden apple cider donuts!
+      g.add(new Mesh3D(geoBox(0.62, 0.03, 0.36), warmTimberMat).setPos(0, 0.02, 0));
+      g.add(new Mesh3D(geoCylinder(0.095, 0.085, 0.18, 12), foodCeramicRed).setPos(-0.15, 0.11, 0));
+      g.add(new Mesh3D(geoCylinder(0.082, 0.082, 0.02, 12), foodBrothMat).setPos(-0.15, 0.19, 0));
+      g.add(new Mesh3D(geoCylinder(0.09, 0.09, 0.055, 12), foodPancakeMat).setPos(0.12, 0.06, -0.05));
+      g.add(new Mesh3D(geoCylinder(0.09, 0.09, 0.055, 12), foodPancakeMat).setPos(0.16, 0.11, 0.05));
+    } else if (kind === 'popcorn') {
+      // Striped cinema popcorn tub overflowing with golden kernels!
+      g.add(new Mesh3D(geoCylinder(0.17, 0.13, 0.32, 12), foodTunaMat).setPos(0, 0.16, 0));
+      g.add(new Mesh3D(geoCylinder(0.16, 0.14, 0.10, 12), foodPlateMat).setPos(0, 0.16, 0));
+      for (let ki = 0; ki < 7; ki++) {
+        const ka = (ki / 7) * Math.PI * 2;
+        g.add(new Mesh3D(geoSphere(0.055, 8, 6), foodButterMat).setPos(Math.cos(ka) * 0.08, 0.33 + (ki % 2) * 0.03, Math.sin(ka) * 0.08));
+      }
+    }
+    room.add(g);
+    servedFoods[foodId] = { node: g, served: false };
+    return g;
+  }
+
+  // 1. Apex Coffee Roasters Interior (z = 0) — + Walk-in Elevator + Real 3D Served Latte & Croissant!
   buildInteriorRoom('coffee', 0, 'APEX COFFEE ROASTERS', {
-    subtitle: 'ARTISAN ESPRESSO · DOWNTOWN',
+    subtitle: 'ARTISAN ESPRESSO · FRESH CROISSANTS',
     floor: '#b89476', floorMap: intWoodTex, wall: '#463228', wallMap: intWallTex, ceiling: '#1e1714',
     lightColor: '#ffd699', accentColor: '#ffae34', signBg: '#1c120d',
+    elevator: { style: 'brass', floorLabel: 'FLOOR 02 · CAFE', floors: GRAND_HOTEL_FLOORS },
     populate(room, cx, cz, cols, props) {
       const counterMat = createMaterial({ map: intWoodTex, color: '#9c6b46', roughness: 0.55, bumpScale: 0.42 });
       const chromeMat = createMaterial({ map: createBrushedSteelTexture(1, 1), color: '#d8e0e8', metalness: 0.90, roughness: 0.16 });
@@ -1602,15 +1829,19 @@ export function buildWorld(root) {
       room.add(new Mesh3D(geoBox(1.1, 0.55, 0.6), createMaterial({ color: '#fde68a', transparent: true, opacity: 0.65 })).setPos(1.5, 1.4, -2.8));
       [-4.2, 4.2].forEach((tx) => {
         [-0.5, 2.8].forEach((tz) => {
+          if (tx < 0 && tz > 0) return; // Clear space in front of West-wall Elevator!
           room.add(new Mesh3D(geoCylinder(0.65, 0.65, 0.08, 12), counterMat).setPos(tx, 0.82, tz));
           room.add(new Mesh3D(geoCylinder(0.08, 0.12, 0.78, 8), ironMat).setPos(tx, 0.42, tz));
           cols.push({ minX: cx + tx - 0.82, maxX: cx + tx + 0.82, minZ: cz + tz - 0.82, maxZ: cz + tz + 0.82 });
         });
       });
+      // Real 3D Served Latte Art & Butter Croissant on the espresso bar!
+      addServedFoodToRoom(room, 'latte-croissant', 0.1, 1.13, -2.55, 'coffee');
       props.push({
-        id: 'coffee-espresso', x: cx - 1.6, z: cz - 1.3, radius: 2.3, mood: 'is-seat',
-        label: 'Sip Double Twilight Espresso (+Energy)', actionType: 'boost',
-        sfx: 'chime', message: 'Fresh Apex double espresso! Sprint Energy & Health fully recharged.'
+        id: 'coffee-espresso', x: cx + 0.1, z: cz - 1.25, radius: 2.4, mood: 'is-seat',
+        label: 'Order Latte Art Espresso & Butter Croissant', actionType: 'food', foodId: 'latte-croissant',
+        dishName: 'Latte Art Espresso & Croissant',
+        sfx: 'chime', message: 'Barista Nora served a steaming Latte Art Espresso & Butter Croissant right onto the bar!'
       });
     }
   });
@@ -1620,11 +1851,13 @@ export function buildWorld(root) {
     subtitle: 'RARE EDITIONS · RECORDS',
     floor: '#9c7c62', floorMap: intWoodTex, wall: '#3c3430', wallMap: intWallTex, ceiling: '#1a1716',
     lightColor: '#ffe0a8', accentColor: '#38bdf8', signBg: '#0f172a',
+    elevator: { style: 'brass', floorLabel: 'FLOOR 02 · ARCHIVE', floors: CLOCKTOWER_FLOORS },
     populate(room, cx, cz, cols, props) {
       const shelfMat = createMaterial({ map: intWoodTex, color: '#8a5d3b', roughness: 0.72, bumpScale: 0.4 });
       const bookCols = ['#b91c1c', '#1d4ed8', '#047857', '#d97706', '#6d28d9'];
       [-5.6, 5.6].forEach((sx) => {
         [-3.2, 0.8].forEach((sz) => {
+          if (sx < 0 && sz > 0) return; // Clear space for Elevator doorway!
           room.add(new Mesh3D(geoBox(0.8, 2.8, 3.2), shelfMat).setPos(sx, 1.48, sz));
           cols.push({ minX: cx + sx - 0.62, maxX: cx + sx + 0.62, minZ: cz + sz - 1.78, maxZ: cz + sz + 1.78 });
           bookCols.forEach((col, bi) => {
@@ -1633,7 +1866,6 @@ export function buildWorld(root) {
         });
       });
       room.add(new Mesh3D(geoBox(4.8, 1.0, 1.1), shelfMat).setPos(0, 0.58, -2.8));
-      // Vintage turntable listening booth on right end of counter!
       room.add(new Mesh3D(geoBox(0.82, 0.14, 0.64), elevDarkMat).setPos(1.5, 1.15, -2.8));
       room.add(new Mesh3D(geoCylinder(0.24, 0.24, 0.04, 14), ironMat).setPos(1.5, 1.24, -2.8));
       cols.push({ minX: cx - 2.6, maxX: cx + 2.6, minZ: cz - 3.55, maxZ: cz - 2.05 });
@@ -1836,11 +2068,12 @@ export function buildWorld(root) {
     sallyportDoorMat
   };
 
-  // 6. Starlight Ramen Bar Interior (Northstar City — z = 280)
-  buildInteriorRoom('ramen', 280, 'STARLIGHT RAMEN BAR', {
-    subtitle: 'MIDNIGHT BROTH · NORTHSTAR CITY',
+  // 6. Starlight Ramen & Sushi Bar Interior (Northstar City — z = 280) — ACTUALLY SERVES 3D RAMEN & SUSHI!
+  buildInteriorRoom('ramen', 280, 'STARLIGHT RAMEN & SUSHI BAR', {
+    subtitle: 'MIDNIGHT BROTH · SALMON & TUNA NIGIRI',
     floor: '#382a24', floorMap: intWoodTex, wall: '#261b26', wallMap: intWallTex, ceiling: '#120d16',
     lightColor: '#ffae52', accentColor: '#ec4899', signBg: '#1b0d1a',
+    elevator: { style: 'cyber', floorLabel: 'FLOOR 02 · RAMEN', floors: CYBER_HOTEL_FLOORS },
     populate(room, cx, cz, cols, props) {
       const barMat = createMaterial({ map: intWoodTex, color: '#6b3f28', roughness: 0.45, bumpScale: 0.35 });
       const stoolMat = createMaterial({ color: '#ec4899', roughness: 0.5, metalness: 0.25 });
@@ -1852,23 +2085,32 @@ export function buildWorld(root) {
         cols.push({ minX: cx + sx - 0.35, maxX: cx + sx + 0.35, minZ: cz - 1.45, maxZ: cz - 0.75 });
         room.add(new Mesh3D(geoSphere(0.24, 10, 8), lanternMat).setPos(sx, 3.35, -2.1));
       });
-      // Steaming ramen bowls on counter!
-      [-1.7, 1.7].forEach((bx) => {
-        room.add(new Mesh3D(geoCylinder(0.24, 0.16, 0.18, 12), createMaterial({ color: '#dc2626', roughness: 0.35 })).setPos(bx, 1.22, -2.35));
-      });
-      props.push({
-        id: 'ramen-bowl', x: cx - 1.7, z: cz - 0.1, radius: 2.3, mood: 'is-seat',
-        label: 'Slurp Midnight Tonkotsu Ramen (+Full HP/Energy)', actionType: 'boost',
-        sfx: 'chime', message: 'Steaming Starlight Tonkotsu Ramen! Full Health and Sprint Energy restored.'
-      });
+      // REAL 3D SERVED FOOD ASSETS: Tonkotsu Ramen Bowl (left) + Salmon & Tuna Nigiri Sushi Platter (right)!
+      addServedFoodToRoom(room, 'ramen-bowl', -1.7, 1.13, -2.25, 'ramen');
+      addServedFoodToRoom(room, 'sushi-platter', 1.7, 1.13, -2.25, 'sushi');
+      props.push(
+        {
+          id: 'ramen-bowl', x: cx - 1.7, z: cz - 0.1, radius: 2.2, mood: 'is-seat',
+          label: 'Order Steaming Tonkotsu Ramen Bowl', actionType: 'food', foodId: 'ramen-bowl',
+          dishName: 'Tonkotsu Ramen Bowl',
+          sfx: 'chime', message: 'Chef Rina slides a steaming Tonkotsu Ramen Bowl with soft-boiled egg & chopsticks onto the bar!'
+        },
+        {
+          id: 'sushi-platter', x: cx + 1.7, z: cz - 0.1, radius: 2.2, mood: 'is-quest',
+          label: 'Order Salmon & Tuna Nigiri Sushi Platter', actionType: 'food', foodId: 'sushi-platter',
+          dishName: 'Salmon & Tuna Nigiri Platter',
+          sfx: 'chime', message: 'Chef Rina serves a fresh Cedar Board of Salmon & Tuna Nigiri with wasabi right in front of you!'
+        }
+      );
     }
   });
 
-  // 7. Northstar Tech Arcade Interior (Northstar City — z = 330)
+  // 7. Northstar Tech Arcade Interior (Northstar City — z = 330) — PLAYABLE RAIL-RUNNER REFLEX GAME!
   buildInteriorRoom('arcade', 330, 'NORTHSTAR TECH ARCADE', {
-    subtitle: '24H NEON CABINETS · STARLIGHT AVE',
+    subtitle: '24H NEON CABINETS · PLAYABLE REFLEX GAME',
     floor: '#1a2034', floorMap: intMarbleTex, wall: '#16142c', wallMap: intWallTex, ceiling: '#0b0a18',
     lightColor: '#38bdf8', accentColor: '#22d3ee', signBg: '#0b1024',
+    elevator: { style: 'cyber', floorLabel: 'FLOOR 03 · ARCADE', floors: CYBER_HOTEL_FLOORS },
     populate(room, cx, cz, cols, props) {
       const cabMat = createMaterial({ color: '#1e1b4b', roughness: 0.35, metalness: 0.55 });
       const scrCols = ['#22d3ee', '#ec4899', '#a855f7', '#32d583'];
@@ -1883,9 +2125,9 @@ export function buildWorld(root) {
       room.add(new Mesh3D(geoBox(3.1, 0.06, 1.5), createMaterial({ color: '#bae6fd', emissive: '#38bdf8', emissiveIntensity: 1.1 })).setPos(0, 0.98, -0.4));
       cols.push({ minX: cx - 1.85, maxX: cx + 1.85, minZ: cz - 1.4, maxZ: cz + 0.6 });
       props.push({
-        id: 'arcade-play', x: cx - 2.2, z: cz - 2.9, radius: 2.3, mood: 'is-kiosk',
-        label: 'Play Neon Rail-Runner Cabinet (+15 CR)', actionType: 'arcade',
-        sfx: 'arcade', message: 'NEW HIGH SCORE on Rail-Runner DX! Pocketed +15 Credits from the token dispenser!'
+        id: 'arcade-play', x: cx - 2.2, z: cz - 2.9, radius: 2.4, mood: 'is-kiosk',
+        label: 'Play Rail-Runner Reflex Arcade Cabinet', actionType: 'arcade-game',
+        sfx: 'arcade', message: 'Rail-Runner Reflex Cabinet booted up!'
       });
     }
   });
@@ -1900,7 +2142,10 @@ export function buildWorld(root) {
       floorLabel: 'FLOOR 01 · GALLERY',
       floors: [
         { floorNum: '01', label: 'Northstar Sky-Gallery', sub: 'Street Exit · Hologram Pedestals', interiorId: 'gallery' },
-        { floorNum: '36', label: 'Aurora Rooftop Pool & Skybar', sub: 'Infinity Pool · Synth DJ Deck', interiorId: 'cyber-hotel-rooftop' }
+        { floorNum: '02', label: 'Starlight Ramen & Sushi Bar', sub: 'Served 3D Ramen & Nigiri Counter', interiorId: 'ramen' },
+        { floorNum: '03', label: 'Northstar Tech Arcade', sub: 'Playable Rail-Runner Reflex DX', interiorId: 'arcade' },
+        { floorNum: '04', label: 'Skyline Cyber Suite', sub: 'Panorama Glass · Floating Bed', interiorId: 'cyber-hotel-suite' },
+        { floorNum: '05', label: 'Aurora Rooftop Pool & Skybar', sub: 'Infinity Pool · Synth DJ Deck', interiorId: 'cyber-hotel-rooftop' }
       ]
     },
     populate(room, cx, cz, cols, props) {
@@ -2035,8 +2280,8 @@ export function buildWorld(root) {
       props.push(
         {
           id: 'roof-dj', x: cx - 3.8, z: cz - 2.9, radius: 2.5, mood: 'is-kiosk',
-          label: 'Drop Rooftop Synth Set on DJ Decks', actionType: 'dj',
-          sfx: 'dj', message: 'Rooftop DJ decks firing! Sub-bass echoing across the 24th-floor skyline!'
+          label: 'Open Live 8-Pad Rooftop DJ & Synth Desk', actionType: 'beatpad',
+          sfx: 'dj', message: 'Rooftop 8-Pad DJ & Synth Console ready!'
         },
         {
           id: 'roof-pool', x: cx - 0.8, z: cz - 1.6, radius: 2.4, mood: 'is-seat',
@@ -2187,11 +2432,18 @@ export function buildWorld(root) {
       room.add(new Mesh3D(geoBox(0.95, 1.15, 0.95), elevDarkMat).setPos(5.4, 0.65, -4.5));
       room.add(new Mesh3D(geoCone(0.28, 0.42, 12), intGoldMat).setPos(5.4, 1.48, -4.5));
       cols.push({ minX: cx + 4.75, maxX: cx + 6.05, minZ: cz - 5.15, maxZ: cz - 3.85 });
-      props.push({
-        id: 'market-bell', x: cx + 5.4, z: cz - 2.8, radius: 2.5, mood: 'is-kiosk',
-        label: 'Ring the Opening Market Bell!', actionType: 'bell',
-        sfx: 'bell', message: 'CLANG-CLANG! Nowhere Exchange is OPEN — transit stock jumps +12.4%!'
-      });
+      props.push(
+        {
+          id: 'market-bell', x: cx + 5.4, z: cz - 2.8, radius: 2.5, mood: 'is-kiosk',
+          label: 'Ring the Opening Market Bell!', actionType: 'bell',
+          sfx: 'bell', message: 'CLANG-CLANG! Nowhere Exchange is OPEN — Nowhere Transportation stock surges!'
+        },
+        {
+          id: 'stock-terminal', x: cx + 1.2, z: cz + 1.2, radius: 2.6, mood: 'is-quest',
+          label: 'Open Live Stock Market Trading Terminal', actionType: 'stocks',
+          sfx: 'chime', message: 'Connected to Nowhere Exchange Live Market Terminal!'
+        }
+      );
     }
   });
 
@@ -2341,6 +2593,9 @@ export function buildWorld(root) {
       room.add(new Mesh3D(geoBox(1.1, 2.1, 1.2), elevBrassMat).setPos(-6.4, 1.12, 0.5));
       room.add(new Mesh3D(geoBox(0.18, 1.5, 0.85), intNeonCyan).setPos(-5.8, 1.2, 0.5));
       cols.push({ minX: cx - 7.1, maxX: cx - 5.6, minZ: cz - 0.25, maxZ: cz + 1.25 });
+      // REAL 3D SERVED FOOD ASSETS: Buttermilk Pancake Stack + Strawberry Chrome Milkshake!
+      addServedFoodToRoom(room, 'pancake-stack', -1.8, 1.19, -3.1, 'pancakes');
+      addServedFoodToRoom(room, 'milkshake', 0.4, 1.19, -3.1, 'milkshake');
       props.push(
         {
           id: 'diner-jukebox', x: cx - 4.8, z: cz + 0.5, radius: 2.4, mood: 'is-kiosk',
@@ -2348,20 +2603,28 @@ export function buildWorld(root) {
           sfx: 'jazz', message: 'Classic late-night electric piano riff fills the chrome diner!'
         },
         {
-          id: 'diner-food', x: cx - 0.6, z: cz - 0.8, radius: 2.3, mood: 'is-seat',
-          label: 'Order Midnight Pancakes & Shake (+100% HP/Energy)', actionType: 'boost',
-          sfx: 'chime', message: 'Short stack & vanilla malt served hot! Health & Sprint Energy at 100%.'
+          id: 'diner-pancakes', x: cx - 1.8, z: cz - 0.8, radius: 2.2, mood: 'is-seat',
+          label: 'Order Tall Stack of Buttermilk Pancakes', actionType: 'food', foodId: 'pancake-stack',
+          dishName: 'Buttermilk Pancake Stack',
+          sfx: 'chime', message: 'Ruby serves a hot 4-layer Buttermilk Pancake Stack with melting butter & maple syrup!'
+        },
+        {
+          id: 'diner-shake', x: cx + 0.4, z: cz - 0.8, radius: 2.2, mood: 'is-quest',
+          label: 'Order Classic Strawberry Chrome Milkshake', actionType: 'food', foodId: 'milkshake',
+          dishName: 'Strawberry Chrome Milkshake',
+          sfx: 'chime', message: 'Ruby sets down a frosted Strawberry Milkshake topped with whipped cream & a cherry!'
         }
       );
     }
   });
 
-  // 22. SKYLINE GRAND CINEMA THEATER (z = 1090)
+  // 22. SKYLINE GRAND CINEMA THEATER (z = 1090) — + Walk-in Elevator + Served 3D Popcorn Bucket!
   buildInteriorRoom('cinema', 1090, 'SKYLINE GRAND CINEMA', {
-    subtitle: 'WIDESCREEN PROJECTION · BUTTERED POPCORN',
+    subtitle: 'WIDESCREEN PROJECTION · SERVED POPCORN',
     width: 16, depth: 16, height: 5.2,
     floor: '#2b1420', floorRough: 0.88, wall: '#1d1024', ceiling: '#0d0812',
     lightColor: '#c084fc', accentColor: '#f59e0b', signBg: '#180c24',
+    elevator: { style: 'brass', floorLabel: 'FLOOR 04 · CINEMA', floors: CLOCKTOWER_FLOORS },
     populate(room, cx, cz, cols, props) {
       // Giant Glowing Widescreen Cinema Screen on North Wall!
       const scrMat = createMaterial({ color: '#bae6fd', emissive: '#38bdf8', emissiveIntensity: 1.45, roughness: 0.2 });
@@ -2373,15 +2636,17 @@ export function buildWorld(root) {
         room.add(new Mesh3D(geoBox(9.2, 0.92, 0.95), intVelvetMat).setPos(0, 0.52 + ri * 0.16, rz));
         cols.push({ minX: cx - 4.75, maxX: cx + 4.75, minZ: cz + rz - 0.62, maxZ: cz + rz + 0.62 });
       });
-      // Popcorn Concession Counter at Rear-Right
+      // Popcorn Concession Counter at Rear-Right + Real 3D Served Popcorn Tub!
       room.add(new Mesh3D(geoBox(2.8, 1.05, 1.1), elevDarkMat).setPos(5.2, 0.6, 5.4));
       room.add(new Mesh3D(geoBox(0.95, 0.85, 0.75), yuzuMat).setPos(5.2, 1.52, 5.4));
       cols.push({ minX: cx + 3.6, maxX: cx + 6.8, minZ: cz + 4.7, maxZ: cz + 6.1 });
+      addServedFoodToRoom(room, 'popcorn-bucket', 4.3, 1.13, 5.2, 'popcorn');
       props.push(
         {
-          id: 'cinema-popcorn', x: cx + 5.2, z: cz + 3.9, radius: 2.4, mood: 'is-seat',
-          label: 'Grab Hot Buttered Popcorn (+Full HP/Energy)', actionType: 'boost',
-          sfx: 'chime', message: 'Freshly popped cinema bucket! Health & Sprint Energy restored.'
+          id: 'cinema-popcorn', x: cx + 4.8, z: cz + 3.9, radius: 2.4, mood: 'is-seat',
+          label: 'Order Buttered Cinema Popcorn Bucket', actionType: 'food', foodId: 'popcorn-bucket',
+          dishName: 'Buttered Cinema Popcorn',
+          sfx: 'chime', message: 'Freshly popped striped bucket of golden buttered popcorn served at concessions!'
         },
         {
           id: 'cinema-reel', x: cx - 5.8, z: cz - 3.6, radius: 2.8, mood: 'is-kiosk',
@@ -2392,34 +2657,28 @@ export function buildWorld(root) {
     }
   });
 
-  // 23. NOWHERE SOUND & SYNTH RECORDING STUDIO (z = 1140)
+  // 23. NOWHERE SOUND & SYNTH RECORDING STUDIO (z = 1140) — + Walk-in Elevator + Live 8-Pad Beat & Synth Desk!
   buildInteriorRoom('studio', 1140, 'NOWHERE SOUND STUDIO', {
-    subtitle: '32-CH MIXING CONSOLE · VOCAL BOOTH · SYNTHS',
+    subtitle: '32-CH MIXING CONSOLE · PLAYABLE BEAT PAD',
     width: 16, depth: 14,
     floor: '#6b4c38', floorMap: intWoodTex, wall: '#241e2c', wallMap: intWallTex, ceiling: '#120f18',
     lightColor: '#f0abfc', accentColor: '#ec4899', signBg: '#1f1021',
+    elevator: { style: 'steel', floorLabel: 'FLOOR 03 · STUDIO', floors: TRANSIT_HQ_FLOORS },
     populate(room, cx, cz, cols, props) {
-      // Massive 32-Channel Studio Mixing Console!
       room.add(new Mesh3D(geoBox(5.6, 0.95, 1.65), elevDarkMat).setPos(-0.8, 0.55, -2.6));
       room.add(new Mesh3D(geoBox(5.2, 0.14, 1.25), intNeonCyan).setPos(-0.8, 1.06, -2.6).setRot(0.18, 0, 0));
       cols.push({ minX: cx - 3.8, maxX: cx + 2.2, minZ: cz - 3.6, maxZ: cz - 1.6 });
-      // Glowing ON AIR Sign!
       const onAirTex = createStorefrontSignTexture('ON AIR', 'LIVE RECORDING SESSION', '#3b0909', '#ef4444');
       room.add(new Mesh3D(geoPlane(2.8, 0.85), createMaterial({ map: onAirTex, emissiveMap: onAirTex, emissive: '#ff4444', emissiveIntensity: 1.2, doubleSided: true })).setPos(5.4, 3.2, -6.7));
-      // 3D Acoustic Drum Kit + Modular Synth Tower!
       room.add(new Mesh3D(geoCylinder(0.55, 0.55, 0.65, 14), createMaterial({ color: '#b91c1c', roughness: 0.35 })).setPos(5.0, 0.62, -1.8).setRot(Math.PI * 0.5, 0, 0));
       room.add(new Mesh3D(geoCylinder(0.32, 0.32, 0.25, 12), elevSteelMat).setPos(4.2, 0.92, -1.3));
       room.add(new Mesh3D(geoCylinder(0.38, 0.38, 0.04, 12), intGoldMat).setPos(5.9, 1.42, -1.4));
       cols.push({ minX: cx + 3.7, maxX: cx + 6.4, minZ: cz - 2.8, maxZ: cz - 0.6 });
-      // Analog Synth Rack on West Wall
-      room.add(new Mesh3D(geoBox(1.1, 1.45, 3.2), elevDarkMat).setPos(-6.2, 0.8, 0.2));
-      room.add(new Mesh3D(geoBox(0.16, 0.95, 2.8), intNeonPink).setPos(-5.6, 1.05, 0.2));
-      cols.push({ minX: cx - 6.9, maxX: cx - 5.4, minZ: cz - 1.5, maxZ: cz + 1.9 });
       props.push(
         {
           id: 'studio-synth', x: cx - 0.8, z: cz - 0.6, radius: 2.5, mood: 'is-kiosk',
-          label: 'Record Analog Synth Chord Progression', actionType: 'synth',
-          sfx: 'synth', message: 'ON AIR! Rich analog synth chord recorded clean to tape!'
+          label: 'Open Interactive 8-Pad Beat & Synth Studio', actionType: 'beatpad',
+          sfx: 'synth', message: 'ON AIR! Live 8-Pad Beat & Synth Studio Console active!'
         },
         {
           id: 'studio-drums', x: cx + 3.4, z: cz - 0.2, radius: 2.4, mood: 'is-seat',
@@ -2430,31 +2689,30 @@ export function buildWorld(root) {
     }
   });
 
-  // 24. MIDTOWN LUXURY SPA, GYM & INDOOR LAP POOL (z = 1190)
+  // 24. MIDTOWN LUXURY SPA, GYM & INDOOR LAP POOL (z = 1190) — + Walk-in Elevator!
   buildInteriorRoom('gym', 1190, 'MIDTOWN ATHLETIC & SPA CLUB', {
     subtitle: 'HEATED INDOOR LAP POOL · WEIGHTS · CEDAR SAUNA',
     width: 18, depth: 16, height: 4.8,
     floor: '#cad5df', floorMap: intMarbleTex, floorRough: 0.24, wall: '#243840', wallMap: intWallTex, ceiling: '#132026',
     lightColor: '#ccfbf1', accentColor: '#2dd4bf', signBg: '#0b2229',
+    elevator: { style: 'brass', floorLabel: 'FLOOR 03 · SPA', floors: GRAND_HOTEL_FLOORS },
     populate(room, cx, cz, cols, props) {
-      // Shimmering Heated Turquoise Lap Pool!
       room.add(new Mesh3D(geoBox(6.2, 0.35, 9.6), createMaterial({ map: intMarbleTex, color: '#e2e8f0', roughness: 0.2 })).setPos(4.2, 0.22, -1.0));
       room.add(new Mesh3D(geoBox(5.4, 0.14, 8.8), intPoolMat).setPos(4.2, 0.40, -1.0));
-      room.add(new Mesh3D(geoBox(0.08, 0.08, 8.6), yuzuMat).setPos(4.2, 0.48, -1.0)); // Pool lane divider!
+      room.add(new Mesh3D(geoBox(0.08, 0.08, 8.6), yuzuMat).setPos(4.2, 0.48, -1.0));
       cols.push({ minX: cx + 1.0, maxX: cx + 7.4, minZ: cz - 5.9, maxZ: cz + 3.9 });
-      // Twin 3D Treadmills + Barbell Weight Bench on West Side!
       [-6.2, -4.0].forEach((tx) => {
         room.add(new Mesh3D(geoBox(1.1, 0.28, 2.3), elevDarkMat).setPos(tx, 0.22, -4.2));
         room.add(new Mesh3D(geoBox(1.0, 1.25, 0.24), elevSteelMat).setPos(tx, 0.92, -5.2));
         room.add(new Mesh3D(geoBox(0.75, 0.32, 0.08), intNeonCyan).setPos(tx, 1.38, -5.05));
         cols.push({ minX: cx + tx - 0.72, maxX: cx + tx + 0.72, minZ: cz - 5.5, maxZ: cz - 2.9 });
       });
-      // Cedar Steam Sauna Alcove (West-South)
-      room.add(new Mesh3D(geoBox(3.0, 2.8, 2.8), warmTimberMat).setPos(-6.2, 1.48, 2.2));
-      cols.push({ minX: cx - 7.9, maxX: cx - 4.5, minZ: cz + 0.6, maxZ: cz + 3.8 });
+      // Cedar Steam Sauna Alcove (South-West corner, safely clear of Elevator doorway at z=2.2!)
+      room.add(new Mesh3D(geoBox(2.8, 2.8, 2.6), warmTimberMat).setPos(-5.2, 1.48, 5.4));
+      cols.push({ minX: cx - 6.8, maxX: cx - 3.6, minZ: cz + 4.0, maxZ: cz + 6.8 });
       props.push(
         {
-          id: 'gym-sauna', x: cx - 3.6, z: cz + 2.2, radius: 2.5, mood: 'is-seat',
+          id: 'gym-sauna', x: cx - 2.8, z: cz + 5.2, radius: 2.5, mood: 'is-seat',
           label: 'Relax in Cedar Steam Sauna (+100% HP & Energy)', actionType: 'boost',
           sfx: 'chime', message: 'Aromatic cedar steam melts all fatigue! Health & Sprint Energy at 100%.'
         },
@@ -2467,12 +2725,13 @@ export function buildWorld(root) {
     }
   });
 
-  // 25. MODERN ART & HOLOGRAM MUSEUM (z = 1240)
+  // 25. MODERN ART & HOLOGRAM MUSEUM (z = 1240) — + Walk-in Elevator!
   buildInteriorRoom('museum', 1240, 'CONTEMPORARY ART MUSEUM', {
     subtitle: 'SCULPTURE COURT · FRAMED WORKS · AUDIO GUIDE',
     width: 16, depth: 16, height: 5.0,
     floor: '#e4e8ee', floorMap: intMarbleTex, floorRough: 0.14, wall: '#d0d6df', wallMap: intWallTex, ceiling: '#252c38',
     lightColor: '#ffffff', accentColor: '#38bdf8', signBg: '#0f172a',
+    elevator: { style: 'brass', floorLabel: 'FLOOR 03 · MUSEUM', floors: BANK_TOWER_FLOORS },
     populate(room, cx, cz, cols, props) {
       // Revolving Centerpiece Kinetic Sculpture on Marble Plinth!
       room.add(new Mesh3D(geoBox(2.2, 1.05, 2.2), createMaterial({ map: intMarbleTex, color: '#f8fafc', roughness: 0.16 })).setPos(0, 0.6, -1.0));
@@ -2501,12 +2760,13 @@ export function buildWorld(root) {
     }
   });
 
-  // 26. RETRO BOWLING & BILLIARDS HALL (z = 1290) — WITH REAL ANIMATED BOWLING STRIKE!
+  // 26. RETRO BOWLING & BILLIARDS HALL (z = 1290) — + Walk-in Elevator + Animated Strike!
   buildInteriorRoom('bowling', 1290, 'NOWHERE STRIKE BOWLING', {
     subtitle: 'NEON LANES · INTERACTIVE STRIKE · POOL TABLE',
     width: 16, depth: 18, height: 4.8,
     floor: '#282234', floorMap: intWoodTex, wall: '#1f182e', wallMap: intWallTex, ceiling: '#120d1c',
     lightColor: '#f5d0fe', accentColor: '#f59e0b', signBg: '#1d1026',
+    elevator: { style: 'steel', floorLabel: 'FLOOR 02 · BOWLING', localZ: 5.4, floors: APT_TOWER_FLOORS },
     populate(room, cx, cz, cols, props) {
       const laneMat = createMaterial({ map: intWoodTex, color: '#d8ab72', roughness: 0.18, metalness: 0.12 });
       const pinMat = createMaterial({ color: '#f8fafc', roughness: 0.25 });
@@ -2586,29 +2846,32 @@ export function buildWorld(root) {
     }
   });
 
-  // 28. HIT AVENUE MAPLE PRESS CIDER MILL (z = 1390)
+  // 28. HIT AVENUE MAPLE PRESS CIDER MILL (z = 1390) — + Walk-in Elevator + Served 3D Cider & Apple Donuts!
   buildInteriorRoom('cider-mill', 1390, 'MAPLE PRESS CIDER MILL', {
-    subtitle: 'HEIRLOOM APPLE PRESS · OAK BARRELS · HIT AVE',
+    subtitle: 'HEIRLOOM APPLE PRESS · SERVED CIDER & DONUTS',
     floor: '#7a5233', floorMap: intWoodTex, wall: '#4d301e', wallMap: intWoodTex, ceiling: '#2b1b11',
     lightColor: '#ffcf80', accentColor: '#ffae34', signBg: '#2b160c',
+    elevator: { style: 'steel', floorLabel: 'FLOOR 02 · GALLEY', floors: LIGHTHOUSE_FLOORS },
     populate(room, cx, cz, cols, props) {
-      // Stacked Oak Cider Barrels along West & East Walls!
       [-5.2, 5.2].forEach((bx) => {
         [-3.2, -1.2, 0.8].forEach((bz) => {
+          if (bx < 0 && bz > 0) return; // Clear space for Elevator!
           room.add(new Mesh3D(geoCylinder(0.62, 0.62, 1.25, 12), warmTimberMat).setPos(bx, 0.7, bz));
           room.add(new Mesh3D(geoCylinder(0.65, 0.65, 0.1, 12), ironMat).setPos(bx, 0.95, bz));
         });
-        cols.push({ minX: cx + bx - 0.85, maxX: cx + bx + 0.85, minZ: cz - 4.0, maxZ: cz + 1.6 });
+        cols.push({ minX: cx + bx - 0.85, maxX: cx + bx + 0.85, minZ: cz - 4.0, maxZ: cz + (bx < 0 ? -0.3 : 1.6) });
       });
-      // Center Wooden Cider Tasting Bar & Apple Press!
       room.add(new Mesh3D(geoBox(5.2, 1.05, 1.3), warmTimberMat).setPos(0, 0.6, -2.6));
       room.add(new Mesh3D(geoCylinder(0.28, 0.24, 0.45, 10), yuzuMat).setPos(-1.1, 1.36, -2.5));
       room.add(new Mesh3D(geoCylinder(0.28, 0.24, 0.45, 10), yuzuMat).setPos(1.1, 1.36, -2.5));
       cols.push({ minX: cx - 2.8, maxX: cx + 2.8, minZ: cz - 3.4, maxZ: cz - 1.8 });
+      // REAL 3D SERVED CIDER MUG & APPLE CIDER DONUTS!
+      addServedFoodToRoom(room, 'cider-donuts', 0, 1.13, -2.35, 'cider');
       props.push({
         id: 'cider-taste', x: cx, z: cz - 0.9, radius: 2.5, mood: 'is-seat',
-        label: 'Drink Warm Spiced Maple Cider (+100% HP/Energy)', actionType: 'boost',
-        sfx: 'chime', message: 'Freshly pressed Hit Avenue spiced maple cider! Full Health & Sprint Energy restored.'
+        label: 'Order Warm Spiced Maple Cider & Apple Donuts', actionType: 'food', foodId: 'cider-donuts',
+        dishName: 'Spiced Cider & Apple Donuts',
+        sfx: 'chime', message: 'Clara pours a steaming mug of Hit Avenue Spiced Cider with fresh cinnamon apple donuts!'
       });
     }
   });
@@ -2993,6 +3256,12 @@ export function buildWorld(root) {
     });
   }
   const neonCarColors = ['#0f172a', '#3b0764', '#083344', '#be185d', '#1d4ed8', '#065f46'];
+  const NORTHSTAR_DRIVERS = [
+    { name: 'Kenji Takahashi', initials: 'KT', role: 'Cyber-Coupe Courier · Starlight Ave', accent: '#22d3ee', lines: ['Starlight Avenue hits differently at midnight! Hop in and cruise beneath the neon skybridges.', 'I pick up midnight tonkotsu & salmon nigiri from Starlight Ramen Bar every shift.', 'Keep driving north to Aurora Terminus and you can loop straight back to Hit Avenue!'] },
+    { name: 'Sora Vance', initials: 'SV', role: 'Hologram Artist · Neon Pink Coupe', accent: '#ec4899', lines: ['Need a lift down Aurora Boulevard? My cyber-coupe runs whisper-quiet on magnetic suspension!', 'I designed the rotating hologram spheres inside Northstar Sky-Gallery—have you ridden its elevator to the 36F pool?', 'Love watching the northern lights shimmer above Aurora Terminus.'] },
+    { name: 'Milo Reyes', initials: 'MR', role: 'Arcade Champ · Starlight SUV', accent: '#a855f7', lines: ['Just set a new reflex record at Northstar Tech Arcade! Hop in for a midnight cruise!', 'Prism Cyber Hotel’s 5-floor glass elevator takes you right up to the Aurora Rooftop Pool.', 'Starlight Ave never sleeps—watch the neon crosswalks glow!'] },
+    { name: 'Freya Lind', initials: 'FL', role: 'Aurora Researcher · Emerald Coupe', accent: '#34d399', lines: ['Headed back from Aurora Overlook Pier! Climb in and let’s cruise under the skybridges.', 'My sister Captain Astrid watches the northern beacon—did you pick up her Aurora Compass Prism yet?', 'Northstar City was built to shine all night beneath the aurora ribbons.'] }
+  ];
   for (let i = 0; i < 10; i++) {
     const lane = i % 4;
     const x = lane === 0 ? 18.8 : (lane === 1 ? 25.2 : (lane === 2 ? 72.8 : 79.2));
@@ -3007,7 +3276,25 @@ export function buildWorld(root) {
     });
     built.node.setPos(x, 0, z).setRot(0, dir > 0 ? 0 : Math.PI, 0);
     northCity.add(built.node);
-    trafficCars.push({ node: built.node, wheels: built.wheels, x, z, dir, speed: 12.5 + (i % 4) * 2.6, minZ: 3085, maxZ: 3935 });
+    trafficCars.push({
+      id: `ns-car-${i}`,
+      node: built.node,
+      wheels: built.wheels,
+      x,
+      z,
+      dir,
+      speed: 12.5 + (i % 4) * 2.6,
+      curSpeed: 12.5 + (i % 4) * 2.6,
+      minZ: 3085,
+      maxZ: 3935,
+      city: 'Northstar City',
+      carLabel: i % 3 === 0 ? 'Cyber SUV' : 'Cyber Coupe',
+      driver: NORTHSTAR_DRIVERS[i % NORTHSTAR_DRIVERS.length],
+      stopped: false,
+      stopTimer: 0,
+      playerRiding: false,
+      dialogueIdx: 0
+    });
   }
 
   // AURORA TERMINUS WATERFRONT (z = 4200): Northern Bay, Illuminated Overlook Pier, Aurora Sky Ribbons & Rail End Buffer!
@@ -3314,18 +3601,37 @@ export function buildWorld(root) {
       rainPoints.dirty = true;
     }
 
-    // Animate live city traffic cars & spinning alloy wheels along Nowhere Boulevard & Starlight Ave!
+    // Animate live city traffic cars (including hailed braking, passenger rides & spinning alloy wheels!)
     for (const car of trafficCars) {
       const cMin = car.minZ !== undefined ? car.minZ : 1335;
       const cMax = car.maxZ !== undefined ? car.maxZ : 1885;
-      car.z += car.dir * car.speed * dt;
+      if (car.stopped && !car.playerRiding) {
+        car.stopTimer = Math.max(0, car.stopTimer - dt);
+        if (car.stopTimer <= 0) car.stopped = false;
+      }
+      const targetSpd = (car.stopped && !car.playerRiding) ? 0 : car.speed;
+      car.curSpeed = lerp(car.curSpeed !== undefined ? car.curSpeed : car.speed, targetSpd, Math.min(1, dt * 4.5));
+      if (Math.abs(car.curSpeed) < 0.05 && targetSpd === 0) car.curSpeed = 0;
+
+      car.z += car.dir * car.curSpeed * dt;
       if (car.z > cMax) car.z = cMin;
       else if (car.z < cMin) car.z = cMax;
       car.node.position.z = car.z;
-      if (car.wheels) {
-        const spin = (car.speed * dt) / 0.35;
+      if (car.wheels && car.curSpeed > 0.05) {
+        const spin = (car.curSpeed * dt) / 0.35;
         for (const w of car.wheels) w.rotation.x += spin;
       }
+    }
+
+    // Animate 3D Sliding Walk-In Elevator Doors smoothly in every active room!
+    for (const r of Object.values(interiors)) {
+      if (!r.elevator || !r.node || !r.node.visible) continue;
+      const ev = r.elevator;
+      ev.doorProgress += (ev.doorTarget - ev.doorProgress) * Math.min(1, dt * 6.5);
+      if (Math.abs(ev.doorTarget - ev.doorProgress) < 0.005) ev.doorProgress = ev.doorTarget;
+      const slide = ev.doorProgress * 1.04;
+      ev.leftDoor.position.z = ev.baseEz - 0.56 - slide;
+      ev.rightDoor.position.z = ev.baseEz + 0.56 + slide;
     }
 
     // Gently undulate Aurora Borealis ribbons above Aurora Terminus!
@@ -3471,6 +3777,8 @@ export function buildWorld(root) {
     questProps,
     basketballCourt,
     capybaras,
+    carCabinRig,
+    servedFoods,
     setActiveInteriorRoom,
     triggerBowlingStrike,
     cycleCinemaReel,

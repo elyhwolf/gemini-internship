@@ -1,8 +1,8 @@
-import { TransitAudio } from './audio.js?v=26';
-import { OUTFIT_PRESETS, PLAYER_PROFILES, createCommuterCrowd, createHumanRig } from './characters.js?v=26';
-import { Node3D, Renderer3D, clamp, lerp } from './gl.js?v=26';
-import { QUEST_DEFS, QuestManager } from './quests.js?v=26';
-import { LightRail2066A } from './train.js?v=26';
+import { TransitAudio } from './audio.js?v=27';
+import { OUTFIT_PRESETS, PLAYER_PROFILES, createCommuterCrowd, createHumanRig } from './characters.js?v=27';
+import { Node3D, Renderer3D, clamp, lerp } from './gl.js?v=27';
+import { QUEST_DEFS, QuestManager } from './quests.js?v=27';
+import { LightRail2066A } from './train.js?v=27';
 import {
   LOOP_SHIFT_Z,
   LOOP_WRAP_NORTH_Z,
@@ -21,7 +21,7 @@ import {
   getNearestStation,
   getStationById,
   isInAnyTunnel
-} from './world.js?v=26';
+} from './world.js?v=27';
 
 const CAM_MODES = ['third', 'first'];
 
@@ -67,9 +67,12 @@ const state = {
   dialogueTopicAction: null,
   dialogueFullText: '',
   dialogueTypingTimer: null,
-  activeInterior: null, // { interiorId, name, buildingName, returnX, returnZ, returnYaw } when inside a building!
+  activeInterior: null, // { interiorId, name, buildingName, elevatorFloors, returnX, returnZ, returnYaw } when inside a building!
   doorTransition: false,
   elevatorOpen: false,
+  elevatorRide: { active: false, phase: 0, startFloor: 1, endFloor: 1, targetFloor: null, elapsed: 0 },
+  carRide: { active: false, car: null },
+  activityOpen: null, // 'stocks' | 'beatpad' | 'arcade' | null
   jail: {
     imprisoned: false,
     hasShiv: false,
@@ -1157,14 +1160,21 @@ function pushOutOfBox(x, z, b, pad = 0.32) {
 function solveHorizontalCollision(prevX, prevZ, nextX, nextZ, curY) {
   const P_RAD = 0.34;
 
-  // 1. Inside a 3D Building Interior (5-pass solid walls, furniture, jail cell bars, locked gates & NPCs — ZERO noclip!)
+  // 1. Inside a 3D Building Interior (5-pass solid walls, furniture, walk-in 3D elevator cab, jail bars & NPCs — ZERO noclip!)
   if (state.activeInterior) {
     const room = world.interiors[state.activeInterior.interiorId];
     let x = nextX;
     let z = nextZ;
+    const ev = room.elevator;
+    const inElevCorridor = Boolean(ev && ev.doorProgress > 0.55 && z >= ev.doorZMin && z <= ev.doorZMax && x <= room.bounds.minX + 0.55);
+    const minAllowX = inElevCorridor ? ev.cabBounds.minX : room.bounds.minX;
     for (let iter = 0; iter < 5; iter++) {
-      x = clamp(x, room.bounds.minX, room.bounds.maxX);
-      z = clamp(z, room.bounds.minZ, room.bounds.maxZ);
+      x = clamp(x, minAllowX, room.bounds.maxX);
+      if (x < room.bounds.minX - 0.1 && ev) {
+        z = clamp(z, ev.cabBounds.minZ, ev.cabBounds.maxZ);
+      } else {
+        z = clamp(z, room.bounds.minZ, room.bounds.maxZ);
+      }
       if (room.colliders) {
         for (const c of room.colliders) {
           if (c.active === false) continue;
@@ -1175,6 +1185,11 @@ function solveHorizontalCollision(prevX, prevZ, nextX, nextZ, curY) {
       const nRes = pushOutOfNpcs(x, z, curY);
       x = nRes.x; z = nRes.z;
     }
+    // Final strict clamp after collider/NPC push so player can NEVER escape room or elevator cab!
+    x = clamp(x, minAllowX, room.bounds.maxX);
+    z = (x < room.bounds.minX - 0.1 && ev)
+      ? clamp(z, ev.cabBounds.minZ, ev.cabBounds.maxZ)
+      : clamp(z, room.bounds.minZ, room.bounds.maxZ);
     return { x, z };
   }
 
@@ -1295,7 +1310,7 @@ function solveHorizontalCollision(prevX, prevZ, nextX, nextZ, curY) {
         if (Math.abs(x) < 1.15) {
           if (checkInspectorBeforeBoarding()) {
             state.player.aboardTrain = true;
-            announcePA('Boarded NJ Transit 2066A. Walk the aisle, press C to sit, F to drive, or G to depart.');
+            announcePA('Boarded Nowhere Transportation 2066A. Walk the aisle, press C to sit, F to drive, or G to depart.');
           } else {
             x = Math.sign(prevX || 1) * 2.15;
           }
@@ -1426,18 +1441,21 @@ function resolveThirdPersonCamera(camTarget, desiredEye) {
   if (state.activeInterior) {
     const room = world.interiors[state.activeInterior.interiorId];
     if (room && room.bounds) {
-      // Room inner walls sit ~0.68m beyond room.bounds; keep >= 0.42m inside every wall & ceiling!
+      // Room inner walls sit ~0.68m beyond room.bounds; allow camera cleanly into walk-in elevator cab when inside!
       const pad = state.activeInterior.interiorId === 'jail' ? 0.22 : 0.28;
-      const minX = room.bounds.minX - pad;
-      const maxX = room.bounds.maxX + pad;
-      const minZ = room.bounds.minZ - pad;
-      const maxZ = room.bounds.maxZ + pad;
+      const ev = room.elevator;
+      const inCab = Boolean(ev && ox < room.bounds.minX - 0.05);
+      const minX = inCab ? (ev.cabBounds.minX - 0.15) : (room.bounds.minX - pad);
+      const maxX = inCab ? (ev.cabBounds.maxX + 0.2) : (room.bounds.maxX + pad);
+      const minZ = inCab ? (ev.cabBounds.minZ - 0.12) : (room.bounds.minZ - pad);
+      const maxZ = inCab ? (ev.cabBounds.maxZ + 0.12) : (room.bounds.maxZ + pad);
+      const maxY = inCab ? 2.75 : 4.05;
 
       let t = clipRayToBoxInside(ox, oz, dx, dz, minX, maxX, minZ, maxZ);
 
-      // Clip vertically against floor and room ceiling
+      // Clip vertically against floor and room/cab ceiling
       if (dy < -1e-5) t = Math.min(t, (0.45 - oy) / dy);
-      else if (dy > 1e-5) t = Math.min(t, (4.05 - oy) / dy);
+      else if (dy > 1e-5) t = Math.min(t, (maxY - oy) / dy);
 
       // In County Jail, also pull camera in before clipping through cell divider/corridor walls!
       if (state.activeInterior.interiorId === 'jail' && room.colliders) {
@@ -1568,11 +1586,16 @@ function enterBuilding(door) {
       interiorId: door.interiorId,
       name: door.name,
       buildingName: door.name,
+      elevatorFloors: room.elevator ? room.elevator.floors : null,
       returnX: door.returnX,
       returnZ: door.returnZ,
       returnYaw: door.returnYaw !== undefined ? door.returnYaw : -Math.PI * 0.5
     };
     world.setActiveInteriorRoom(door.interiorId);
+    if (room.elevator) {
+      room.elevator.doorProgress = 1.0;
+      room.elevator.doorTarget = 1.0;
+    }
     const sp = (door.interiorId === 'jail' && !state.jail.imprisoned && room.visitorSpawn) ? room.visitorSpawn : room.spawn;
     state.player.aboardTrain = false;
     state.player.seated = false;
@@ -1622,45 +1645,51 @@ function closeElevatorPanel() {
 }
 
 function rideElevatorToFloor(floor) {
-  if (!state.activeInterior || state.doorTransition) return;
+  if (!state.activeInterior || state.doorTransition || state.elevatorRide.active) return;
+  const curRoom = world.interiors[state.activeInterior.interiorId];
   const targetRoom = world.interiors[floor.interiorId];
-  if (!targetRoom) return;
+  if (!curRoom || !targetRoom) return;
   closeElevatorPanel();
-  const curInfo = state.activeInterior;
-  const isCyber = targetRoom.elevator && targetRoom.elevator.style === 'cyber';
-  const bldgName = curInfo.buildingName || curInfo.name;
-  runDoorTransition(
-    `ELEVATOR CAB · FLOOR ${floor.floorNum}`,
-    `${bldgName} — ${floor.label}`,
-    true,
-    () => {
-      state.activeInterior = {
-        ...curInfo,
-        interiorId: floor.interiorId,
-        name: `${bldgName} · ${floor.floorNum}F`
-      };
-      world.setActiveInteriorRoom(floor.interiorId);
-      const spX = targetRoom.elevator ? targetRoom.elevator.spawnX : targetRoom.spawn.x;
-      const spZ = targetRoom.elevator ? targetRoom.elevator.spawnZ : targetRoom.spawn.z;
-      const spYaw = targetRoom.elevator ? targetRoom.elevator.spawnYaw : Math.PI;
-      state.player.pos.x = spX;
-      state.player.pos.y = 0.08;
-      state.player.pos.z = spZ;
-      state.player.velY = 0;
-      state.player.onGround = true;
-      state.player.yaw = spYaw;
-      state.cam.yaw = spYaw;
-      state.cam.pitch = 0.08;
-      quests.onEnterInterior(floor.interiorId);
-      updateQuestTrackerUI();
-      announcePA(`DING! Arrived at Floor ${floor.floorNum}: ${floor.label} (${bldgName}).`);
-    },
-    { elevator: true, cyber: isCyber }
-  );
+  clearHeldKeys();
+
+  // REAL IN-CAB 3D ELEVATOR RIDE: Step inside the 3D elevator cab, watch the 3D doors physically slide SHUT,
+  // watch the floor counter tick through floors 01..05 while riding inside the cab, then watch the doors slide OPEN on the new floor!
+  const floors = state.activeInterior.elevatorFloors || (curRoom.elevator ? curRoom.elevator.floors : []);
+  const curFl = floors.find((f) => f.interiorId === curRoom.id) || { floorNum: '01' };
+  const startNum = parseInt(curFl.floorNum, 10) || 1;
+  const endNum = parseInt(floor.floorNum, 10) || 1;
+
+  if (curRoom.elevator) {
+    state.player.pos.x = curRoom.elevator.cabCenterX;
+    state.player.pos.y = 0.08;
+    state.player.pos.z = curRoom.elevator.cabCenterZ;
+    state.player.yaw = Math.PI * 0.5;
+    state.cam.yaw = Math.PI * 0.5;
+    state.cam.pitch = 0.04;
+    curRoom.elevator.doorTarget = 0.0; // Physically slide 3D elevator doors SHUT!
+    snapCameraNow();
+  }
+
+  state.elevatorRide = {
+    active: true,
+    swapped: false,
+    startFloor: startNum,
+    endFloor: endNum,
+    targetFloor: floor,
+    elapsed: 0,
+    duration: 1.85
+  };
+
+  const banner = document.getElementById('elevRideBanner');
+  document.getElementById('elevRideArrow').textContent = endNum >= startNum ? '▲' : '▼';
+  document.getElementById('elevRideNum').textContent = String(startNum).padStart(2, '0');
+  document.getElementById('elevRideDest').textContent = `${endNum >= startNum ? 'ASCENDING' : 'DESCENDING'} TO FLOOR ${floor.floorNum} · ${floor.label}`;
+  banner.hidden = false;
+  audio.playElevatorRide();
 }
 
 function openElevatorPanel(room) {
-  if (!room || !room.elevator || state.doorTransition) return;
+  if (!room || !room.elevator || state.doorTransition || state.elevatorRide.active) return;
   clearHeldKeys();
   state.elevatorOpen = true;
   document.getElementById('interactPrompt').hidden = true;
@@ -1668,18 +1697,18 @@ function openElevatorPanel(room) {
   modal.classList.toggle('is-cyber', room.elevator.style === 'cyber');
 
   const curInfo = state.activeInterior;
-  const curFloorObj = room.elevator.floors.find((f) => f.interiorId === room.id) || room.elevator.floors[0];
+  const floors = (curInfo && curInfo.elevatorFloors) || room.elevator.floors;
+  const curFloorObj = floors.find((f) => f.interiorId === room.id) || floors[0];
   document.getElementById('elevLedFloor').textContent = curFloorObj ? curFloorObj.floorNum : '01';
   document.getElementById('elevLedArrow').textContent = curFloorObj && curFloorObj.floorNum === '01' ? '▲' : '▼';
   document.getElementById('elevKicker').textContent = room.elevator.style === 'cyber'
-    ? 'NORTHSTAR CYBER-GLASS LIFT'
-    : 'EXPRESS ARCHITECTURAL ELEVATOR';
+    ? 'NORTHSTAR CYBER-GLASS LIFT · 5 FLOORS'
+    : 'EXPRESS WALK-IN ELEVATOR · 5 FLOORS';
   document.getElementById('elevBuildingTitle').textContent = (curInfo && (curInfo.buildingName || curInfo.name)) || room.title;
 
   const list = document.getElementById('elevFloorsList');
   list.innerHTML = '';
-  // Display highest floor at top, ground/basement at bottom like a real elevator panel!
-  [...room.elevator.floors].reverse().forEach((fl) => {
+  [...floors].reverse().forEach((fl) => {
     const isCur = fl.interiorId === room.id;
     const btn = document.createElement('button');
     btn.type = 'button';
@@ -1702,9 +1731,269 @@ function openElevatorPanel(room) {
   audio.playValidatorBeep();
 }
 
+/* ============================================================================
+   CITY CAR HAILING, DRIVER CONVERSATIONS & 3D INSIDE-CAR PASSENGER RIDES!
+   ============================================================================ */
+function startCarRide(car) {
+  if (!car) return;
+  closeDialogue();
+  clearHeldKeys();
+  state.carRide = { active: true, car };
+  car.playerRiding = true;
+  car.stopped = false;
+  state.player.aboardTrain = false;
+  state.player.seated = false;
+  state.cam.yaw = car.dir > 0 ? 0 : Math.PI;
+  state.cam.pitch = 0.03;
+  setCameraMode('first', true); // Put player straight into realistic Inside-Car Passenger Cockpit View!
+  document.getElementById('carRideKicker').textContent = `${car.carLabel.toUpperCase()} · ${car.city.toUpperCase()}`;
+  document.getElementById('carRideDriver').textContent = `Driver: ${car.driver.name}`;
+  document.getElementById('carRideHud').hidden = false;
+  audio.playDoorSwing(true);
+  announcePA(`Hopped into ${car.driver.name}'s ${car.carLabel}! Press V for Car/Chase Cam, T to chat, or E to step out.`);
+}
+
+function exitCarRide() {
+  if (!state.carRide.active || !state.carRide.car) return;
+  const car = state.carRide.car;
+  car.playerRiding = false;
+  car.stopped = true;
+  car.stopTimer = 5.0;
+  state.carRide = { active: false, car: null };
+  world.carCabinRig.visible = false;
+  document.getElementById('carRideHud').hidden = true;
+  // Step cleanly onto the nearest safe sidewalk beside the lane!
+  const dropX = car.x < 50 ? (car.x < 22 ? 13.4 : 30.8) : (car.x < 76 ? 67.2 : 84.8);
+  state.player.pos.x = dropX;
+  state.player.pos.y = 0.16;
+  state.player.pos.z = car.z;
+  state.player.velY = 0;
+  state.player.onGround = true;
+  audio.playDoorSwing(false);
+  announcePA(`Stepped out of ${car.driver.name}'s ${car.carLabel} onto the sidewalk.`);
+}
+
+function chatWithCarDriver(car, isInsideCar = false) {
+  if (!car || !car.driver) return;
+  const d = car.driver;
+  const line = d.lines[car.dialogueIdx % d.lines.length];
+  car.dialogueIdx = (car.dialogueIdx + 1) % d.lines.length;
+  openDialogue(
+    { name: d.name, initials: d.initials, accent: d.accent, role: d.role },
+    line,
+    {
+      topicLabel: 'Keep Chatting',
+      onTopic: () => {
+        const nextLine = d.lines[car.dialogueIdx % d.lines.length];
+        car.dialogueIdx = (car.dialogueIdx + 1) % d.lines.length;
+        typeDialogueText(nextLine);
+      },
+      primaryLabel: isInsideCar ? 'Stop & Step Out' : `Hop In & Ride with ${d.name.split(' ')[0]}`,
+      onPrimary: () => {
+        if (isInsideCar) { closeDialogue(); exitCarRide(); }
+        else startCarRide(car);
+      }
+    }
+  );
+}
+
+/* ============================================================================
+   LIVE IN-BUILDING ACTIVITIES: STOCK TRADING, 8-PAD BEAT STUDIO, ARCADE DX
+   ============================================================================ */
+const STOCK_MARKET = [
+  { sym: 'NWT', name: 'Nowhere Transportation', price: 142, prev: 142, shares: 0 },
+  { sym: 'APX', name: 'Apex Coffee Roasters', price: 68, prev: 68, shares: 0 },
+  { sym: 'CPY', name: "Uma's Capybara Sanctuary", price: 94, prev: 94, shares: 0 },
+  { sym: 'NST', name: 'Northstar Energy Grid', price: 210, prev: 210, shares: 0 },
+  { sym: 'MRD', name: 'Meridian Grand Hotels', price: 115, prev: 115, shares: 0 }
+];
+let stockTickInterval = null;
+
+function renderStockTerminal() {
+  const rows = document.getElementById('stockRows');
+  if (!rows) return;
+  let portVal = 0;
+  STOCK_MARKET.forEach((s) => { portVal += s.price * s.shares; });
+  document.getElementById('stockCashVal').textContent = `${quests.credits} CR`;
+  document.getElementById('stockPortVal').textContent = `${portVal} CR`;
+  rows.innerHTML = '';
+  STOCK_MARKET.forEach((s) => {
+    const diff = s.price - s.prev;
+    const row = document.createElement('div');
+    row.className = 'stock-row';
+    row.innerHTML = `
+      <div><span class="stock-sym">${s.sym} (${s.shares} sh)</span><span class="stock-name">${s.name}</span></div>
+      <div class="stock-price">${s.price} CR</div>
+      <div class="stock-chg ${diff >= 0 ? 'is-up' : 'is-down'}">${diff >= 0 ? '+' : ''}${diff}</div>
+      <div class="stock-btns">
+        <button type="button" class="stock-btn is-buy" data-act="buy">BUY</button>
+        <button type="button" class="stock-btn is-sell" data-act="sell">SELL</button>
+      </div>
+    `;
+    row.querySelector('[data-act="buy"]').addEventListener('click', () => {
+      if (quests.credits < s.price) { announcePA(`Need ${s.price} CR to buy 1 share of ${s.sym}.`); return; }
+      quests.credits -= s.price;
+      s.shares += 1;
+      audio.playValidatorBeep();
+      updateQuestTrackerUI();
+      renderStockTerminal();
+    });
+    row.querySelector('[data-act="sell"]').addEventListener('click', () => {
+      if (s.shares <= 0) return;
+      s.shares -= 1;
+      quests.credits += s.price;
+      audio.playServiceBell();
+      updateQuestTrackerUI();
+      renderStockTerminal();
+    });
+    rows.appendChild(row);
+  });
+}
+
+function openStockTerminal() {
+  clearHeldKeys();
+  state.activityOpen = 'stocks';
+  document.getElementById('stockModal').hidden = false;
+  renderStockTerminal();
+  if (stockTickInterval) clearInterval(stockTickInterval);
+  stockTickInterval = setInterval(() => {
+    STOCK_MARKET.forEach((s) => {
+      s.prev = s.price;
+      const delta = Math.round((Math.random() - 0.48) * Math.max(4, s.price * 0.08));
+      s.price = Math.max(20, s.price + delta);
+    });
+    if (state.activityOpen === 'stocks') renderStockTerminal();
+  }, 1500);
+}
+
+const BEAT_PADS = [
+  { key: '1', label: 'SUB KICK', kind: 'dj' },
+  { key: '2', label: 'CRISP SNARE', kind: 'metal' },
+  { key: '3', label: 'HI-HAT', kind: 'arcade' },
+  { key: '4', label: '808 DROP', kind: 'foghorn' },
+  { key: '5', label: 'JAZZ CHORD', kind: 'jazz' },
+  { key: '6', label: 'ANALOG SYNTH', kind: 'synth' },
+  { key: '7', label: 'BELL CHIME', kind: 'bell' },
+  { key: '8', label: 'CYBER PULSE', kind: 'dj' }
+];
+
+function triggerBeatPad(idx) {
+  const pad = BEAT_PADS[idx];
+  if (!pad) return;
+  world.triggerClubPulse();
+  if (pad.kind === 'metal') audio.playMetalClank();
+  else if (pad.kind === 'foghorn') audio.playFoghorn();
+  else if (pad.kind === 'bell') audio.playServiceBell();
+  else audio.playSynthChord(pad.kind);
+  const el = document.querySelector(`.beat-pad[data-idx="${idx}"]`);
+  if (el) {
+    el.classList.add('is-lit');
+    setTimeout(() => el.classList.remove('is-lit'), 160);
+  }
+}
+
+function openBeatPadStudio() {
+  clearHeldKeys();
+  state.activityOpen = 'beatpad';
+  const grid = document.getElementById('beatPadGrid');
+  if (grid && !grid.children.length) {
+    BEAT_PADS.forEach((p, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'beat-pad';
+      btn.dataset.idx = String(idx);
+      btn.innerHTML = `<kbd>${p.key}</kbd><span>${p.label}</span>`;
+      btn.addEventListener('click', () => triggerBeatPad(idx));
+      grid.appendChild(btn);
+    });
+  }
+  document.getElementById('beatPadModal').hidden = false;
+}
+
+const arcadeState = { pos: 0, dir: 1, speed: 1.15, score: 0, best: 0, zoneStart: 40, zoneWidth: 20 };
+
+function openArcadeCabinet() {
+  clearHeldKeys();
+  state.activityOpen = 'arcade';
+  arcadeState.score = 0;
+  arcadeState.speed = 1.15;
+  arcadeState.zoneStart = 38;
+  arcadeState.zoneWidth = 22;
+  document.getElementById('arcadeScoreVal').textContent = '0';
+  document.getElementById('arcadeBestVal').textContent = String(arcadeState.best);
+  document.getElementById('arcadeTargetZone').style.left = `${arcadeState.zoneStart}%`;
+  document.getElementById('arcadeTargetZone').style.width = `${arcadeState.zoneWidth}%`;
+  document.getElementById('arcadeStatus').textContent = 'PRESS SPACE OR CLICK LOCK SIGNAL INSIDE THE CYAN ZONE (+25 CR PER HIT!)';
+  document.getElementById('arcadeModal').hidden = false;
+}
+
+function hitArcadeReflex() {
+  if (state.activityOpen !== 'arcade') return;
+  const hit = arcadeState.pos >= arcadeState.zoneStart && arcadeState.pos <= (arcadeState.zoneStart + arcadeState.zoneWidth);
+  if (hit) {
+    arcadeState.score += 100;
+    arcadeState.best = Math.max(arcadeState.best, arcadeState.score);
+    arcadeState.speed = Math.min(2.6, arcadeState.speed + 0.14);
+    arcadeState.zoneStart = 12 + Math.floor(Math.random() * 62);
+    arcadeState.zoneWidth = Math.max(12, 22 - Math.floor(arcadeState.score / 200) * 2);
+    quests.credits += 25;
+    updateQuestTrackerUI();
+    audio.playSynthChord('arcade');
+    document.getElementById('arcadeScoreVal').textContent = String(arcadeState.score);
+    document.getElementById('arcadeBestVal').textContent = String(arcadeState.best);
+    document.getElementById('arcadeTargetZone').style.left = `${arcadeState.zoneStart}%`;
+    document.getElementById('arcadeTargetZone').style.width = `${arcadeState.zoneWidth}%`;
+    document.getElementById('arcadeStatus').textContent = `DIRECT HIT!! +25 CREDITS (STREAK ${arcadeState.score} PTS!)`;
+  } else {
+    arcadeState.score = 0;
+    arcadeState.speed = 1.15;
+    audio.playMetalClank();
+    document.getElementById('arcadeScoreVal').textContent = '0';
+    document.getElementById('arcadeStatus').textContent = 'MISSED THE SIGNAL — STREAK RESET! TRY AGAIN!';
+  }
+}
+
+function closeAllActivities() {
+  state.activityOpen = null;
+  if (stockTickInterval) { clearInterval(stockTickInterval); stockTickInterval = null; }
+  ['stockModal', 'beatPadModal', 'arcadeModal'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.hidden = true;
+  });
+}
+
 function triggerInteriorProp(prop) {
   if (!prop) return;
-  if (prop.actionType === 'boost') {
+  if (prop.actionType === 'food' && prop.foodId && world.servedFoods[prop.foodId]) {
+    const f = world.servedFoods[prop.foodId];
+    if (!f.served) {
+      f.served = true;
+      f.node.visible = true;
+      audio.playServiceBell();
+      announcePA(prop.message || `Served fresh ${prop.dishName} right onto the counter!`);
+      return;
+    } else {
+      f.served = false;
+      f.node.visible = false;
+      state.hp = 100;
+      state.energy = 100;
+      state.exhausted = false;
+      updateHealthUI();
+      updateEnergyUI();
+      audio.playValidatorBeep();
+      announcePA(`Enjoyed the ${prop.dishName}! Full Health & Sprint Energy restored.`);
+      return;
+    }
+  } else if (prop.actionType === 'stocks') {
+    openStockTerminal();
+    return;
+  } else if (prop.actionType === 'beatpad') {
+    openBeatPadStudio();
+    return;
+  } else if (prop.actionType === 'arcade-game') {
+    openArcadeCabinet();
+    return;
+  } else if (prop.actionType === 'boost') {
     state.hp = 100;
     state.energy = 100;
     state.exhausted = false;
@@ -2192,7 +2481,7 @@ function boardTrainCabin() {
   state.cam.pitch = 0.04;
   setCameraMode('first', true);
   snapCameraNow();
-  announcePA('Aboard NJ Transit 2066A. Walk with WASD/Arrows, press C to sit in a seat, or F to drive.');
+  announcePA('Aboard Nowhere Transportation 2066A. Walk with WASD/Arrows, press C to sit in a seat, or F to drive.');
   return true;
 }
 
@@ -2213,7 +2502,7 @@ function sitInNearestSeat() {
   state.player.yaw = seat.yaw;
   state.cam.yaw = seat.yaw;
   state.cam.pitch = state.cameraMode === 'first' ? 0.02 : 0.16;
-  announcePA('Seated aboard NJ Transit 2066A — recovering energy. Press C or move to stand up.');
+  announcePA('Seated aboard Nowhere Transportation 2066A — recovering energy. Press C or move to stand up.');
   return true;
 }
 
@@ -2228,7 +2517,7 @@ function standUpFromSeat(silent = false) {
 
 function toggleSeatInTrain() {
   if (!state.player.aboardTrain || state.activeInterior || train.manualDrive) {
-    announcePA('Step aboard NJ Transit 2066A to take a passenger seat.');
+    announcePA('Step aboard Nowhere Transportation 2066A to take a passenger seat.');
     return;
   }
   if (state.player.seated) standUpFromSeat();
@@ -2242,7 +2531,7 @@ function toggleManualDrive() {
     return;
   }
   if (!train.manualDrive && (!state.player.aboardTrain || state.activeInterior)) {
-    announcePA('Step aboard NJ Transit 2066A first to take the operator cab controls.');
+    announcePA('Step aboard Nowhere Transportation 2066A first to take the operator cab controls.');
     return;
   }
   if (state.activeInterior) state.activeInterior = null;
@@ -2282,7 +2571,7 @@ function selectCharacter(charId) {
 function detectInteractables() {
   const promptEl = document.getElementById('interactPrompt');
   const inspectorModalOpen = state.encounter.mode === 'prompt' || !document.getElementById('inspectorModal').hidden;
-  if (!state.started || state.dead || state.hudHidden || state.dialogueOpen || state.doorTransition || state.elevatorOpen || inspectorModalOpen || state.encounter.mode === 'fight' || state.hoops.active) {
+  if (!state.started || state.dead || state.hudHidden || state.dialogueOpen || state.doorTransition || state.elevatorOpen || state.elevatorRide.active || state.activityOpen || state.carRide.active || inspectorModalOpen || state.encounter.mode === 'fight' || state.hoops.active) {
     promptEl.hidden = true;
     state.activeAction = null;
     return;
@@ -2382,11 +2671,14 @@ function detectInteractables() {
           };
         }
       }
-    } else if (room.elevator && Math.hypot(px - room.elevator.x, pz - room.elevator.z) < 2.45) {
+    } else if (room.elevator && (Math.hypot(px - room.elevator.x, pz - room.elevator.z) < 2.65 || Math.hypot(px - room.elevator.cabCenterX, pz - room.elevator.cabCenterZ) < 2.25)) {
+      const insideCab = px < room.bounds.minX - 0.05;
       found = {
         key: 'E',
         mood: 'is-kiosk',
-        label: `Use Elevator (${room.elevator.floorLabel} — Select Floor)`,
+        label: insideCab
+          ? `Inside Elevator (${room.elevator.floorLabel}) — Select Floor 1–5`
+          : `Walk Into Elevator / Select Floor 1–5`,
         action: () => openElevatorPanel(room)
       };
     } else if (!room.noStreetExit && Math.hypot(px - room.exitPos.x, pz - room.exitPos.z) < 2.6) {
@@ -2396,10 +2688,14 @@ function detectInteractables() {
     } else if (room.props && room.props.length) {
       for (const prop of room.props) {
         if (Math.hypot(px - prop.x, pz - prop.z) < (prop.radius || 2.3)) {
+          let propLabel = prop.label;
+          if (prop.actionType === 'food' && prop.foodId && world.servedFoods[prop.foodId] && world.servedFoods[prop.foodId].served) {
+            propLabel = `Eat ${prop.dishName} (Served on Counter)`;
+          }
           found = {
             key: 'E',
             mood: prop.mood || 'is-kiosk',
-            label: prop.label,
+            label: propLabel,
             action: () => triggerInteriorProp(prop)
           };
           break;
@@ -2566,12 +2862,35 @@ function detectInteractables() {
     }
   }
 
-  // 6. Open Train Doorway / Cab / Passenger Seats!
+  // 6. Hail & Stop Passing City Cars (Talk to Driver & Ride Inside!)
+  if (!found && !state.activeInterior && !state.player.aboardTrain && !state.carRide.active) {
+    let bestCar = null;
+    let bestD = 5.4;
+    for (const car of world.trafficCars) {
+      const d = Math.hypot(px - car.x, pz - car.z);
+      if (d < bestD) { bestD = d; bestCar = car; }
+    }
+    if (bestCar) {
+      found = {
+        key: 'E',
+        mood: 'is-train',
+        label: `Hail & Talk to ${bestCar.driver.name} (${bestCar.carLabel})`,
+        action: () => {
+          bestCar.stopped = true;
+          bestCar.stopTimer = 25;
+          audio.playHorn();
+          chatWithCarDriver(bestCar, false);
+        }
+      };
+    }
+  }
+
+  // 7. Open Train Doorway / Cab / Passenger Seats!
   if (!found && !state.activeInterior && !state.player.aboardTrain && train.isNearDoorway(px, pz) && train.doorProgress > 0.4) {
     found = {
       key: 'E',
       mood: 'is-train',
-      label: state.player.pos.y < 0.6 ? 'Climb Aboard NJ Transit 2066A' : 'Step Inside NJ Transit 2066A',
+      label: state.player.pos.y < 0.6 ? 'Climb Aboard Nowhere Transportation 2066A' : 'Step Inside Nowhere Transportation 2066A',
       action: boardTrainCabin
     };
   }
@@ -2733,8 +3052,79 @@ function animate(now) {
     || document.getElementById('questDialog').open
     || document.getElementById('wardrobeDialog').open
     || state.elevatorOpen
+    || state.elevatorRide.active
+    || Boolean(state.activityOpen)
     || state.encounter.mode === 'prompt';
   const frozen = !state.started || state.dead || modalOpen || state.dialogueOpen || state.doorTransition;
+
+  // Bulletproof per-frame interior room & NPC visibility sync (fixes Clocktower / all-interiors perspective bleed permanently!)
+  const activeInteriorId = state.activeInterior ? state.activeInterior.interiorId : null;
+  world.setActiveInteriorRoom(activeInteriorId);
+  for (const npc of crowd.npcs) {
+    if (npc.interiorId) {
+      npc.rig.root.visible = Boolean(activeInteriorId && activeInteriorId === npc.interiorId);
+    }
+  }
+
+  // Live 3D Walk-In Elevator Cab Ride Animation (doors slide shut -> floor ticks 01..05 -> swap floor -> doors slide open!)
+  if (state.elevatorRide.active && state.activeInterior) {
+    const ride = state.elevatorRide;
+    ride.elapsed += dt;
+    const frac = clamp(ride.elapsed / 1.45, 0, 1);
+    const curDisplayNum = Math.round(lerp(ride.startFloor, ride.endFloor, frac));
+    const numEl = document.getElementById('elevRideNum');
+    if (numEl) numEl.textContent = String(curDisplayNum).padStart(2, '0');
+
+    if (!ride.swapped && ride.elapsed >= 0.85) {
+      ride.swapped = true;
+      const fl = ride.targetFloor;
+      const targetRoom = world.interiors[fl.interiorId];
+      if (targetRoom) {
+        state.activeInterior.interiorId = fl.interiorId;
+        state.activeInterior.name = fl.label;
+        world.setActiveInteriorRoom(fl.interiorId);
+        if (targetRoom.elevator) {
+          targetRoom.elevator.doorProgress = 0.0;
+          targetRoom.elevator.doorTarget = 0.0;
+          state.player.pos.x = targetRoom.elevator.cabCenterX;
+          state.player.pos.y = 0.08;
+          state.player.pos.z = targetRoom.elevator.cabCenterZ;
+        } else {
+          state.player.pos.x = targetRoom.spawn.x;
+          state.player.pos.y = targetRoom.spawn.y;
+          state.player.pos.z = targetRoom.spawn.z;
+        }
+        state.player.yaw = Math.PI * 0.5;
+        state.cam.yaw = Math.PI * 0.5;
+        snapCameraNow();
+        quests.onEnterInterior(fl.interiorId);
+        updateQuestTrackerUI();
+      }
+    }
+    if (ride.swapped && ride.elapsed >= 1.42) {
+      const arrivedRoom = world.interiors[state.activeInterior.interiorId];
+      if (arrivedRoom && arrivedRoom.elevator && arrivedRoom.elevator.doorTarget < 0.5) {
+        arrivedRoom.elevator.doorTarget = 1.0; // Physically slide 3D elevator doors OPEN!
+        audio.playDoorChime(true);
+        const banner = document.getElementById('elevRideBanner');
+        if (banner) banner.hidden = true;
+      }
+    }
+    if (ride.elapsed >= ride.duration) {
+      state.elevatorRide.active = false;
+      const fl = ride.targetFloor;
+      announcePA(`Arrived at Floor ${fl.floorNum} · ${fl.label}. Step out of the elevator!`);
+    }
+  }
+
+  // Live Playable Arcade Cabinet Cursor Oscillation
+  if (state.activityOpen === 'arcade') {
+    arcadeState.pos += arcadeState.dir * arcadeState.speed * 78 * dt;
+    if (arcadeState.pos >= 96) { arcadeState.pos = 96; arcadeState.dir = -1; }
+    else if (arcadeState.pos <= 0) { arcadeState.pos = 0; arcadeState.dir = 1; }
+    const cursorEl = document.getElementById('arcadeCursor');
+    if (cursorEl) cursorEl.style.left = `${arcadeState.pos.toFixed(1)}%`;
+  }
 
   if (state.encounter.punchCooldown > 0) state.encounter.punchCooldown = Math.max(0, state.encounter.punchCooldown - dt);
   if (state.encounter.blockTimer > 0) state.encounter.blockTimer = Math.max(0, state.encounter.blockTimer - dt);
@@ -2788,7 +3178,7 @@ function animate(now) {
   const wantsSprint = !!(state.keys['ShiftLeft'] || state.keys['ShiftRight']);
   let sprinting = false;
 
-  if (!frozen && !train.manualDrive) {
+  if (!frozen && !train.manualDrive && !state.carRide.active) {
     let fInput = 0, rInput = 0;
     if (state.keys['KeyW'] || state.keys['ArrowUp']) fInput += 1;
     if (state.keys['KeyS'] || state.keys['ArrowDown']) fInput -= 1;
@@ -2959,15 +3349,16 @@ function animate(now) {
       const py = state.player.pos.y;
       const pz = state.player.pos.z;
 
-      // 1. Struck by moving NJ Transit 2066A on the tracks!
+      // 1. Struck by moving Nowhere Transportation 2066A on the tracks!
       if (Math.abs(train.velocity) > 3.2 && Math.abs(px) < 1.52 && Math.abs(pz - train.z) < 13.3 && py < 2.2) {
-        triggerGameOver('Struck by NJ Transit 2066A on the active light-rail tracks.');
+        triggerGameOver('Struck by Nowhere Transportation 2066A on the active light-rail tracks.');
       }
 
       // 2. Hit by moving AI city traffic on Nowhere Boulevard (Downtown) OR Starlight Avenue (Northstar City)!
       const inTrafficZone = (pz >= 1320 && pz <= 1890) || (pz >= 3060 && pz <= 3960);
-      if (!state.dead && inTrafficZone && py < 1.45) {
+      if (!state.dead && !state.carRide.active && inTrafficZone && py < 1.45) {
         for (const car of world.trafficCars) {
+          if (car.stopped || car.curSpeed < 2.0) continue;
           if (Math.abs(px - car.x) < 1.38 && Math.abs(pz - car.z) < 2.65) {
             state.player.pos.x += (px >= car.x ? 2.4 : -2.4);
             state.player.velY = 3.2;
@@ -2997,9 +3388,23 @@ function animate(now) {
     }
   }
 
+  // Sync Rideable City Car Passenger Position & 3D Car Cockpit Interior Rig!
+  if (state.carRide.active && state.carRide.car) {
+    const car = state.carRide.car;
+    state.player.pos.x = car.x - car.dir * 0.42;
+    state.player.pos.y = 0.25;
+    state.player.pos.z = car.z;
+    state.player.yaw = car.dir > 0 ? 0 : Math.PI;
+    world.carCabinRig.setPos(car.x, 0, car.z);
+    world.carCabinRig.rotation.y = car.dir > 0 ? 0 : Math.PI;
+    world.carCabinRig.visible = (state.cameraMode === 'first');
+  } else if (world.carCabinRig) {
+    world.carCabinRig.visible = false;
+  }
+
   activeRig.root.setPos(state.player.pos.x, state.player.pos.y, state.player.pos.z);
   activeRig.root.rotation.y = state.player.yaw;
-  activeRig.root.visible = state.cameraMode === 'third' && !train.manualDrive;
+  activeRig.root.visible = state.cameraMode === 'third' && !train.manualDrive && !state.carRide.active;
   if (state.hoops.active) {
     const h = state.hoops;
     let bMode = 'dribble';
@@ -3476,19 +3881,62 @@ function animate(now) {
 
   world.updateEnvironment(dt, focusZ, train.z, renderer.env);
   if (state.activeInterior) {
-    renderer.env.fogDensity = 0.0005;
+    // Strictly seal interior sky & fog so outdoor sky/void can NEVER bleed into any building!
+    renderer.env.fogDensity = 0.0004;
+    renderer.env.skyTop = [0.06, 0.07, 0.10];
+    renderer.env.skyMid = [0.06, 0.07, 0.10];
+    renderer.env.skyHor = [0.07, 0.08, 0.11];
+    renderer.env.fogColor = [0.06, 0.07, 0.10];
+    const room = world.interiors[state.activeInterior.interiorId];
+    if (room && room.bounds && !state.elevatorRide.active) {
+      const ev = room.elevator;
+      const inCab = Boolean(ev && state.player.pos.x < room.bounds.minX - 0.05);
+      if (inCab) {
+        state.player.pos.x = clamp(state.player.pos.x, ev.cabBounds.minX, ev.cabBounds.maxX);
+        state.player.pos.z = clamp(state.player.pos.z, ev.cabBounds.minZ, ev.cabBounds.maxZ);
+      } else {
+        state.player.pos.x = clamp(state.player.pos.x, room.bounds.minX, room.bounds.maxX);
+        state.player.pos.z = clamp(state.player.pos.z, room.bounds.minZ, room.bounds.maxZ);
+      }
+    }
   }
   quests.update(state.player.pos, nearestSt, train, Boolean(state.activeInterior));
   updateQuestTrackerUI();
 
   if (document.getElementById('mapDialog').open) drawSystemMapCanvas();
 
-  // Camera Perspective Calculation (1st Person & 3rd Person only!)
+  // Camera Perspective Calculation (1st Person & 3rd Person only, including Inside-Car Cockpit & Chase!)
   const pPos = state.player.pos;
   const targetH = state.player.seated ? 1.12 : 1.48;
   let camTarget = { x: pPos.x, y: pPos.y + targetH, z: pPos.z };
 
-  if (train.manualDrive && state.cameraMode === 'first') {
+  if (state.carRide.active && state.carRide.car) {
+    const car = state.carRide.car;
+    if (state.cameraMode === 'first') {
+      // Realistic Inside-the-Car Passenger Cockpit View (dashboard, steering wheel, seated driver beside you!)
+      const vib = Math.sin(now * 0.018) * 0.006;
+      const eyeX = car.x - car.dir * 0.42;
+      const eyeY = 1.24 + vib;
+      const eyeZ = car.z - car.dir * 0.08;
+      state.cam.eye = { x: eyeX, y: eyeY, z: eyeZ };
+      camTarget = {
+        x: eyeX + Math.sin(state.cam.yaw) * Math.cos(state.cam.pitch) * 14,
+        y: eyeY - Math.sin(state.cam.pitch) * 14,
+        z: eyeZ + Math.cos(state.cam.yaw) * Math.cos(state.cam.pitch) * 14
+      };
+    } else {
+      // Smooth 3rd-Person Chase Camera behind the City Car
+      const dist = 6.2;
+      const tx = car.x - Math.sin(state.cam.yaw) * Math.cos(state.cam.pitch) * dist;
+      const ty = clamp(2.1 + Math.sin(state.cam.pitch) * dist, 1.1, 8.0);
+      const tz = car.z - Math.cos(state.cam.yaw) * Math.cos(state.cam.pitch) * dist;
+      const k = Math.min(1, dt * 10);
+      state.cam.eye.x = lerp(state.cam.eye.x, tx, k);
+      state.cam.eye.y = lerp(state.cam.eye.y, ty, k);
+      state.cam.eye.z = lerp(state.cam.eye.z, tz, k);
+      camTarget = { x: car.x, y: 1.2, z: car.z };
+    }
+  } else if (train.manualDrive && state.cameraMode === 'first') {
     // 1st-Person Operator Cab Windshield View when driving 2066A
     const sway = Math.abs(train.velocity) > 2 ? Math.sin(now * 0.008) * 0.02 : 0;
     state.cam.eye = { x: sway, y: PLATFORM_Y + 1.56, z: train.z + 11.45 };
@@ -3539,7 +3987,8 @@ function animate(now) {
   } else {
     // 1st-Person Eye-Level POV (platforms, city, interiors & seated/standing inside 2066A!)
     const bob = (moveSpeed > 0.1 && state.player.onGround && !state.player.seated) ? Math.sin(state.cam.headBob) * (sprinting ? 0.068 : 0.042) : 0;
-    const eyeY = pPos.y + (state.player.seated ? 1.24 : 1.66) + bob;
+    const elevVib = state.elevatorRide.active ? Math.sin(now * 0.045) * 0.012 : 0;
+    const eyeY = pPos.y + (state.player.seated ? 1.24 : 1.66) + bob + elevVib;
     state.cam.eye = { x: pPos.x, y: eyeY, z: pPos.z };
     camTarget = {
       x: pPos.x + Math.sin(state.cam.yaw) * Math.cos(state.cam.pitch) * 10,
@@ -3688,18 +4137,18 @@ function dispatchOrCallTrain() {
   if (inTrainNow) {
     const next = train.departNextStation(audio);
     updateDriveButtonUI();
-    announcePA(`NJ Transit 2066A departing for ${next.name}.`);
+    announcePA(`Nowhere Transportation 2066A departing for ${next.name}.`);
     return;
   }
   // Outside the train: ALWAYS call Train 2066A to your nearest station!
   const nearest = getNearestStation(state.activeInterior ? state.activeInterior.returnZ : state.player.pos.z);
   if (Math.abs(train.z - nearest.z) < 22 && Math.abs(train.velocity) < 0.8) {
     if (!train.doorsOpen) train.setDoors(true, audio);
-    announcePA(`NJ Transit 2066A is already waiting at ${nearest.name} platform — doors open for boarding!`);
+    announcePA(`Nowhere Transportation 2066A is already waiting at ${nearest.name} platform — doors open for boarding!`);
   } else {
     train.dispatchToStation(nearest.id, audio);
     updateDriveButtonUI();
-    announcePA(`Called NJ Transit 2066A express to ${nearest.name}.`);
+    announcePA(`Called Nowhere Transportation 2066A express to ${nearest.name}.`);
   }
 }
 
@@ -3720,14 +4169,37 @@ window.addEventListener('keydown', (e) => {
     return;
   }
 
+  if (e.code === 'Escape' && state.activityOpen) { closeAllActivities(); return; }
   if (e.code === 'Escape' && state.elevatorOpen) { closeElevatorPanel(); return; }
   if (e.code === 'Escape' && state.hoops.active) { endPickupBasketball(); return; }
   if (e.code === 'Escape' && state.dialogueOpen) { closeDialogue(); return; }
+  if (state.activityOpen === 'arcade') {
+    if (e.code === 'Space' && !e.repeat) hitArcadeReflex();
+    return;
+  }
+  if (state.activityOpen === 'beatpad') {
+    const m = /^Digit([1-8])$/.exec(e.code);
+    if (m) triggerBeatPad(parseInt(m[1], 10) - 1);
+    return;
+  }
+  if (state.activityOpen) return;
   if (state.dialogueOpen) {
     if (e.code === 'KeyE' || e.code === 'Enter' || e.code === 'Space') {
       if (finishDialogueTyping()) return;
       if (state.dialoguePrimaryAction) state.dialoguePrimaryAction();
       else closeDialogue();
+    }
+    return;
+  }
+
+  // Riding inside a City Car: E to exit onto sidewalk, T to chat with the driver, V to toggle Inside/Chase camera!
+  if (state.carRide.active) {
+    if (e.code === 'KeyE') { exitCarRide(); return; }
+    if (e.code === 'KeyT') { chatWithCarDriver(state.carRide.car, true); return; }
+    if (e.code === 'KeyV') {
+      const idx = CAM_MODES.indexOf(state.cameraMode);
+      setCameraMode(CAM_MODES[(idx + 1) % CAM_MODES.length]);
+      return;
     }
     return;
   }
@@ -3783,7 +4255,7 @@ window.addEventListener('keydown', (e) => {
       return;
     }
     if (state.activeInterior || (!state.player.aboardTrain && !train.manualDrive)) {
-      announcePA('Step aboard NJ Transit 2066A to operate the sliding doors.');
+      announcePA('Step aboard Nowhere Transportation 2066A to operate the sliding doors.');
       return;
     }
     const ok = train.setDoors(!train.doorsOpen, audio);
@@ -3890,7 +4362,7 @@ document.getElementById('dossierRideBtn').addEventListener('click', () => {
   if (!boardTrainCabin()) return;
   train.dispatchToStation(st.id, audio);
   updateDriveButtonUI();
-  announcePA(`NJ Transit 2066A departing express for ${st.name}.`);
+  announcePA(`Nowhere Transportation 2066A departing express for ${st.name}.`);
 });
 
 const initialSave = readSavedGame();
@@ -3961,7 +4433,7 @@ document.getElementById('doorsToggleBtn').addEventListener('click', () => {
     return;
   }
   if (state.activeInterior || (!state.player.aboardTrain && !train.manualDrive)) {
-    announcePA('Step aboard NJ Transit 2066A to operate the sliding doors.');
+    announcePA('Step aboard Nowhere Transportation 2066A to operate the sliding doors.');
     return;
   }
   const ok = train.setDoors(!train.doorsOpen, audio);
@@ -4127,6 +4599,22 @@ muteAllBtn.addEventListener('click', () => {
 
 const elevCloseBtn = document.getElementById('elevCloseBtn');
 if (elevCloseBtn) elevCloseBtn.addEventListener('click', closeElevatorPanel);
+
+const carChatBtn = document.getElementById('carChatBtn');
+if (carChatBtn) carChatBtn.addEventListener('click', () => { if (state.carRide.active) chatWithCarDriver(state.carRide.car, true); });
+const carViewBtn = document.getElementById('carViewBtn');
+if (carViewBtn) carViewBtn.addEventListener('click', () => setCameraMode(state.cameraMode === 'first' ? 'third' : 'first'));
+const carExitBtn = document.getElementById('carExitBtn');
+if (carExitBtn) carExitBtn.addEventListener('click', exitCarRide);
+
+const closeStockBtn = document.getElementById('closeStockBtn');
+if (closeStockBtn) closeStockBtn.addEventListener('click', closeAllActivities);
+const closeBeatPadBtn = document.getElementById('closeBeatPadBtn');
+if (closeBeatPadBtn) closeBeatPadBtn.addEventListener('click', closeAllActivities);
+const closeArcadeBtn = document.getElementById('closeArcadeBtn');
+if (closeArcadeBtn) closeArcadeBtn.addEventListener('click', closeAllActivities);
+const arcadeHitBtn = document.getElementById('arcadeHitBtn');
+if (arcadeHitBtn) arcadeHitBtn.addEventListener('click', hitArcadeReflex);
 
 initWardrobeUI();
 updateQuestTrackerUI();
