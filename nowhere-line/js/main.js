@@ -5969,35 +5969,70 @@ function animate(now) {
 
     const fwdX = Math.cos(br.yaw);
     const fwdZ = -Math.sin(br.yaw);
-    let nx = clamp(br.x + fwdX * br.speed * dt, 32.8, 248.0);
-    let nz = clamp(br.z + fwdZ * br.speed * dt, 922.0, 1238.0);
+    const BOAT_RAD = 2.65;
+    const totalDx = fwdX * br.speed * dt;
+    const totalDz = fwdZ * br.speed * dt;
+    const steps = Math.max(1, Math.ceil(Math.hypot(totalDx, totalDz) / 0.35));
+    let nx = br.x;
+    let nz = br.z;
+    let collided = false;
 
-    // Solid collision around Lighthouse Rock (48, 1055) & ALL 5 Harbor Bay Island shorelines!
-    const dLh = Math.hypot(nx - 48, nz - 1055);
-    if (dLh < 10.6) {
-      const k = 10.6 / (dLh || 0.01);
-      nx = 48 + (nx - 48) * k;
-      nz = 1055 + (nz - 1055) * k;
-      br.speed *= 0.6;
-    }
+    const boatObstacles = [
+      // Harbor Pier main deck
+      { minX: 6.0, maxX: 30.6, minZ: 1064.5, maxZ: 1095.5 },
+      // Second moored wooden runabout alongside pier
+      { minX: 30.5, maxX: 35.1, minZ: 1086.2, maxZ: 1088.8 },
+      // Lighthouse Footbridge (South & East spans)
+      { minX: 22.4, maxX: 27.9, minZ: 1052.2, maxZ: 1066.5 },
+      { minX: 24.5, maxX: 45.8, minZ: 1052.0, maxZ: 1058.0 }
+    ];
     if (world.harborIslands) {
       for (const isl of world.harborIslands) {
-        const minR = isl.radius + 3.2;
-        const dIsl = Math.hypot(nx - isl.cx, nz - isl.cz);
-        if (dIsl < minR) {
-          const k = minR / (dIsl || 0.01);
-          nx = isl.cx + (nx - isl.cx) * k;
-          nz = isl.cz + (nz - isl.cz) * k;
-          br.speed *= 0.6;
-        }
+        boatObstacles.push(isl.jetty);
       }
     }
-    // Keep clear of Lighthouse Footbridge (x: 24..46, z: 1051..1066)
-    if (nx < 46.5 && nz >= 1050.5 && nz <= 1066.5) {
-      if (Math.abs(nz - 1066.5) < Math.abs(nz - 1050.5)) nz = 1066.5;
-      else nz = 1050.5;
-      br.speed *= 0.65;
+    const boatCircles = [
+      // Harbor Lighthouse rocky breakwater
+      { x: 48, z: 1055, r: 9.2 + BOAT_RAD },
+      // Bay sailboats
+      { x: 42, z: 1110, r: 3.4 + BOAT_RAD },
+      { x: 64, z: 1086, r: 3.4 + BOAT_RAD },
+      { x: 56, z: 1030, r: 3.4 + BOAT_RAD },
+      // Cannon Cove floating target buoys
+      { x: 214, z: 1013, r: 1.4 + BOAT_RAD },
+      { x: 218, z: 1018, r: 1.4 + BOAT_RAD },
+      { x: 214, z: 1023, r: 1.4 + BOAT_RAD }
+    ];
+    if (world.harborIslands) {
+      for (const isl of world.harborIslands) {
+        boatCircles.push({ x: isl.cx, z: isl.cz, r: isl.radius + 2.4 + BOAT_RAD });
+      }
     }
+
+    for (let s = 0; s < steps; s++) {
+      nx = clamp(nx + totalDx / steps, 32.4, 260.0);
+      nz = clamp(nz + totalDz / steps, 922.0, 1238.0);
+      for (let pass = 0; pass < 3; pass++) {
+        for (const b of boatObstacles) {
+          const r = pushOutOfBox(nx, nz, b, BOAT_RAD);
+          if (r.x !== nx || r.z !== nz) collided = true;
+          nx = r.x; nz = r.z;
+        }
+        for (const c of boatCircles) {
+          const dx = nx - c.x, dz = nz - c.z;
+          const d = Math.hypot(dx, dz);
+          if (d < c.r) {
+            const k = c.r / (d || 0.01);
+            nx = c.x + dx * k;
+            nz = c.z + dz * k;
+            collided = true;
+          }
+        }
+        nx = clamp(nx, 32.4, 260.0);
+        nz = clamp(nz, 922.0, 1238.0);
+      }
+    }
+    if (collided) br.speed *= 0.55;
     br.x = nx;
     br.z = nz;
 
