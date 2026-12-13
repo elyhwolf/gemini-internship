@@ -1,8 +1,8 @@
-import { TransitAudio } from './audio.js?v=27';
-import { OUTFIT_PRESETS, PLAYER_PROFILES, createCommuterCrowd, createHumanRig } from './characters.js?v=27';
-import { Node3D, Renderer3D, clamp, lerp } from './gl.js?v=27';
-import { QUEST_DEFS, QuestManager } from './quests.js?v=27';
-import { LightRail2066A } from './train.js?v=27';
+import { TransitAudio } from './audio.js?v=28';
+import { OUTFIT_PRESETS, PLAYER_PROFILES, createCommuterCrowd, createHumanRig } from './characters.js?v=28';
+import { Node3D, Renderer3D, clamp, lerp } from './gl.js?v=28';
+import { QUEST_DEFS, QuestManager } from './quests.js?v=28';
+import { LightRail2066A } from './train.js?v=28';
 import {
   LOOP_SHIFT_Z,
   LOOP_WRAP_NORTH_Z,
@@ -21,7 +21,7 @@ import {
   getNearestStation,
   getStationById,
   isInAnyTunnel
-} from './world.js?v=27';
+} from './world.js?v=28';
 
 const CAM_MODES = ['third', 'first'];
 
@@ -1744,7 +1744,8 @@ function startCarRide(car) {
   state.player.aboardTrain = false;
   state.player.seated = false;
   state.cam.yaw = car.dir > 0 ? 0 : Math.PI;
-  state.cam.pitch = 0.03;
+  state.cam.pitch = 0.05;
+  if (world.carCabinRig && world.carCabinRig.syncForCar) world.carCabinRig.syncForCar(car);
   setCameraMode('first', true); // Put player straight into realistic Inside-Car Passenger Cockpit View!
   document.getElementById('carRideKicker').textContent = `${car.carLabel.toUpperCase()} · ${car.city.toUpperCase()}`;
   document.getElementById('carRideDriver').textContent = `Driver: ${car.driver.name}`;
@@ -1759,6 +1760,7 @@ function exitCarRide() {
   car.playerRiding = false;
   car.stopped = true;
   car.stopTimer = 5.0;
+  car.node.visible = true;
   state.carRide = { active: false, car: null };
   world.carCabinRig.visible = false;
   document.getElementById('carRideHud').hidden = true;
@@ -3391,13 +3393,16 @@ function animate(now) {
   // Sync Rideable City Car Passenger Position & 3D Car Cockpit Interior Rig!
   if (state.carRide.active && state.carRide.car) {
     const car = state.carRide.car;
-    state.player.pos.x = car.x - car.dir * 0.42;
+    const isInteriorView = state.cameraMode === 'first';
+    state.player.pos.x = car.x - car.dir * 0.44;
     state.player.pos.y = 0.25;
-    state.player.pos.z = car.z;
+    state.player.pos.z = car.z - car.dir * 0.06;
     state.player.yaw = car.dir > 0 ? 0 : Math.PI;
     world.carCabinRig.setPos(car.x, 0, car.z);
     world.carCabinRig.rotation.y = car.dir > 0 ? 0 : Math.PI;
-    world.carCabinRig.visible = (state.cameraMode === 'first');
+    world.carCabinRig.visible = isInteriorView;
+    // Hide the exterior solid car shell while inside the 3D interior cabin so roof/body NEVER clip into the camera!
+    car.node.visible = !isInteriorView;
   } else if (world.carCabinRig) {
     world.carCabinRig.visible = false;
   }
@@ -3913,9 +3918,9 @@ function animate(now) {
   if (state.carRide.active && state.carRide.car) {
     const car = state.carRide.car;
     if (state.cameraMode === 'first') {
-      // Realistic Inside-the-Car Passenger Cockpit View (dashboard, steering wheel, seated driver beside you!)
-      const vib = Math.sin(now * 0.018) * 0.006;
-      const eyeX = car.x - car.dir * 0.42;
+      // Realistic Inside-the-Car Passenger Seat Cockpit View (Right seat: -0.44 local X, looking forward over dash & hood!)
+      const vib = Math.sin(now * 0.018) * (car.curSpeed > 1 ? 0.005 : 0.0015);
+      const eyeX = car.x - car.dir * 0.44;
       const eyeY = 1.24 + vib;
       const eyeZ = car.z - car.dir * 0.08;
       state.cam.eye = { x: eyeX, y: eyeY, z: eyeZ };
@@ -4113,7 +4118,10 @@ function animate(now) {
 
   // Smooth dynamic FOV kick while sprinting OR cruising at high rail speeds!
   const trainSpeedFov = train.manualDrive ? clamp((mph / 110) * 11, 0, 11) : 0;
-  const targetFov = train.manualDrive ? (62 + trainSpeedFov) : (sprinting ? 68.5 : (state.player.seated ? 58.0 : 62.0));
+  const carCockpitFov = (state.carRide.active && state.cameraMode === 'first') ? 73.0 : null;
+  const targetFov = carCockpitFov !== null
+    ? carCockpitFov
+    : (train.manualDrive ? (62 + trainSpeedFov) : (sprinting ? 68.5 : (state.player.seated ? 58.0 : 62.0)));
   state.sprintFov = lerp(state.sprintFov, targetFov, Math.min(1, dt * 8));
 
   if (state.started && !state.dead && now - lastAutoSaveAt > 20000) {

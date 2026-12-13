@@ -1,4 +1,4 @@
-import { Texture2D } from './gl.js?v=27';
+import { Texture2D } from './gl.js?v=28';
 
 function makeCanvas(w, h) {
   const c = document.createElement('canvas');
@@ -1672,5 +1672,141 @@ export function createHeadlightPoolTexture() {
   g.addColorStop(1, 'rgba(255, 230, 175, 0.0)');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 256, 256);
+  return new Texture2D(c, 1, 1);
+}
+
+export function createCarGaugeClusterTexture() {
+  const c = makeCanvas(512, 192);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#070a10';
+  ctx.fillRect(0, 0, 512, 192);
+  ctx.strokeStyle = '#1e293b';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(4, 4, 504, 184);
+
+  const drawDial = (cx, cy, r, label, valueTxt, needleAngle, redline = false) => {
+    const bg = ctx.createRadialGradient(cx, cy, 8, cx, cy, r);
+    bg.addColorStop(0, '#111827');
+    bg.addColorStop(1, '#04070d');
+    ctx.fillStyle = bg;
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+
+    for (let i = 0; i <= 12; i++) {
+      const a = Math.PI * 0.78 + (i / 12) * Math.PI * 1.44;
+      const isRed = redline && i >= 10;
+      ctx.strokeStyle = isRed ? '#ef4444' : '#94a3b8';
+      ctx.lineWidth = i % 2 === 0 ? 3 : 1.6;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(a) * (r - 14), cy + Math.sin(a) * (r - 14));
+      ctx.lineTo(cx + Math.cos(a) * (r - 5), cy + Math.sin(a) * (r - 5));
+      ctx.stroke();
+    }
+    // Glowing cyan/orange needle
+    ctx.strokeStyle = '#ff6b35';
+    ctx.lineWidth = 3.5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + Math.cos(needleAngle) * (r - 16), cy + Math.sin(needleAngle) * (r - 16));
+    ctx.stroke();
+    ctx.fillStyle = '#e2e8f0';
+    ctx.beginPath(); ctx.arc(cx, cy, 6, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = '#38bdf8';
+    ctx.font = '700 18px ui-monospace, Menlo, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(valueTxt, cx, cy + 28);
+    ctx.fillStyle = '#64748b';
+    ctx.font = '700 11px ui-monospace, Menlo, monospace';
+    ctx.fillText(label, cx, cy + 44);
+  };
+
+  drawDial(116, 98, 72, 'RPM x1000', '2.8', Math.PI * 1.32, true);
+  drawDial(396, 98, 72, 'MPH', '38', Math.PI * 1.24, false);
+
+  // Center digital trip computer & Gear D
+  ctx.fillStyle = '#0c1322';
+  ctx.fillRect(204, 24, 104, 144);
+  ctx.strokeStyle = '#1e3a5f';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(204, 24, 104, 144);
+  ctx.fillStyle = '#32d583';
+  ctx.font = '700 34px ui-monospace, Menlo, monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('D', 256, 68);
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '700 12px ui-monospace, Menlo, monospace';
+  ctx.fillText('DRIVE', 256, 88);
+  ctx.fillStyle = '#38bdf8';
+  ctx.fillText('FUEL 84%', 256, 122);
+  ctx.fillStyle = '#1e293b';
+  ctx.fillRect(220, 132, 72, 8);
+  ctx.fillStyle = '#38bdf8';
+  ctx.fillRect(220, 132, 60, 8);
+  ctx.fillStyle = '#cbd5e1';
+  ctx.font = '700 11px ui-monospace, Menlo, monospace';
+  ctx.fillText('70°F · 04218 MI', 256, 158);
+  return new Texture2D(c, 1, 1);
+}
+
+export function createCarInfotainmentTexture() {
+  const c = makeCanvas(512, 288);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#09101d';
+  ctx.fillRect(0, 0, 512, 288);
+
+  // Left half: live glowing city street navigation map
+  ctx.fillStyle = '#0d192b';
+  ctx.fillRect(14, 14, 286, 224);
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.22)';
+  ctx.lineWidth = 2;
+  for (let gx = 40; gx < 290; gx += 46) { ctx.beginPath(); ctx.moveTo(gx, 14); ctx.lineTo(gx, 238); ctx.stroke(); }
+  for (let gy = 40; gy < 238; gy += 42) { ctx.beginPath(); ctx.moveTo(14, gy); ctx.lineTo(300, gy); ctx.stroke(); }
+  // Highlighted route line
+  ctx.strokeStyle = '#38bdf8';
+  ctx.lineWidth = 7;
+  ctx.beginPath(); ctx.moveTo(156, 228); ctx.lineTo(156, 36); ctx.stroke();
+  // Navigation arrow
+  ctx.fillStyle = '#32d583';
+  ctx.beginPath(); ctx.moveTo(156, 124); ctx.lineTo(170, 154); ctx.lineTo(156, 146); ctx.lineTo(142, 154); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#e2e8f0';
+  ctx.font = '700 14px ui-monospace, Menlo, monospace';
+  ctx.fillText('NOWHERE NAV · LIVE', 24, 38);
+
+  // Right half: Radio & Climate
+  ctx.fillStyle = '#101a2e';
+  ctx.fillRect(312, 14, 186, 114);
+  ctx.fillStyle = '#ffae34';
+  ctx.font = '700 13px ui-monospace, Menlo, monospace';
+  ctx.fillText('NOW PLAYING', 326, 40);
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = '700 18px sans-serif';
+  ctx.fillText('Night Drive FM', 326, 68);
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '600 13px sans-serif';
+  ctx.fillText('Nowhere Synth 98.7', 326, 90);
+  ctx.fillStyle = '#1e293b';
+  ctx.fillRect(326, 104, 154, 6);
+  ctx.fillStyle = '#ffae34';
+  ctx.fillRect(326, 104, 96, 6);
+
+  ctx.fillStyle = '#101a2e';
+  ctx.fillRect(312, 140, 186, 98);
+  ctx.fillStyle = '#38bdf8';
+  ctx.font = '700 12px ui-monospace, Menlo, monospace';
+  ctx.fillText('CLIMATE · AUTO', 326, 166);
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = '700 28px ui-monospace, Menlo, monospace';
+  ctx.fillText('70°F   69°F', 326, 206);
+
+  // Bottom dock bar
+  ctx.fillStyle = '#060a12';
+  ctx.fillRect(0, 248, 512, 40);
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '700 13px ui-monospace, Menlo, monospace';
+  ctx.fillText('MAP      AUDIO      PHONE      CLIMATE      5G', 32, 273);
   return new Texture2D(c, 1, 1);
 }

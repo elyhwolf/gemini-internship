@@ -14,7 +14,7 @@ import {
   lerp,
   lerpRGB,
   parseRGB
-} from './gl.js?v=27';
+} from './gl.js?v=28';
 import {
   createAlloyWheelTexture,
   createBallastTexture,
@@ -23,7 +23,9 @@ import {
   createBasketballTexture,
   createBrushedSteelTexture,
   createCarFrontGrilleTexture,
+  createCarGaugeClusterTexture,
   createCarGlassTexture,
+  createCarInfotainmentTexture,
   createCarPaintTexture,
   createConcreteTexture,
   createContactShadowTexture,
@@ -47,7 +49,7 @@ import {
   createTerrainTexture,
   createWaterTexture,
   createWoodPlankTexture
-} from './textures.js?v=27';
+} from './textures.js?v=28';
 
 export const STATION_SPECS = [
   {
@@ -1143,6 +1145,8 @@ export function buildWorld(root) {
       minZ: 1335,
       maxZ: 1885,
       city: 'Nowhere City',
+      bodyColor: downtownCarSpecs[i].color,
+      neonHex: '#f59e0b',
       carLabel: downtownCarSpecs[i].isTaxi ? 'Yellow Cab' : (downtownCarSpecs[i].isSuv ? 'City SUV' : 'City Sedan'),
       driver: DOWNTOWN_DRIVERS[i % DOWNTOWN_DRIVERS.length],
       stopped: false,
@@ -1152,34 +1156,171 @@ export function buildWorld(root) {
     });
   }
 
-  // Realistic 3D Inside-the-Car Interior Cockpit Rig (Dashboard, Glowing Gauges, Steering Wheel, Seated Driver, A-Pillars & Mirror!)
+  // Hyper-Accurate 3D Inside-the-Car Interior Cockpit Rig (US LHD: Driver on Left +X, Passenger Camera on Right -X!)
+  // Includes painted hood & wing mirrors visible outside, sculpted leather dash, glowing speedometer/RPM cluster,
+  // live GPS infotainment screen, AC vents, glovebox, gear shifter, cupholders + coffee cup, 12-segment steering wheel,
+  // articulated driver gripping the wheel, inner door panels, A/B pillars, sun visors, rear-view mirror, seats & dome light!
   const carCabinRig = new Node3D();
   carCabinRig.visible = false;
-  const dashMat = createMaterial({ color: '#141820', roughness: 0.42, metalness: 0.35, doubleSided: true });
-  const trimMat = createMaterial({ color: '#27303f', roughness: 0.32, metalness: 0.55, doubleSided: true });
-  const gaugeMat = createMaterial({ color: '#7dd3fc', emissive: '#38bdf8', emissiveIntensity: 1.9 });
-  const navScreenMat = createMaterial({ color: '#bbf7d0', emissive: '#34d399', emissiveIntensity: 1.5 });
-  const leatherMat = createMaterial({ color: '#1e1b22', roughness: 0.72 });
-  // Main dashboard cowl + glovebox + center console
-  carCabinRig.add(new Mesh3D(geoBox(1.86, 0.46, 0.62), dashMat).setPos(0, 0.86, 0.88));
-  carCabinRig.add(new Mesh3D(geoBox(0.32, 0.42, 1.45), dashMat).setPos(0, 0.62, 0.15));
-  // Glowing digital speedometer cluster (left / driver side) + center GPS nav display!
-  carCabinRig.add(new Mesh3D(geoBox(0.46, 0.16, 0.04), gaugeMat).setPos(-0.46, 1.04, 0.58).setRot(-0.22, 0, 0));
-  carCabinRig.add(new Mesh3D(geoBox(0.30, 0.18, 0.04), navScreenMat).setPos(0, 1.04, 0.60).setRot(-0.18, 0, 0));
-  // Steering wheel & column on left (driver side, x = -0.46)
-  carCabinRig.add(new Mesh3D(geoCylinder(0.04, 0.05, 0.32, 8), trimMat).setPos(-0.46, 0.96, 0.50).setRot(Math.PI * 0.42, 0, 0));
-  carCabinRig.add(new Mesh3D(geoCylinder(0.19, 0.19, 0.035, 16), leatherMat).setPos(-0.46, 1.02, 0.36).setRot(Math.PI * 0.42, 0, 0));
-  // Seated 3D Driver right beside you in the left seat (x = -0.46, z = -0.05)!
-  carCabinRig.add(new Mesh3D(geoBox(0.42, 0.54, 0.24), createMaterial({ color: '#1e293b', roughness: 0.75 })).setPos(-0.46, 0.98, -0.06));
-  carCabinRig.add(new Mesh3D(geoSphere(0.13, 12, 10), createMaterial({ color: '#d6a686', roughness: 0.62 })).setPos(-0.46, 1.38, -0.02));
-  carCabinRig.add(new Mesh3D(geoSphere(0.135, 10, 8), createMaterial({ color: '#1f1916', roughness: 0.85 })).setPos(-0.46, 1.44, -0.04));
-  // Windshield A-pillars, upper roof visor & rear-view mirror
-  [-0.84, 0.84].forEach((px) => {
-    carCabinRig.add(new Mesh3D(geoBox(0.08, 0.78, 0.10), trimMat).setPos(px, 1.36, 0.82).setRot(-0.44, 0, 0));
-    carCabinRig.add(new Mesh3D(geoBox(0.10, 0.62, 1.55), dashMat).setPos(px * 1.04, 0.72, 0.12));
+  const carGaugeTex = createCarGaugeClusterTexture();
+  const carNavTex = createCarInfotainmentTexture();
+
+  const cabHoodMat = createMaterial({ color: '#1e3a5f', roughness: 0.20, metalness: 0.65, doubleSided: true });
+  const cabDashMat = createMaterial({ color: '#14171f', roughness: 0.58, metalness: 0.14, doubleSided: true });
+  const cabLeatherMat = createMaterial({ color: '#1c191e', roughness: 0.68, metalness: 0.08, doubleSided: true });
+  const cabStitchMat = createMaterial({ color: '#2b2630', roughness: 0.62, doubleSided: true });
+  const cabHeadlinerMat = createMaterial({ color: '#252932', roughness: 0.85, doubleSided: true });
+  const cabCarpetMat = createMaterial({ color: '#0f1218', roughness: 0.94, doubleSided: true });
+  const cabChromeMat = createMaterial({ color: '#cbd5e1', roughness: 0.18, metalness: 0.88, doubleSided: true });
+  const cabVentMat = createMaterial({ color: '#0b0e14', roughness: 0.45, metalness: 0.4 });
+  const cabAmbientMat = createMaterial({ color: '#38bdf8', emissive: '#38bdf8', emissiveIntensity: 1.8 });
+  const cabGaugeMat = createMaterial({ map: carGaugeTex, emissive: '#ffffff', emissiveIntensity: 0.92, roughness: 0.2 });
+  const cabNavMat = createMaterial({ map: carNavTex, emissive: '#ffffff', emissiveIntensity: 0.95, roughness: 0.18 });
+  const cabDriverJacketMat = createMaterial({ color: '#1e293b', roughness: 0.72 });
+  const cabDriverSkinMat = createMaterial({ color: '#d8a684', roughness: 0.62 });
+  const cabDriverHairMat = createMaterial({ color: '#1f1916', roughness: 0.84 });
+  const cabMirrorGlassMat = createMaterial({ color: '#8fa4bc', roughness: 0.08, metalness: 0.92 });
+  const cabWindshieldMat = createMaterial({ color: '#8ab4d8', transparent: true, opacity: 0.09, roughness: 0.06, metalness: 0.2, doubleSided: true, depthWrite: false });
+
+  // 1. Exterior Painted Car Hood, Front Fender Shoulders & Wing Mirrors (visible straight out the windshield!)
+  carCabinRig.add(new Mesh3D(geoBox(1.76, 0.12, 1.38), cabHoodMat).setPos(0, 0.86, 1.62).setRot(0.06, 0, 0));
+  carCabinRig.add(new Mesh3D(geoBox(0.24, 0.18, 1.32), cabHoodMat).setPos(0.84, 0.89, 1.56).setRot(0.05, 0, 0));
+  carCabinRig.add(new Mesh3D(geoBox(0.24, 0.18, 1.32), cabHoodMat).setPos(-0.84, 0.89, 1.56).setRot(0.05, 0, 0));
+  // Windshield wipers resting at base of glass
+  carCabinRig.add(new Mesh3D(geoBox(0.56, 0.025, 0.03), cabVentMat).setPos(0.32, 0.95, 1.04).setRot(0, 0.12, 0));
+  carCabinRig.add(new Mesh3D(geoBox(0.52, 0.025, 0.03), cabVentMat).setPos(-0.28, 0.95, 1.02).setRot(0, 0.12, 0));
+  // Exterior Left & Right Side-View Wing Mirrors
+  [1, -1].forEach((s) => {
+    carCabinRig.add(new Mesh3D(geoBox(0.16, 0.05, 0.06), cabDashMat).setPos(s * 0.96, 1.01, 0.62));
+    carCabinRig.add(new Mesh3D(geoBox(0.22, 0.13, 0.10), cabHoodMat).setPos(s * 1.08, 1.05, 0.62));
+    carCabinRig.add(new Mesh3D(geoBox(0.18, 0.10, 0.02), cabMirrorGlassMat).setPos(s * 1.08, 1.05, 0.565));
   });
-  carCabinRig.add(new Mesh3D(geoBox(1.76, 0.08, 1.4), trimMat).setPos(0, 1.66, 0.02));
-  carCabinRig.add(new Mesh3D(geoBox(0.26, 0.08, 0.04), trimMat).setPos(0, 1.50, 0.64));
+
+  // 2. Floor Pan & Footwells
+  carCabinRig.add(new Mesh3D(geoBox(1.80, 0.08, 2.30), cabCarpetMat).setPos(0, 0.28, -0.05));
+
+  // 3. Sculpted Multi-Tier Leather Dashboard, Gauge Binnacle, Infotainment & Glovebox
+  carCabinRig.add(new Mesh3D(geoBox(1.78, 0.34, 0.58), cabDashMat).setPos(0, 0.82, 0.78));
+  carCabinRig.add(new Mesh3D(geoBox(1.78, 0.06, 0.56), cabLeatherMat).setPos(0, 0.99, 0.78)); // Stitched top pad
+  // Glowing ambient LED accent strip across the dashboard
+  carCabinRig.add(new Mesh3D(geoBox(1.72, 0.018, 0.02), cabAmbientMat).setPos(0, 0.935, 0.49));
+  // Driver's Recessed Instrument Cluster Hood (+X = Left side!) + High-Res Gauge Texture
+  carCabinRig.add(new Mesh3D(geoBox(0.54, 0.24, 0.24), cabDashMat).setPos(0.44, 1.05, 0.64));
+  carCabinRig.add(new Mesh3D(geoPlane(0.46, 0.17), cabGaugeMat).setPos(0.44, 1.045, 0.515).setRot(-0.14, Math.PI, 0));
+  // Center Floating Infotainment / Live GPS Navigation Screen
+  carCabinRig.add(new Mesh3D(geoBox(0.38, 0.23, 0.04), cabDashMat).setPos(0, 1.04, 0.54).setRot(-0.12, 0, 0));
+  carCabinRig.add(new Mesh3D(geoPlane(0.35, 0.20), cabNavMat).setPos(0, 1.04, 0.516).setRot(-0.12, Math.PI, 0));
+  // 4 Slatted Chrome-Trimmed AC Air Vents across the dashboard
+  [0.74, 0.14, -0.14, -0.74].forEach((vx) => {
+    carCabinRig.add(new Mesh3D(geoBox(0.16, 0.075, 0.03), cabChromeMat).setPos(vx, 0.88, 0.495));
+    carCabinRig.add(new Mesh3D(geoBox(0.14, 0.055, 0.035), cabVentMat).setPos(vx, 0.88, 0.492));
+  });
+  // Passenger Glovebox with Chrome Latch (directly in front of your seat on the right, x = -0.44)
+  carCabinRig.add(new Mesh3D(geoBox(0.58, 0.24, 0.04), cabStitchMat).setPos(-0.46, 0.72, 0.485));
+  carCabinRig.add(new Mesh3D(geoBox(0.12, 0.025, 0.025), cabChromeMat).setPos(-0.34, 0.79, 0.465));
+
+  // 4. Center Console, Climate Knobs, Automatic Gear Shifter & Coffee Cup in Cupholder!
+  carCabinRig.add(new Mesh3D(geoBox(0.32, 0.34, 1.48), cabDashMat).setPos(0, 0.56, -0.02));
+  carCabinRig.add(new Mesh3D(geoBox(0.28, 0.03, 0.76), cabChromeMat).setPos(0, 0.735, 0.22));
+  // Automatic PRNDL Gear Shifter
+  carCabinRig.add(new Mesh3D(geoCylinder(0.055, 0.075, 0.07, 10), cabLeatherMat).setPos(0, 0.77, 0.28));
+  carCabinRig.add(new Mesh3D(geoCylinder(0.014, 0.014, 0.14, 8), cabChromeMat).setPos(0, 0.84, 0.28).setRot(-0.12, 0, 0));
+  carCabinRig.add(new Mesh3D(geoBox(0.075, 0.055, 0.055), cabLeatherMat).setPos(0, 0.91, 0.27));
+  // Cupholders + Takeaway Coffee Cup right beside you!
+  carCabinRig.add(new Mesh3D(geoCylinder(0.048, 0.048, 0.03, 12), cabVentMat).setPos(-0.07, 0.74, 0.04));
+  carCabinRig.add(new Mesh3D(geoCylinder(0.048, 0.048, 0.03, 12), cabVentMat).setPos(0.07, 0.74, 0.04));
+  carCabinRig.add(new Mesh3D(geoCylinder(0.042, 0.032, 0.13, 12), createMaterial({ color: '#e2e8f0', roughness: 0.55 })).setPos(-0.07, 0.80, 0.04));
+  carCabinRig.add(new Mesh3D(geoCylinder(0.044, 0.044, 0.022, 12), createMaterial({ color: '#18181b', roughness: 0.4 })).setPos(-0.07, 0.87, 0.04));
+  // Padded Center Armrest Lid
+  carCabinRig.add(new Mesh3D(geoBox(0.30, 0.08, 0.56), cabLeatherMat).setPos(0, 0.77, -0.34));
+
+  // 5. Detailed 12-Segment Sculpted Steering Wheel & Column (Left / Driver's side, x = +0.44!)
+  const wheelGroup = new Node3D().setPos(0.44, 0.99, 0.34).setRot(-0.34, 0, 0);
+  const rimR = 0.185;
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    const seg = new Mesh3D(geoBox(0.105, 0.032, 0.032), cabLeatherMat)
+      .setPos(Math.cos(a) * rimR, Math.sin(a) * rimR, 0)
+      .setRot(0, 0, a + Math.PI * 0.5);
+    wheelGroup.add(seg);
+  }
+  // 3 Brushed Aluminum Spokes + Center Airbag Horn Pad
+  wheelGroup.add(new Mesh3D(geoBox(0.34, 0.038, 0.024), cabChromeMat).setPos(0, 0, -0.005));
+  wheelGroup.add(new Mesh3D(geoBox(0.042, 0.17, 0.024), cabChromeMat).setPos(0, -0.09, -0.005));
+  wheelGroup.add(new Mesh3D(geoCylinder(0.068, 0.072, 0.042, 14), cabDashMat).setPos(0, 0, -0.01).setRot(Math.PI * 0.5, 0, 0));
+  wheelGroup.add(new Mesh3D(geoCylinder(0.022, 0.022, 0.048, 12), cabChromeMat).setPos(0, 0, -0.012).setRot(Math.PI * 0.5, 0, 0));
+  carCabinRig.add(wheelGroup);
+  // Steering column & turn-signal/wiper stalks
+  carCabinRig.add(new Mesh3D(geoCylinder(0.045, 0.055, 0.24, 10), cabDashMat).setPos(0.44, 0.95, 0.46).setRot(Math.PI * 0.42, 0, 0));
+  carCabinRig.add(new Mesh3D(geoBox(0.24, 0.02, 0.02), cabDashMat).setPos(0.44, 0.99, 0.44));
+
+  // 6. Articulated Seated 3D Driver Beside You (Left Seat, x = +0.44, gripping the steering wheel!)
+  carCabinRig.add(new Mesh3D(geoBox(0.40, 0.48, 0.22), cabDriverJacketMat).setPos(0.44, 0.94, -0.14).setRot(-0.14, 0, 0));
+  carCabinRig.add(new Mesh3D(geoCylinder(0.06, 0.07, 0.11, 10), cabDriverSkinMat).setPos(0.44, 1.22, -0.12));
+  carCabinRig.add(new Mesh3D(geoSphere(0.115, 14, 12), cabDriverSkinMat).setPos(0.44, 1.33, -0.10));
+  carCabinRig.add(new Mesh3D(geoSphere(0.122, 12, 10), cabDriverHairMat).setPos(0.44, 1.375, -0.125));
+  // Driver's Left & Right Arms reaching forward onto the Steering Wheel at 10-and-2!
+  [1, -1].forEach((side) => {
+    carCabinRig.add(new Mesh3D(geoCylinder(0.048, 0.042, 0.44, 8), cabDriverJacketMat)
+      .setPos(0.44 + side * 0.19, 1.03, 0.10)
+      .setRot(Math.PI * 0.46, 0, side * 0.14));
+    carCabinRig.add(new Mesh3D(geoSphere(0.042, 8, 8), cabDriverSkinMat).setPos(0.44 + side * 0.16, 1.04, 0.31));
+  });
+
+  // 7. Leather Bucket Seats (Driver + Passenger + Rear Bench if you look behind you!)
+  [0.44, -0.44].forEach((sx) => {
+    carCabinRig.add(new Mesh3D(geoBox(0.50, 0.14, 0.54), cabLeatherMat).setPos(sx, 0.56, -0.02));
+    carCabinRig.add(new Mesh3D(geoBox(0.48, 0.62, 0.14), cabLeatherMat).setPos(sx, 0.92, -0.28).setRot(-0.16, 0, 0));
+    carCabinRig.add(new Mesh3D(geoBox(0.24, 0.18, 0.10), cabStitchMat).setPos(sx, 1.30, -0.34));
+  });
+  // Rear bench seat & rear shelf behind front seats
+  carCabinRig.add(new Mesh3D(geoBox(1.56, 0.22, 0.54), cabLeatherMat).setPos(0, 0.56, -0.82));
+  carCabinRig.add(new Mesh3D(geoBox(1.56, 0.58, 0.16), cabLeatherMat).setPos(0, 0.94, -1.08).setRot(-0.18, 0, 0));
+
+  // 8. Sculpted Inner Door Panels (Armrests, Speaker Grilles, Chrome Handles), A/B Pillars, Roof Headliner, Sun Visors & Rear-View Mirror!
+  [1, -1].forEach((s) => {
+    // Inner door card + padded armrest + chrome door handle + speaker grille
+    carCabinRig.add(new Mesh3D(geoBox(0.10, 0.62, 1.92), cabDashMat).setPos(s * 0.90, 0.64, -0.06));
+    carCabinRig.add(new Mesh3D(geoBox(0.14, 0.07, 0.72), cabLeatherMat).setPos(s * 0.85, 0.78, 0.04));
+    carCabinRig.add(new Mesh3D(geoBox(0.03, 0.04, 0.12), cabChromeMat).setPos(s * 0.84, 0.88, 0.28));
+    carCabinRig.add(new Mesh3D(geoCylinder(0.08, 0.08, 0.02, 12), cabVentMat).setPos(s * 0.85, 0.54, 0.36).setRot(0, 0, Math.PI * 0.5));
+    // Slanted Front A-Pillar framing the windshield cleanly
+    carCabinRig.add(new Mesh3D(geoBox(0.075, 0.78, 0.09), cabHeadlinerMat).setPos(s * 0.83, 1.32, 0.76).setRot(-0.56, 0, 0));
+    // Center B-Pillar behind front windows
+    carCabinRig.add(new Mesh3D(geoBox(0.08, 0.76, 0.12), cabHeadlinerMat).setPos(s * 0.87, 1.28, -0.44));
+    // Rear C-Pillar
+    carCabinRig.add(new Mesh3D(geoBox(0.09, 0.72, 0.18), cabHeadlinerMat).setPos(s * 0.84, 1.26, -1.06).setRot(0.32, 0, 0));
+    // Upper roof side rail
+    carCabinRig.add(new Mesh3D(geoBox(0.09, 0.07, 1.85), cabHeadlinerMat).setPos(s * 0.82, 1.61, -0.22));
+    // Folded Sun Visors under windshield header
+    carCabinRig.add(new Mesh3D(geoBox(0.46, 0.04, 0.18), cabHeadlinerMat).setPos(s * 0.42, 1.56, 0.46).setRot(0.24, 0, 0));
+  });
+  // Roof Headliner + Windshield Header + Dome Light + Hanging Rear-View Mirror
+  carCabinRig.add(new Mesh3D(geoBox(1.68, 0.07, 1.72), cabHeadlinerMat).setPos(0, 1.64, -0.28));
+  carCabinRig.add(new Mesh3D(geoBox(1.68, 0.08, 0.14), cabHeadlinerMat).setPos(0, 1.60, 0.56));
+  carCabinRig.add(new Mesh3D(geoBox(0.20, 0.03, 0.10), createMaterial({ color: '#fef3c7', emissive: '#fde68a', emissiveIntensity: 1.6 })).setPos(0, 1.60, 0.24));
+  // Rear-view mirror stalk + housing + reflective glass
+  carCabinRig.add(new Mesh3D(geoCylinder(0.012, 0.012, 0.11, 6), cabDashMat).setPos(0, 1.53, 0.56).setRot(0.3, 0, 0));
+  carCabinRig.add(new Mesh3D(geoBox(0.25, 0.072, 0.032), cabDashMat).setPos(0, 1.48, 0.54));
+  carCabinRig.add(new Mesh3D(geoBox(0.22, 0.056, 0.015), cabMirrorGlassMat).setPos(0, 1.48, 0.522));
+  // Subtle tinted windshield glass pane (leaves city view 100% crisp while giving real glass sheen!)
+  carCabinRig.add(new Mesh3D(geoPlane(1.64, 0.78), cabWindshieldMat).setPos(0, 1.30, 0.78).setRot(-0.56, 0, 0));
+
+  // Warm interior dome PointLight so dashboard, shifter, steering wheel & driver stay richly visible at night!
+  const cabLight = new PointLight3D('#ffedd5', 1.45, 3.8).setPos(0, 1.54, 0.16);
+  carCabinRig.add(cabLight);
+
+  carCabinRig.syncForCar = function syncForCar(car) {
+    if (!car) return;
+    if (car.bodyColor) cabHoodMat.color = parseRGB(car.bodyColor);
+    if (car.neonHex) {
+      cabAmbientMat.color = parseRGB(car.neonHex);
+      cabAmbientMat.emissive = parseRGB(car.neonHex);
+    }
+    if (car.driver && car.driver.accent) {
+      cabDriverJacketMat.color = parseRGB(car.driver.accent);
+    }
+  };
   root.add(carCabinRig);
 
   root.add(cityGroup);
@@ -3288,6 +3429,8 @@ export function buildWorld(root) {
       minZ: 3085,
       maxZ: 3935,
       city: 'Northstar City',
+      bodyColor: neonCarColors[i % neonCarColors.length],
+      neonHex: isCyan ? '#22d3ee' : '#ec4899',
       carLabel: i % 3 === 0 ? 'Cyber SUV' : 'Cyber Coupe',
       driver: NORTHSTAR_DRIVERS[i % NORTHSTAR_DRIVERS.length],
       stopped: false,
