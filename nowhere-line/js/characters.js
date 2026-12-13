@@ -1,6 +1,6 @@
-import { Mesh3D, Node3D, createMaterial, geoBox, geoCone, geoCylinder, geoPlane, geoSphere, parseRGB } from './gl.js?v=20';
-import { createContactShadowTexture, createDenimTexture, createFabricWeaveTexture, createHumanFaceTexture } from './textures.js?v=20';
-import { PLATFORM_Y, STATION_SPECS } from './world.js?v=20';
+import { Mesh3D, Node3D, createMaterial, geoBox, geoCone, geoCylinder, geoPlane, geoSphere, parseRGB } from './gl.js?v=22';
+import { createContactShadowTexture, createDenimTexture, createFabricWeaveTexture, createHumanFaceTexture } from './textures.js?v=22';
+import { PLATFORM_Y, STATION_SPECS } from './world.js?v=22';
 
 export const PLAYER_PROFILES = {
   noah: {
@@ -722,16 +722,16 @@ export const NAMED_NPCS = [
     stationId: 'neon-arcade',
     interiorId: 'arcade',
     x: 502.4, y: 0.08, z: 329.5, yaw: -Math.PI * 0.65,
-    profile: { coat: '#0f2942', shirt: '#22d3ee', pants: '#111827', scarf: '#38bdf8', skin: '#d8ad8c', hair: '#2a1c36', hairStyle: 'short', shoes: '#e2e8f0', bag: 'none', height: 1.71, isQuestNpc: false },
-    questId: null,
+    profile: { coat: '#0f2942', shirt: '#22d3ee', pants: '#111827', scarf: '#38bdf8', skin: '#d8ad8c', hair: '#2a1c36', hairStyle: 'short', shoes: '#e2e8f0', bag: 'none', height: 1.71, isQuestNpc: true },
+    questId: 'midnight-ramen-token',
     topicLabel: 'Ask about Aurora Terminus',
     topicText: 'Keep driving 2066A two stops past Neon Arcade, under the glowing Skybridges, and you hit Aurora Terminus. Walk out on the glass pier and look up—the northern lights ripple right over the bay.',
     lines: {
-      offer: 'You rode 2066A all the way through the Mountain Tunnel? Welcome to Northstar Tech Arcade!',
-      active: 'Try riding north to Skybridge Central and Aurora Terminus—best views on the entire line.',
-      ready: 'Northstar City never sleeps!',
+      offer: 'Welcome to Northstar Tech Arcade! Somebody dropped our Golden High-Score Token over by the Starlight Holographic Spire down the plaza. Grab it for me and I will pay 380 Credits!',
+      active: 'Head east across Starlight Ave to the glowing Holographic Spire (z=3530) to grab the Golden Arcade Token.',
+      ready: 'You found the Golden Token! My cabinet streak lives on—here is 380 Credits.',
       done: 'See you on the high-score board!',
-      hint: ''
+      hint: 'Collect the Golden Arcade Token by the Starlight Holographic Spire and return to Zoe Vega.'
     }
   },
   {
@@ -742,16 +742,136 @@ export const NAMED_NPCS = [
     role: 'Northern Beacon Keeper · Aurora Terminus',
     stationId: 'aurora-terminus',
     x: 26.5, y: 0.42, z: 4200, yaw: -Math.PI * 0.5,
-    profile: { coat: '#0d3b3e', shirt: '#e2e8f0', pants: '#111827', scarf: '#34d399', skin: '#ebd0b8', hair: '#c9a66b', hairStyle: 'bob', shoes: '#1e293b', bag: 'none', height: 1.74, isQuestNpc: false },
-    questId: null,
-    topicLabel: 'Ask about the Aurora Bay',
-    topicText: 'You made it to kilometer 4.2—the absolute northern edge of the Nowhere Line. On clear nights the emerald and violet auroras dance straight across Aurora Bay.',
+    profile: { coat: '#0d3b3e', shirt: '#e2e8f0', pants: '#111827', scarf: '#34d399', skin: '#ebd0b8', hair: '#c9a66b', hairStyle: 'bob', shoes: '#1e293b', bag: 'none', height: 1.74, isQuestNpc: true },
+    questId: 'aurora-loop-run',
+    topicLabel: 'Ask about the Loop Tunnel',
+    topicText: 'Just past Aurora Terminus sits the Hit Avenue Loop Mountain Tunnel! Drive 2066A straight north into the lit mountain bore and you will burst right back out into the crimson autumn maples of Hit Avenue.',
     lines: {
-      offer: 'Welcome to Aurora Terminus! Few operators push Car 2066A all the way past the Mountain Tunnel to the northern lights.',
-      active: 'Walk out toward the emerald beacon at the end of the pier—the aurora reflection on the bay is unforgettable.',
-      ready: 'Safe travels back southbound through Northstar City and the Alpine Tunnel!',
-      done: 'The beacon stays lit for every train on the Nowhere Line.',
-      hint: ''
+      offer: 'Welcome to Aurora Terminus! Ready for the ultimate run? Grab the Aurora Compass Prism by the emerald beacon at the tip of this pier, then take 2066A north through the Loop Mountain Tunnel all the way back to Hit Avenue for 520 Credits!',
+      active: 'Grab the Aurora Compass Prism near the emerald beacon at the end of the pier, then ride 2066A north through the Loop Tunnel back to Hit Avenue!',
+      ready: 'You completed the entire Trans-Mountain Loop!',
+      done: 'The northern beacon stays lit for every train on the Nowhere Line.',
+      hint: 'Grab the Aurora Prism by the pier beacon, then ride 2066A north through the Loop Tunnel to Hit Avenue.'
+    }
+  },
+  {
+    id: 'ben',
+    name: 'Orchardist Ben',
+    initials: 'OB',
+    accent: '#f59e0b',
+    role: 'Maple Orchard Cider Stand · Hit Avenue East',
+    stationId: 'hit-avenue',
+    x: 24.0, y: 0.16, z: -3.2, yaw: -Math.PI * 0.35,
+    profile: { coat: '#7c3419', shirt: '#fef3c7', pants: '#292524', scarf: '#d97706', skin: '#e2bc9b', hair: '#4a3222', hairStyle: 'short', shoes: '#3b2416', bag: 'none', height: 1.80, isQuestNpc: true },
+    questId: 'orchard-cider',
+    topicLabel: 'Ask about the Maple Orchard',
+    topicText: 'Step straight down the east ramp off Hit Avenue anytime—these crimson maples produce the sweetest autumn cider on the whole corridor.',
+    lines: {
+      offer: 'Hey neighbor! A delivery cart rattled past and left my Golden Maple Cider Jug deeper in the eastern orchard clearing. Mind fetching it for 220 Credits?',
+      active: 'Look northeast of the cider stand deeper in the Hit Avenue clearing for the glowing Golden Maple Cider Jug.',
+      ready: 'Fresh and still warm! Thanks a ton—take 220 Credits and enjoy the autumn breeze.',
+      done: 'Stop by the Maple Orchard Cider Stand anytime you loop back to Hit Avenue!',
+      hint: 'Find the Golden Maple Cider Jug east of the cider stand at Hit Avenue.'
+    }
+  },
+  {
+    id: 'otto',
+    name: 'Watchmaker Otto',
+    initials: 'WO',
+    accent: '#eab308',
+    role: 'Clocktower Keeper · Amber Crossing Courtyard',
+    stationId: 'amber-crossing',
+    x: 25.0, y: 0.42, z: 360.0, yaw: -Math.PI * 0.5,
+    profile: { coat: '#3f362c', shirt: '#e7e5e4', pants: '#1c1917', scarf: '#ca8a04', skin: '#e5c2a4', hair: '#9ca3af', hairStyle: 'parted', shoes: '#1c1917', bag: 'none', height: 1.73, isQuestNpc: true },
+    questId: 'clocktower-chime',
+    topicLabel: 'Ask about the Clocktower',
+    topicText: 'The brick clocktower across the tracks has kept rail time for ninety years. Without its solid brass pendulum, the valley bells fall silent.',
+    lines: {
+      offer: 'Ah, a traveler with sharp eyes! A mischievous crow carried off my spare Antique Brass Pendulum to the north edge of this courtyard. Bring it back to the gazebo for 260 Credits?',
+      active: 'Search the northeast corner of the Amber Crossing courtyard (z=376) for the gleaming Brass Pendulum.',
+      ready: 'Magnificent! Right on the second—here is 260 Credits for saving the valley chime.',
+      done: 'Listen closely—the Amber Crossing clocktower ticks true again.',
+      hint: 'Recover the Antique Brass Pendulum in the Amber Crossing courtyard.'
+    }
+  },
+  {
+    id: 'clara',
+    name: 'Keeper Clara Nguyen',
+    initials: 'CN',
+    accent: '#32d583',
+    role: 'Sanctuary Keeper · Capybara Petting Zoo',
+    stationId: 'dream-alley',
+    x: 15.2, y: 0.16, z: 716.2, yaw: -Math.PI * 0.4,
+    profile: { coat: '#2d5a3c', shirt: '#fef9c3', pants: '#3f3728', scarf: '#facc15', skin: '#e6c2a2', hair: '#191716', hairStyle: 'long', shoes: '#422c1b', bag: '#5c4028', height: 1.67, isQuestNpc: true },
+    questId: 'capybara-whisperer',
+    topicLabel: 'Ask about real-life capybaras',
+    topicText: 'We care for 6 real-life capybaras here: Gort, Quandale, Yuzu, Biscuit, Pumpkin, and Mochi! Real capybaras are semi-aquatic giant rodents native to South America—they have webbed feet, love warm yuzu baths, and even let birds perch on their backs!',
+    lines: {
+      offer: 'Welcome to the Nowhere Line Capybara Sanctuary & Petting Zoo! Step inside the gate, pet at least 3 of our 6 capybaras (Gort is soaking in the yuzu hot spring!), and grab the Fresh Yuzu Fruit Crate by the trough for 420 Credits!',
+      active: 'Walk up to Gort, Quandale, Yuzu, Biscuit, Pumpkin, or Mochi and press E to pet them—and pick up the Fresh Yuzu Fruit Crate by the watermelon trough!',
+      ready: 'Look how happy the whole herd is—you can hear them purring from here! Here is 420 Credits, honorary Capybara Keeper.',
+      done: 'Feel free to visit Gort and the herd anytime you stop at Dream Alley!',
+      hint: 'Pet 3 capybaras (E) in the Dream Alley Petting Zoo and collect the Fresh Yuzu Fruit Crate.'
+    }
+  },
+  {
+    id: 'sal',
+    name: 'Captain Sal',
+    initials: 'CS',
+    accent: '#06b6d4',
+    role: 'Harbor Tug Captain · Harbor Pier',
+    stationId: 'harbor-pier',
+    x: 19.5, y: 0.42, z: 1078.0, yaw: -Math.PI * 0.5,
+    profile: { coat: '#1e3a5f', shirt: '#f1f5f9', pants: '#0f172a', scarf: '#0ea5e9', skin: '#c9936d', hair: '#64748b', hairStyle: 'short', shoes: '#1e293b', bag: 'none', height: 1.81, isQuestNpc: true },
+    questId: 'harbor-bottle',
+    topicLabel: 'Ask about Harbor Bay',
+    topicText: 'Stay clear of the unrailed far edge of the pier—the tide runs swift past the lighthouse breakwater. Tucked against the north dock bollards you can spot treasures washed in from the bay.',
+    lines: {
+      offer: 'Ahoy! A glowing Sea-Glass Bottle washed up near the north bollards at the far end of Harbor Pier. Careful near the water—bring it back to me for 280 Credits!',
+      active: 'Walk carefully out toward the north-east tip of Harbor Pier (x=28.6, z=1091) to pick up the Sea-Glass Bottle.',
+      ready: 'Old maritime coordinates from the northern aurora bay! Worth every bit of 280 Credits.',
+      done: 'Smooth sailing along the Nowhere Line, friend.',
+      hint: 'Pick up the Sea-Glass Bottle near the far north edge of Harbor Pier.'
+    }
+  },
+  {
+    id: 'ranger-priya',
+    name: 'Ranger Priya',
+    initials: 'RP',
+    accent: '#22c55e',
+    role: 'Alpine Trail Ranger · Pinecrest Lookout',
+    stationId: 'pinecrest-ridge',
+    x: 21.5, y: 0.16, z: 2161.0, yaw: -Math.PI * 0.45,
+    profile: { coat: '#1f4d36', shirt: '#ecfdf5', pants: '#27272a', scarf: '#f97316', skin: '#b37a56', hair: '#151518', hairStyle: 'long', shoes: '#362314', bag: '#3f2e1f', height: 1.70, isQuestNpc: true },
+    questId: 'pinecrest-ranger',
+    topicLabel: 'Ask about Pinecrest Canyon',
+    topicText: 'The cedar fire lookout keeps watch over the entire alpine climb toward Mountain Terrain and the 360-meter tunnel into Northstar City.',
+    lines: {
+      offer: 'Warm up by the campfire! I dropped my Emergency Trail Radio out by the north edge of the Pinecrest Lookout clearing in the mist. Recover it for 320 Credits?',
+      active: 'Check the northeast side of the Pinecrest Lookout clearing (x=33.5, z=2176) for the Emergency Trail Radio.',
+      ready: 'Loud and clear—weather alerts are back online! Here is 320 Credits.',
+      done: 'Keep warm out there on the climb up to Mountain Terrain!',
+      hint: 'Recover the Emergency Trail Radio east of the Pinecrest Lookout campfire.'
+    }
+  },
+  {
+    id: 'marcus-chen',
+    name: 'Engineer Marcus Chen',
+    initials: 'MC',
+    accent: '#22d3ee',
+    role: 'Tunnel Lead Engineer · Northstar Gateway',
+    stationId: 'northstar-gateway',
+    x: 21.5, y: 0.16, z: 3120.0, yaw: -Math.PI * 0.5,
+    profile: { coat: '#1e293b', shirt: '#38bdf8', pants: '#0f172a', scarf: '#22d3ee', skin: '#e3c09f', hair: '#14161c', hairStyle: 'fade', shoes: '#18181b', bag: '#0f172a', height: 1.79, isQuestNpc: true },
+    questId: 'tunnel-survey',
+    topicLabel: 'Ask about the Mountain Tunnel',
+    topicText: 'Boring 360 meters straight through solid alpine granite took three winters. Those warm sodium overheads and cyan safety strips run 24/7 to guide 2066A straight into Starlight Avenue.',
+    lines: {
+      offer: 'Welcome to Northstar City! One of our Optical Fiber Sensor Cores popped loose just outside the North Tunnel Portal at z=2972. Fetch it for 360 Credits?',
+      active: 'Head south along the tracks to the North Portal of the Mountain Tunnel (z=2972) and grab the glowing Sensor Core.',
+      ready: 'Telemetry is green across all 360 meters of granite! Here is 360 Credits.',
+      done: 'Enjoy Northstar City—and take 2066A north past Aurora Terminus to loop right back to Hit Avenue!',
+      hint: 'Collect the Optical Fiber Sensor Core just outside the North Tunnel Portal (z=2972).'
     }
   }
 ];

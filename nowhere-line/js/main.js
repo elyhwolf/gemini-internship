@@ -1,8 +1,8 @@
-import { TransitAudio } from './audio.js?v=bgm9';
-import { OUTFIT_PRESETS, PLAYER_PROFILES, createCommuterCrowd, createHumanRig } from './characters.js?v=20';
-import { Node3D, Renderer3D, clamp, lerp } from './gl.js?v=20';
-import { QUEST_DEFS, QuestManager } from './quests.js?v=20';
-import { LightRail2066A } from './train.js?v=20';
+import { TransitAudio } from './audio.js?v=bgm10';
+import { OUTFIT_PRESETS, PLAYER_PROFILES, createCommuterCrowd, createHumanRig } from './characters.js?v=22';
+import { Node3D, Renderer3D, clamp, lerp } from './gl.js?v=22';
+import { QUEST_DEFS, QuestManager } from './quests.js?v=22';
+import { LightRail2066A } from './train.js?v=22';
 import {
   LOOP_SHIFT_Z,
   LOOP_WRAP_NORTH_Z,
@@ -21,7 +21,7 @@ import {
   getNearestStation,
   getStationById,
   isInAnyTunnel
-} from './world.js?v=20';
+} from './world.js?v=22';
 
 const CAM_MODES = ['third', 'first'];
 
@@ -191,7 +191,8 @@ function updateSaveStatusUI(savedObj = null) {
     ? Object.values(data.quests.state).filter((q) => q.status === 'completed').length
     : 0;
   const cr = data.quests ? (data.quests.credits || 0) : 0;
-  line.textContent = `Saved ${formatSaveTimestamp(data.savedAt)} · ${data.locationName || 'Hit Avenue'} · ${cr} CR · ${doneCount}/14 Quests`;
+  const totalQ = Object.keys(QUEST_DEFS).length;
+  line.textContent = `Saved ${formatSaveTimestamp(data.savedAt)} · ${data.locationName || 'Hit Avenue'} · ${cr} CR · ${doneCount}/${totalQ} Quests`;
 }
 
 function saveGameProgress(manual = false) {
@@ -1036,6 +1037,22 @@ function getSurfaceHeight(x, z, curY, currentlyAboard) {
     h = Math.max(h, PLATFORM_Y);
   }
 
+  // Off-Station East Landmarks & Walkable Ramps (Hit Ave Orchard, Amber Gazebo, Dream Alley Capybara Zoo, Pinecrest Lookout!)
+  const inHitOrchard = x >= 6.8 && x <= 42 && z >= -24 && z <= 24;
+  const inAmberCourtyard = x >= 6.8 && x <= 40 && z >= 338 && z <= 386;
+  const inCapybaraZoo = x >= 6.8 && x <= 44.5 && z >= 694 && z <= 746;
+  const inPinecrestLookout = x >= 6.8 && x <= 42 && z >= 2138 && z <= 2186;
+  if (inHitOrchard || inAmberCourtyard || inCapybaraZoo || inPinecrestLookout) {
+    const atOffRamp =
+      Math.abs(z - 0) < 13.5 ||
+      Math.abs(z - 360) < 13.5 ||
+      Math.abs(z - 720) < 13.5 ||
+      Math.abs(z - 2160) < 13.5;
+    const baseY = (inAmberCourtyard && Math.hypot(x - 25, z - 360) < 4.1) ? 0.42 : 0.16;
+    const offH = (x <= 10.8 && atOffRamp) ? lerp(PLATFORM_Y, baseY, clamp((x - 6.8) / 4.0, 0, 1)) : baseY;
+    h = Math.max(h, offH);
+  }
+
   // Harbor Pier wooden boardwalk
   if (x >= 6.8 && x <= 30.2 && z >= 1065 && z <= 1095) {
     const pierH = x <= 10.8 ? lerp(PLATFORM_Y, 0.42, clamp((x - 6.8) / 4.0, 0, 1)) : 0.42;
@@ -1140,10 +1157,15 @@ function solveHorizontalCollision(prevX, prevZ, nextX, nextZ, curY) {
   const inCityZ = inDowntownZ || inNorthCityZ;
   const inHarborZ = nextZ >= 1030 && nextZ <= 1130;
   const inAuroraPierZ = nextZ >= 4160 && nextZ <= 4240;
+  const inOffStationEastZ =
+    (nextZ >= -26 && nextZ <= 26) ||
+    (nextZ >= 336 && nextZ <= 388) ||
+    (nextZ >= 692 && nextZ <= 748) ||
+    (nextZ >= 2136 && nextZ <= 2188);
   const inTunnelZ = isInAnyTunnel(nextZ, 2);
 
   const minXBound = inTunnelZ ? -3.75 : -22;
-  const maxXBound = inTunnelZ ? 3.75 : (inCityZ ? 128 : ((inHarborZ || inAuroraPierZ) ? 34 : 22));
+  const maxXBound = inTunnelZ ? 3.75 : (inCityZ ? 128 : (inOffStationEastZ ? 44 : ((inHarborZ || inAuroraPierZ) ? 34 : 22)));
   let x = clamp(nextX, minXBound, maxXBound);
   let z = clamp(nextZ, WORLD_Z_MIN + 4, WORLD_Z_MAX - 10);
 
@@ -1255,9 +1277,23 @@ function solveHorizontalCollision(prevX, prevZ, nextX, nextZ, curY) {
       }
     }
 
-    // 3g. Solid Person-to-Person Capsule Collision (NPCs + Active Fare Inspectors!)
+    // 3g. Solid Person-to-Person & Capybara Capsule Collision (NPCs, Inspectors & Sanctuary Capybaras!)
     const nRes = pushOutOfNpcs(x, z, curY);
     x = nRes.x; z = nRes.z;
+    if (world.capybaras && z >= 690 && z <= 750) {
+      for (const capy of world.capybaras) {
+        if (capy.inBath) continue;
+        const dx = x - capy.x, dcz = z - capy.z;
+        const d = Math.hypot(dx, dcz);
+        const minD = 0.78;
+        if (d < minD) {
+          const nx = d > 0.001 ? dx / d : 1;
+          const nz = d > 0.001 ? dcz / d : 0;
+          x = capy.x + nx * minD;
+          z = capy.z + nz * minD;
+        }
+      }
+    }
 
     // Re-enforce tunnel corridor wall bounds cleanly every pass
     if (isInAnyTunnel(z, 2)) {
@@ -2209,7 +2245,15 @@ function detectInteractables() {
           'coffee-order': 'Pick Up Apex Espresso Order',
           'alpine-beacon': 'Download Alpine Weather Beacon Log',
           'clocktower-relay': 'Reset Clocktower Signal Relay',
-          'vinnie-stash': 'Pick Up Vinnie’s Hidden Stash Box'
+          'vinnie-stash': 'Pick Up Vinnie’s Hidden Stash Box',
+          'orchard-cider': 'Pick Up Golden Maple Cider Jug',
+          'brass-pendulum': 'Pick Up Antique Brass Pendulum',
+          'yuzu-crate': 'Pick Up Fresh Yuzu Fruit Crate',
+          'harbor-bottle': 'Pick Up Sea-Glass Message Bottle',
+          'ranger-radio': 'Pick Up Emergency Trail Radio',
+          'tunnel-sensor': 'Pick Up Optical Fiber Sensor Core',
+          'arcade-token': 'Pick Up Golden Arcade Token',
+          'aurora-prism': 'Pick Up Aurora Compass Prism'
         };
         found = {
           key: 'E',
@@ -2219,6 +2263,32 @@ function detectInteractables() {
         };
         break;
       }
+    }
+  }
+
+  // 2b. Pet & Befriend Real-Life Capybaras in the Dream Alley Capybara Sanctuary & Petting Zoo!
+  if (!found && !state.activeInterior && world.capybaras && pz >= 690 && pz <= 750) {
+    let bestCapy = null;
+    let bestD = 3.8;
+    for (const capy of world.capybaras) {
+      const reach = capy.inBath ? 4.4 : 2.6;
+      const d = Math.hypot(px - capy.x, pz - capy.z);
+      if (d < reach && d < bestD) { bestD = d; bestCapy = capy; }
+    }
+    if (bestCapy) {
+      found = {
+        key: 'E',
+        mood: 'is-seat',
+        label: `Pet ${bestCapy.name} the Capybara${bestCapy.inBath ? ' (Yuzu Bath)' : ''}`,
+        action: () => {
+          bestCapy.happyTimer = 1.65;
+          bestCapy.petted = true;
+          audio.playCapybaraChirp();
+          quests.onPetCapybara(bestCapy.id, bestCapy.name);
+          updateQuestTrackerUI();
+          announcePA(bestCapy.fact);
+        }
+      };
     }
   }
 
@@ -3297,12 +3367,13 @@ function animate(now) {
   const inMountainTunnel = inAlpineTunnel || inLoopTunnel;
   const inDowntownCity = !state.activeInterior && state.player.pos.x > 11 && state.player.pos.z >= 1320 && state.player.pos.z <= 1890;
   const inNorthstarCity = !state.activeInterior && state.player.pos.x > 11 && state.player.pos.z >= 3060 && state.player.pos.z <= 3960;
+  const inCapybaraSanctuary = !state.activeInterior && state.player.pos.x > 11 && state.player.pos.z >= 692 && state.player.pos.z <= 748;
   document.getElementById('stationName').textContent = state.activeInterior
     ? state.activeInterior.name
-    : (inLoopTunnel ? 'Hit Ave Loop Tunnel' : (inAlpineTunnel ? 'Northstar Tunnel' : (inNorthstarCity ? 'Northstar City' : (inDowntownCity ? 'Nowhere City' : nearestSt.name))));
+    : (inCapybaraSanctuary ? 'Capybara Sanctuary' : (inLoopTunnel ? 'Hit Ave Loop Tunnel' : (inAlpineTunnel ? 'Northstar Tunnel' : (inNorthstarCity ? 'Northstar City' : (inDowntownCity ? 'Nowhere City' : nearestSt.name)))));
   document.getElementById('lineTag').textContent = state.activeInterior
     ? 'INDOOR BUILDING INTERIOR'
-    : (inLoopTunnel ? 'NORTHERN LOOP BORE · TO HIT AVENUE' : (inAlpineTunnel ? '360M ALPINE BORE · TO NORTHSTAR CITY' : (inNorthstarCity ? 'STARLIGHT AVE · NORTHSTAR CITY' : (inDowntownCity ? 'NOWHERE BLVD · DOWNTOWN' : nearestSt.subtitle.toUpperCase()))));
+    : (inCapybaraSanctuary ? 'PETTING ZOO & YUZU HOT SPRING · DREAM ALLEY' : (inLoopTunnel ? 'NORTHERN LOOP BORE · TO HIT AVENUE' : (inAlpineTunnel ? '360M ALPINE BORE · TO NORTHSTAR CITY' : (inNorthstarCity ? 'STARLIGHT AVE · NORTHSTAR CITY' : (inDowntownCity ? 'NOWHERE BLVD · DOWNTOWN' : nearestSt.subtitle.toUpperCase())))));
   document.getElementById('weatherTag').textContent = state.activeInterior ? 'INDOORS' : (inMountainTunnel ? 'TUNNEL' : nearestSt.weatherLabel);
   document.getElementById('plaqueStripe').style.backgroundColor = inMountainTunnel ? '#ffcf7a' : nearestSt.accent;
 
@@ -3637,7 +3708,8 @@ if (initialSave) {
     ? Object.values(initialSave.quests.state).filter((q) => q.status === 'completed').length
     : 0;
   const cr = initialSave.quests ? (initialSave.quests.credits || 0) : 0;
-  document.getElementById('enterTicketKicker').textContent = `SAVED AT ${(initialSave.locationName || 'HIT AVENUE').toUpperCase()} · ${cr} CR · ${doneCount}/14 QUESTS`;
+  const totalQ = Object.keys(QUEST_DEFS).length;
+  document.getElementById('enterTicketKicker').textContent = `SAVED AT ${(initialSave.locationName || 'HIT AVENUE').toUpperCase()} · ${cr} CR · ${doneCount}/${totalQ} QUESTS`;
   document.getElementById('enterTicketLabel').textContent = 'Continue Saved Journey';
   document.getElementById('newGameBtn').hidden = false;
 }

@@ -14,7 +14,7 @@ import {
   lerp,
   lerpRGB,
   parseRGB
-} from './gl.js?v=20';
+} from './gl.js?v=22';
 import {
   createAlloyWheelTexture,
   createBallastTexture,
@@ -28,6 +28,7 @@ import {
   createConcreteTexture,
   createContactShadowTexture,
   createCorrugatedRoofTexture,
+  createFabricWeaveTexture,
   createFoliageTexture,
   createHeadlightPoolTexture,
   createJailBlockTexture,
@@ -46,7 +47,7 @@ import {
   createTerrainTexture,
   createWaterTexture,
   createWoodPlankTexture
-} from './textures.js?v=20';
+} from './textures.js?v=22';
 
 export const STATION_SPECS = [
   {
@@ -61,10 +62,10 @@ export const STATION_SPECS = [
     zMin: -36,
     zMax: 36,
     canopySide: -1,
-    openEast: false,
+    openEast: true,
     paverStyle: 'autumn',
     image: '/nowhere-line/assets/hit-avenue.jpg',
-    description: 'Golden sunset through crimson maples, Victorian lamps, and turquoise steel canopies.',
+    description: 'Golden sunset through crimson maples, Victorian lamps, and the rustic Autumn Maple Orchard off the east ramp.',
     led: ['Dreamliner', '2 Min', 'Downtown Exp', '5 Min'],
     skyTop: parseRGB('#24304c'), skyMid: parseRGB('#cb6740'), skyHor: parseRGB('#ffbf6e'),
     cloudCol: parseRGB('#ffbe88'), cloudDensity: 0.45,
@@ -85,10 +86,10 @@ export const STATION_SPECS = [
     zMin: 324,
     zMax: 396,
     canopySide: 1,
-    openEast: false,
+    openEast: true,
     paverStyle: 'autumn',
     image: '/nowhere-line/assets/amber-crossing.jpg',
-    description: 'Brick clocktower junction with an iron footbridge spanning the tracks over the valley.',
+    description: 'Brick clocktower junction, iron valley footbridge, and the Watchmaker Courtyard & Gazebo off the east ramp.',
     led: ['Dream Alley', '2 Min', 'Harbor Pier', '6 Min'],
     skyTop: parseRGB('#2e4c7a'), skyMid: parseRGB('#d68b52'), skyHor: parseRGB('#ffe09c'),
     cloudCol: parseRGB('#ffe8c4'), cloudDensity: 0.35,
@@ -109,10 +110,10 @@ export const STATION_SPECS = [
     zMin: 684,
     zMax: 756,
     canopySide: -1,
-    openEast: false,
+    openEast: true,
     paverStyle: 'summer',
     image: '/nowhere-line/assets/dream-alley.jpg',
-    description: 'Bright summer sunlight, lush rolling valley hills, and crisp Hudson-Bergen canopies.',
+    description: 'Bright summer sunlight, lush rolling valley hills, and the Capybara Sanctuary & Petting Zoo right off the east platform!',
     led: ['Harbor Pier', 'SOON', 'Downtown Exp', '4 Min'],
     skyTop: parseRGB('#276ad4'), skyMid: parseRGB('#6db4f5'), skyHor: parseRGB('#cfe9ff'),
     cloudCol: parseRGB('#ffffff'), cloudDensity: 0.32,
@@ -205,10 +206,10 @@ export const STATION_SPECS = [
     zMin: 2124,
     zMax: 2196,
     canopySide: 1,
-    openEast: false,
+    openEast: true,
     paverStyle: 'rain',
     image: '/nowhere-line/assets/pinecrest-ridge.jpg',
-    description: 'Steep evergreen canyon station perched high on the climb toward the alpine summit.',
+    description: 'Steep evergreen canyon station with the cedar Fire Lookout Cabin & Alpine Campfire right off the east ramp.',
     led: ['Mountain Terrain', '2 Min', 'Cloudview Summit', '8 Min'],
     skyTop: parseRGB('#1f2c38'), skyMid: parseRGB('#455868'), skyHor: parseRGB('#889eac'),
     cloudCol: parseRGB('#a8bac8'), cloudDensity: 0.65,
@@ -1080,6 +1081,230 @@ export function buildWorld(root) {
   // Quest 12: Vinnie's Stash Locker Key tucked behind Amber Crossing clocktower!
   makeQuestProp('vinnie-stash', -18.5, 0.08, 366, '#ef4444', 'box');
 
+  // 8 NEW OFF-STATION SIDE QUEST COLLECTIBLES (Across ALL Stops + Capybara Sanctuary!)
+  makeQuestProp('orchard-cider', 34.5, 0.16, 14.0, '#f59e0b', 'box');
+  makeQuestProp('brass-pendulum', 32.5, 0.16, 376.0, '#eab308', 'beacon');
+  makeQuestProp('yuzu-crate', 19.8, 0.18, 708.5, '#facc15', 'box');
+  makeQuestProp('harbor-bottle', 28.6, 0.42, 1091.0, '#38bdf8', 'beacon');
+  makeQuestProp('ranger-radio', 33.5, 0.16, 2176.0, '#22c55e', 'box');
+  makeQuestProp('tunnel-sensor', 3.2, 0.08, 2972.0, '#22d3ee', 'beacon');
+  makeQuestProp('arcade-token', 43.2, 0.16, 3530.0, '#ec4899', 'box');
+  makeQuestProp('aurora-prism', 31.8, 0.42, 4203.0, '#34d399', 'beacon');
+
+  /* =========================================================================
+     CAPYBARA SANCTUARY & PETTING ZOO (DREAM ALLEY EAST: x=12..44, z=695..745)
+     + OFF-STATION LANDMARKS AT HIT AVENUE, AMBER CROSSING & PINECREST RIDGE!
+     ========================================================================= */
+  const landmarksGroup = new Node3D();
+  const capybaras = [];
+
+  // 1. CAPYBARA SANCTUARY & PETTING ZOO (Dream Alley East!)
+  const meadowMat = createMaterial({ map: foliageTex, color: '#437c3b', roughness: 0.90, bumpScale: 0.42, castShadow: false });
+  const warmTimberMat = createMaterial({ map: createWoodPlankTexture('#8c5e38', 2, 1), roughness: 0.78, bumpScale: 0.52 });
+  const stoneRimMat = createMaterial({ map: createRockTexture(), color: '#8f98a3', roughness: 0.86, bumpScale: 0.55 });
+  const hotSpringMat = createMaterial({ color: '#38d9c8', emissive: '#14b8a6', emissiveIntensity: 0.35, roughness: 0.08, metalness: 0.35 });
+  const yuzuMat = createMaterial({ color: '#facc15', emissive: '#eab308', emissiveIntensity: 0.25, roughness: 0.38 });
+  const melonMat = createMaterial({ color: '#15803d', roughness: 0.55 });
+  const melonRedMat = createMaterial({ color: '#ef4444', roughness: 0.48 });
+
+  // Sunlit fenced pasture slab
+  landmarksGroup.add(new Mesh3D(geoBox(34, 0.16, 52), meadowMat).setPos(28, 0.08, 720));
+  landmarksGroup.add(new Mesh3D(geoBox(6.5, 0.14, 14), sidewalkMat).setPos(12.2, 0.10, 720));
+
+  // Grand Timber Petting Zoo Archway + Illuminated Sign (x = 13.5, z = 720)
+  [-3.4, 3.4].forEach((az) => {
+    landmarksGroup.add(new Mesh3D(geoCylinder(0.18, 0.22, 4.2, 8), warmTimberMat).setPos(13.5, 2.1, 720 + az));
+    solidCylinders.push({ x: 13.5, z: 720 + az, r: 0.28, minY: 0, maxY: 4.2 });
+  });
+  landmarksGroup.add(new Mesh3D(geoBox(0.45, 0.42, 7.6), warmTimberMat).setPos(13.5, 4.15, 720));
+  const zooSignTex = createStorefrontSignTexture('CAPYBARA SANCTUARY', 'PETTING ZOO & YUZU HOT SPRING', '#1b2e1e', '#facc15');
+  landmarksGroup.add(
+    new Mesh3D(geoPlane(6.2, 1.45), createMaterial({ map: zooSignTex, emissiveMap: zooSignTex, emissive: '#ffffff', emissiveIntensity: 0.65, doubleSided: true }))
+      .setPos(13.25, 4.85, 720)
+      .setRot(0, -Math.PI * 0.5, 0)
+  );
+
+  // Solid Split-Rail Timber Perimeter Fence (with open 6.2m front gate at x=13.5, z=716.9..723.1!)
+  const addFenceRun = (cx, cz, lenX, lenZ) => {
+    landmarksGroup.add(new Mesh3D(geoBox(lenX, 0.12, lenZ), warmTimberMat).setPos(cx, 1.05, cz));
+    landmarksGroup.add(new Mesh3D(geoBox(lenX, 0.10, lenZ), warmTimberMat).setPos(cx, 0.56, cz));
+    buildingColliders.push({ minX: cx - lenX * 0.5 - 0.18, maxX: cx + lenX * 0.5 + 0.18, minZ: cz - lenZ * 0.5 - 0.18, maxZ: cz + lenZ * 0.5 + 0.18 });
+  };
+  addFenceRun(28.5, 695.0, 30.5, 0.22); // South fence
+  addFenceRun(28.5, 745.0, 30.5, 0.22); // North fence
+  addFenceRun(43.8, 720.0, 0.22, 50.2); // East fence
+  addFenceRun(13.5, 705.6, 0.22, 21.2); // West fence south of gate
+  addFenceRun(13.5, 734.4, 0.22, 21.2); // West fence north of gate
+  for (let fx = 14; fx <= 44; fx += 5) {
+    [695, 745].forEach((fz) => landmarksGroup.add(new Mesh3D(geoCylinder(0.11, 0.13, 1.35, 7), warmTimberMat).setPos(fx, 0.68, fz)));
+  }
+  for (let fz = 695; fz <= 745; fz += 5) {
+    landmarksGroup.add(new Mesh3D(geoCylinder(0.11, 0.13, 1.35, 7), warmTimberMat).setPos(43.8, 0.68, fz));
+    if (Math.abs(fz - 720) > 3.5) landmarksGroup.add(new Mesh3D(geoCylinder(0.11, 0.13, 1.35, 7), warmTimberMat).setPos(13.5, 0.68, fz));
+  }
+
+  // Steaming Japanese Yuzu Hot-Spring Soaking Pool (x = 31.5, z = 720, r = 5.2m)
+  landmarksGroup.add(new Mesh3D(geoCylinder(5.45, 5.85, 0.62, 18), stoneRimMat).setPos(31.5, 0.34, 720));
+  landmarksGroup.add(new Mesh3D(geoCylinder(4.85, 4.85, 0.16, 18), hotSpringMat).setPos(31.5, 0.54, 720));
+  solidCylinders.push({ x: 31.5, z: 720, r: 5.25, minY: 0, maxY: 1.5 });
+  // Floating Golden Yuzu Citrus Fruits bobbing in the thermal bath!
+  [
+    [29.2, 718.5], [30.6, 722.4], [33.4, 718.2], [32.8, 722.8], [34.5, 720.4], [28.4, 720.9]
+  ].forEach(([yx, yz]) => {
+    landmarksGroup.add(new Mesh3D(geoSphere(0.15, 10, 8), yuzuMat).setPos(yx, 0.65, yz));
+  });
+  const springLight = new PointLight3D('#fde68a', 10, 26).setPos(31.5, 3.8, 720);
+  landmarksGroup.add(springLight);
+  lampLights.push({ light: springLight, stationZ: 720, baseIntensity: 10, range: 95 });
+
+  // Wooden Watermelon & Greens Feeding Trough (x = 18.2, z = 708)
+  landmarksGroup.add(new Mesh3D(geoBox(2.6, 0.55, 1.15), warmTimberMat).setPos(18.2, 0.42, 708));
+  landmarksGroup.add(new Mesh3D(geoSphere(0.24, 10, 8), melonMat).setPos(17.5, 0.78, 708));
+  landmarksGroup.add(new Mesh3D(geoBox(0.38, 0.16, 0.28), melonRedMat).setPos(18.3, 0.74, 708));
+  landmarksGroup.add(new Mesh3D(geoSphere(0.18, 9, 7), yuzuMat).setPos(19.0, 0.76, 708));
+  obstacles.push({ minX: 16.8, maxX: 19.6, minZ: 707.3, maxZ: 708.7, bottomY: 0.16, topY: 0.78 });
+
+  // Sculpted Realistic 3D Capybara Factory (Blocky Barrel Body, Blunt Rectangular Snout, High Ears, Webbed Feet!)
+  const capyFurBase = createFabricWeaveTexture('#7c5638', 1.4);
+  const capyEyeMat = createMaterial({ color: '#0d0e12', roughness: 0.12, metalness: 0.2 });
+  const capyNoseMat = createMaterial({ color: '#2b1e16', roughness: 0.62 });
+  const capyBirdMat = createMaterial({ color: '#38bdf8', roughness: 0.55 });
+
+  function createCapybara({ id, name, furColor, scale = 1.0, x, y = 0.16, z, yaw = 0, inBath = false, hasYuzuHat = false, hasBird = false, roam = false, fact }) {
+    const rootCapy = new Node3D().setPos(x, y, z).setRot(0, yaw, 0);
+    const furMat = createMaterial({ map: capyFurBase, color: furColor, roughness: 0.88, bumpScale: 0.42 });
+    const bellyMat = createMaterial({ map: capyFurBase, color: furColor, roughness: 0.92 });
+    const s = scale;
+
+    // Rounded barrel torso
+    const body = new Node3D().setPos(0, (inBath ? 0.34 : 0.48) * s, 0);
+    body.add(new Mesh3D(geoSphere(0.42 * s, 14, 11), furMat).setScale(0.92, 0.84, 1.48));
+    body.add(new Mesh3D(geoBox(0.64 * s, 0.52 * s, 0.86 * s), bellyMat).setPos(0, -0.02 * s, 0));
+
+    // Signature Capybara Head: iconic blocky rectangular muzzle, high-set rounded ears & calm dark eyes!
+    const head = new Node3D().setPos(0, 0.22 * s, 0.62 * s);
+    head.add(new Mesh3D(geoBox(0.36 * s, 0.34 * s, 0.48 * s), furMat).setPos(0, 0.02 * s, 0.08 * s));
+    head.add(new Mesh3D(geoBox(0.32 * s, 0.26 * s, 0.26 * s), furMat).setPos(0, -0.02 * s, 0.34 * s)); // Blunt rectangular snout!
+    head.add(new Mesh3D(geoBox(0.24 * s, 0.11 * s, 0.06 * s), capyNoseMat).setPos(0, 0.03 * s, 0.47 * s)); // Wide dark nose
+    // Calm half-closed dark eyes & tiny high rounded ears
+    [-0.18, 0.18].forEach((ex) => {
+      head.add(new Mesh3D(geoSphere(0.038 * s, 8, 6), capyEyeMat).setPos(ex * s, 0.10 * s, 0.20 * s));
+      head.add(new Mesh3D(geoCylinder(0.055 * s, 0.045 * s, 0.07 * s, 8), furMat).setPos(ex * 0.82 * s, 0.22 * s, -0.04 * s));
+    });
+    // Famous Izu Shaboten Zoo golden Yuzu balanced calmly on top of head!
+    if (hasYuzuHat) {
+      head.add(new Mesh3D(geoSphere(0.11 * s, 10, 8), yuzuMat).setPos(0, 0.28 * s, 0.12 * s));
+    }
+    body.add(head);
+
+    // Little bluebird calmly perched on the capybara's back ("nature's chair"!)
+    if (hasBird) {
+      const bird = new Node3D().setPos(0.06 * s, 0.36 * s, -0.06 * s);
+      bird.add(new Mesh3D(geoSphere(0.09, 8, 6), capyBirdMat).setScale(0.85, 0.9, 1.3));
+      bird.add(new Mesh3D(geoSphere(0.06, 8, 6), capyBirdMat).setPos(0, 0.08, 0.08));
+      bird.add(new Mesh3D(geoCone(0.025, 0.07, 6), yuzuMat).setPos(0, 0.08, 0.15).setRot(Math.PI * 0.5, 0, 0));
+      body.add(bird);
+    }
+
+    // 4 Sturdy Short Capybara Legs
+    const legs = [];
+    if (!inBath) {
+      [[-0.24, 0.36], [0.24, 0.36], [-0.25, -0.38], [0.25, -0.38]].forEach(([lx, lz]) => {
+        const leg = new Node3D().setPos(lx * s, 0.32 * s, lz * s);
+        leg.add(new Mesh3D(geoCylinder(0.085 * s, 0.075 * s, 0.36 * s, 8), furMat).setPos(0, -0.14 * s, 0));
+        leg.add(new Mesh3D(geoBox(0.13 * s, 0.06 * s, 0.17 * s), capyNoseMat).setPos(0, -0.30 * s, 0.03 * s));
+        rootCapy.add(leg);
+        legs.push(leg);
+      });
+    }
+    rootCapy.add(body);
+    landmarksGroup.add(rootCapy);
+
+    const obj = {
+      id, name, fact, inBath, roam,
+      root: rootCapy, body, head, legs,
+      x, y, z, homeX: x, homeZ: z, yaw,
+      targetX: x, targetZ: z,
+      phase: Math.random() * Math.PI * 2,
+      pauseTimer: 1 + Math.random() * 3,
+      happyTimer: 0,
+      petted: false
+    };
+    capybaras.push(obj);
+    return obj;
+  }
+
+  // 6 Famous Real-Life Inspired Capybaras in the Sanctuary!
+  createCapybara({
+    id: 'gort', name: 'Gort', furColor: '#91633f', scale: 1.15,
+    x: 28.2, y: 0.38, z: 720.2, yaw: -Math.PI * 0.45, inBath: true, hasYuzuHat: true,
+    fact: 'Gort is soaking in a traditional Japanese yuzu hot spring! In real life, Izu Shaboten Zoo capybaras balance yuzu citrus on their heads while soaking for hours.'
+  });
+  createCapybara({
+    id: 'quandale', name: 'Quandale', furColor: '#845938', scale: 1.08,
+    x: 22.8, y: 0.16, z: 726.0, yaw: -1.1, roam: true,
+    fact: 'Quandale is completely unfazed by anything! Real capybaras are called "nature’s chairs" because birds, monkeys, and turtles frequently perch on their backs.'
+  });
+  createCapybara({
+    id: 'yuzu', name: 'Yuzu', furColor: '#9c6e47', scale: 1.02,
+    x: 33.4, y: 0.36, z: 718.6, yaw: -2.1, inBath: true,
+    fact: 'Yuzu loves deep water! Real capybaras have partially webbed feet and can hold their breath underwater for up to 5 minutes to stay cool or hide from jaguars.'
+  });
+  createCapybara({
+    id: 'biscuit', name: 'Biscuit', furColor: '#7a5233', scale: 1.12,
+    x: 19.6, y: 0.16, z: 711.2, yaw: 2.8, roam: false,
+    fact: 'Biscuit is munching watermelon! Real capybaras are the world’s largest rodents (up to 145 lbs) and their front teeth grow continuously their whole lives.'
+  });
+  createCapybara({
+    id: 'pumpkin', name: 'Pumpkin', furColor: '#a67449', scale: 0.96,
+    x: 25.5, y: 0.16, z: 734.5, yaw: 0.8, roam: true, hasBird: true,
+    fact: 'Look at the bluebird riding Pumpkin! Real capybaras are fiercely social herd animals that greet each other with soft chirps, whistles, and happy purrs.'
+  });
+  createCapybara({
+    id: 'mochi', name: 'Mochi', furColor: '#8c6140', scale: 0.92,
+    x: 21.5, y: 0.16, z: 718.5, yaw: -0.9, roam: true,
+    fact: 'Mochi loves chin scratches! Despite looking chill, real capybaras can sprint up to 22 mph — about as fast as a small horse — when startled.'
+  });
+
+  // 2. HIT AVENUE OFF-STATION: Autumn Maple Orchard Cider Stand (x = 24, z = -4)
+  landmarksGroup.add(new Mesh3D(geoBox(28, 0.14, 42), createMaterial({ map: createPlatformPaverTexture('autumn'), roughness: 0.84, castShadow: false })).setPos(24, 0.08, 0));
+  landmarksGroup.add(new Mesh3D(geoBox(4.8, 1.1, 1.6), warmTimberMat).setPos(24, 0.62, -6));
+  landmarksGroup.add(new Mesh3D(geoBox(5.6, 0.24, 2.8), roofMat).setPos(24, 3.1, -6).setRot(0.14, 0, 0));
+  [-2.2, 2.2].forEach((px) => landmarksGroup.add(new Mesh3D(geoCylinder(0.12, 0.14, 3.0, 7), warmTimberMat).setPos(24 + px, 1.55, -6)));
+  buildingColliders.push({ minX: 21.3, maxX: 26.7, minZ: -7.1, maxZ: -4.9 });
+  const ciderSignTex = createStorefrontSignTexture('MAPLE ORCHARD CIDER', 'HEIRLOOM APPLES · HIT AVENUE', '#2b160c', '#ffae34');
+  landmarksGroup.add(new Mesh3D(geoPlane(4.4, 1.0), createMaterial({ map: ciderSignTex, emissiveMap: ciderSignTex, emissive: '#ffffff', emissiveIntensity: 0.7, doubleSided: true })).setPos(24, 2.55, -5.1));
+  const orchardLight = new PointLight3D('#ffbe66', 10, 22).setPos(24, 2.7, -4.5);
+  landmarksGroup.add(orchardLight);
+  lampLights.push({ light: orchardLight, stationZ: 0, baseIntensity: 10, range: 85 });
+
+  // 3. AMBER CROSSING OFF-STATION: Watchmaker's Courtyard & Valley Gazebo (x = 24, z = 360)
+  landmarksGroup.add(new Mesh3D(geoBox(26, 0.14, 44), sidewalkMat).setPos(24, 0.08, 362));
+  landmarksGroup.add(new Mesh3D(geoCylinder(3.8, 4.1, 0.35, 8), stoneRimMat).setPos(25, 0.24, 360));
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    const gx = 25 + Math.cos(a) * 3.1;
+    const gz = 360 + Math.sin(a) * 3.1;
+    landmarksGroup.add(new Mesh3D(geoCylinder(0.11, 0.13, 3.4, 7), ironMat).setPos(gx, 1.9, gz));
+    solidCylinders.push({ x: gx, z: gz, r: 0.22, minY: 0, maxY: 3.6 });
+  }
+  landmarksGroup.add(new Mesh3D(geoCone(4.4, 2.1, 8), ironMat).setPos(25, 4.6, 360));
+
+  // 4. PINECREST RIDGE OFF-STATION: Cedar Fire Lookout Cabin & Campfire (x = 24, z = 2160)
+  landmarksGroup.add(new Mesh3D(geoBox(28, 0.14, 44), createMaterial({ map: createTerrainTexture(), color: '#27382e', roughness: 0.92, castShadow: false })).setPos(24, 0.08, 2162));
+  landmarksGroup.add(new Mesh3D(geoBox(6.4, 3.4, 5.2), warmTimberMat).setPos(24, 1.78, 2152));
+  landmarksGroup.add(new Mesh3D(geoCone(5.2, 2.6, 4), roofMat).setPos(24, 4.75, 2152).setRot(0, Math.PI * 0.25, 0));
+  buildingColliders.push({ minX: 20.6, maxX: 27.4, minZ: 2149.2, maxZ: 2154.8 });
+  // Crackling Alpine Campfire Ring (x = 24, z = 2162)
+  landmarksGroup.add(new Mesh3D(geoCylinder(1.05, 1.15, 0.34, 10), stoneRimMat).setPos(24, 0.24, 2162));
+  landmarksGroup.add(new Mesh3D(geoCone(0.45, 0.95, 7), createMaterial({ color: '#ff8822', emissive: '#ff6a00', emissiveIntensity: 3.0 })).setPos(24, 0.65, 2162));
+  solidCylinders.push({ x: 24, z: 2162, r: 1.18, minY: 0, maxY: 1.2 });
+  const campLight = new PointLight3D('#ff8a33', 13, 28).setPos(24, 1.6, 2162);
+  landmarksGroup.add(campLight);
+  lampLights.push({ light: campLight, stationZ: 2160, baseIntensity: 13, range: 95 });
+
+  root.add(landmarksGroup);
+
   /* =========================================================================
      5 BESPOKE FURNISHED 3D BUILDING INTERIORS (ISOLATED STUDIO AT x = 500!)
      ========================================================================= */
@@ -1773,8 +1998,13 @@ export function buildWorld(root) {
 
     for (let i = 0; i < count; i++) {
       const z = zStart + Math.random() * (zEnd - zStart);
-      // NEVER place trees in Harbor Bay water, Downtown City, Mountain Tunnel bore, or Northstar City / Aurora Bay!
-      const forceWest = onlyWest || (z >= 895 && z <= 1275) || (z >= 1310 && z <= 1910) || (z >= 2580 && z <= 4320);
+      // NEVER place trees in Harbor Bay, Downtown, Mountain Tunnels, Northstar City, Capybara Zoo, or Off-Station Clearings!
+      const inOffStationClearing =
+        (z >= -28 && z <= 28) ||
+        (z >= 336 && z <= 388) ||
+        (z >= 688 && z <= 754) ||
+        (z >= 2136 && z <= 2188);
+      const forceWest = onlyWest || inOffStationClearing || (z >= 895 && z <= 1275) || (z >= 1310 && z <= 1910) || (z >= 2580 && z <= 4520);
       const side = forceWest ? -1 : (Math.random() > 0.5 ? 1 : -1);
       const x = side * (12.0 + Math.random() * 62);
       const sc = 0.72 + Math.random() * 0.95;
@@ -2005,6 +2235,56 @@ export function buildWorld(root) {
       ll.light.intensity = Math.abs(focusZ - ll.stationZ) < r ? ll.baseIntensity : 0;
     }
 
+    // Animate our 6 Capybara Sanctuary capybaras (gentle soaking bob, meadow waddling, happy petting bounce!)
+    for (const capy of capybaras) {
+      capy.phase += dt * (capy.inBath ? 2.1 : 4.2);
+      if (capy.happyTimer > 0) {
+        capy.happyTimer = Math.max(0, capy.happyTimer - dt);
+        const hop = Math.abs(Math.sin(capy.happyTimer * 14)) * 0.24;
+        capy.body.position.y = (capy.inBath ? 0.34 : 0.48) + hop;
+        capy.head.rotation.x = -0.22 + Math.sin(capy.happyTimer * 16) * 0.14;
+      } else {
+        capy.body.position.y = (capy.inBath ? 0.34 : 0.48) + Math.sin(capy.phase) * (capy.inBath ? 0.03 : 0.015);
+        capy.head.rotation.x = Math.sin(capy.phase * 0.7) * 0.06;
+        capy.head.rotation.y = Math.sin(capy.phase * 0.45) * 0.14;
+      }
+      if (capy.roam) {
+        const dx = capy.targetX - capy.x;
+        const dz = capy.targetZ - capy.z;
+        const d = Math.hypot(dx, dz);
+        if (d < 0.35) {
+          capy.pauseTimer -= dt;
+          for (const l of capy.legs) l.rotation.x *= 0.85;
+          if (capy.pauseTimer <= 0) {
+            capy.pauseTimer = 2.0 + Math.random() * 3.5;
+            // Pick a sunny spot inside the fenced meadow safely clear of the hot spring!
+            for (let tries = 0; tries < 6; tries++) {
+              const nx = 16.5 + Math.random() * 23.0;
+              const nz = 700.0 + Math.random() * 40.0;
+              if (Math.hypot(nx - 31.5, nz - 720) > 6.6 && Math.hypot(nx - 18.2, nz - 708) > 2.4) {
+                capy.targetX = nx;
+                capy.targetZ = nz;
+                break;
+              }
+            }
+          }
+        } else {
+          const spd = 1.15;
+          capy.x += (dx / d) * spd * dt;
+          capy.z += (dz / d) * spd * dt;
+          const targetYaw = Math.atan2(dx, dz);
+          let diff = targetYaw - capy.yaw;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          capy.yaw += diff * Math.min(1, dt * 4.5);
+          capy.root.setPos(capy.x, capy.y, capy.z).setRot(0, capy.yaw, 0);
+          capy.legs.forEach((l, li) => {
+            l.rotation.x = Math.sin(capy.phase * 1.8 + (li % 2 === 0 ? 0 : Math.PI)) * 0.34;
+          });
+        }
+      }
+    }
+
     // Gently bob visible quest collectibles
     Object.values(questProps).forEach((p, idx) => {
       if (p.visible && p.children[0]) {
@@ -2023,6 +2303,7 @@ export function buildWorld(root) {
     trafficCars,
     questProps,
     basketballCourt,
+    capybaras,
     updateEnvironment
   };
 }

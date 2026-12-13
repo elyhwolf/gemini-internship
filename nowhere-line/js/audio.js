@@ -672,6 +672,40 @@ export class TransitAudio {
     osc.stop(t + 0.1);
   }
 
+  playCapybaraChirp() {
+    const ctx = this.ensure();
+    if (!ctx || this.sfxVolume <= 0.001) return;
+    const t = ctx.currentTime;
+    // Authentic real-life capybara gentle double chirp + warm happy purr!
+    [0, 0.14].forEach((off, idx) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(idx === 0 ? 740 : 860, t + off);
+      osc.frequency.exponentialRampToValueAtTime(idx === 0 ? 1140 : 1280, t + off + 0.045);
+      osc.frequency.exponentialRampToValueAtTime(idx === 0 ? 640 : 720, t + off + 0.11);
+      g.gain.setValueAtTime(0.001, t + off);
+      g.gain.linearRampToValueAtTime(0.055, t + off + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + off + 0.12);
+      osc.connect(g);
+      g.connect(this.sfxBus);
+      osc.start(t + off);
+      osc.stop(t + off + 0.13);
+    });
+    const purr = ctx.createOscillator();
+    const pg = ctx.createGain();
+    purr.type = 'triangle';
+    purr.frequency.setValueAtTime(98, t + 0.24);
+    purr.frequency.linearRampToValueAtTime(84, t + 0.48);
+    pg.gain.setValueAtTime(0.001, t + 0.24);
+    pg.gain.linearRampToValueAtTime(0.032, t + 0.30);
+    pg.gain.exponentialRampToValueAtTime(0.0001, t + 0.50);
+    purr.connect(pg);
+    pg.connect(this.sfxBus);
+    purr.start(t + 0.24);
+    purr.stop(t + 0.52);
+  }
+
   playBasketScore(swish = true) {
     const ctx = this.ensure();
     if (!ctx || this.sfxVolume <= 0.001) return;

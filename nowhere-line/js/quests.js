@@ -153,6 +153,94 @@ export const QUEST_DEFS = {
       collect: 'Win a Pickup Basketball match (First to 7) at Nowhere Park Court',
       return: 'Claim your streetball title with Devon Brooks on the court'
     }
+  },
+  'orchard-cider': {
+    id: 'orchard-cider',
+    title: 'Maple Orchard Cider Run',
+    reward: 220,
+    stationId: 'hit-avenue',
+    steps: {
+      offer: 'Visit Orchardist Ben at the Maple Orchard Cider Stand east of Hit Avenue',
+      collect: 'Find the Golden Maple Cider Jug tucked deeper in the crimson orchard (East)',
+      return: 'Return the Golden Maple Cider Jug to Orchardist Ben at the cider stand'
+    }
+  },
+  'clocktower-chime': {
+    id: 'clocktower-chime',
+    title: 'The Stolen Brass Pendulum',
+    reward: 260,
+    stationId: 'amber-crossing',
+    steps: {
+      offer: 'Talk to Watchmaker Otto in the Valley Gazebo courtyard east of Amber Crossing',
+      collect: 'Recover the Antique Brass Pendulum near the north edge of the Amber Crossing courtyard',
+      return: 'Bring the Brass Pendulum back to Watchmaker Otto at the gazebo'
+    }
+  },
+  'capybara-whisperer': {
+    id: 'capybara-whisperer',
+    title: 'Capybara Sanctuary Keeper',
+    reward: 420,
+    stationId: 'dream-alley',
+    steps: {
+      offer: 'Meet Keeper Clara Nguyen at the Capybara Sanctuary & Petting Zoo east of Dream Alley',
+      collect: 'Pet 3 real-life capybaras in the sanctuary & grab the Fresh Yuzu Fruit Crate',
+      return: 'Report back to Keeper Clara Nguyen at the Capybara Sanctuary gate'
+    }
+  },
+  'harbor-bottle': {
+    id: 'harbor-bottle',
+    title: 'Message in a Harbor Bottle',
+    reward: 280,
+    stationId: 'harbor-pier',
+    steps: {
+      offer: 'Speak with Captain Sal out on the wooden Harbor Pier boardwalk',
+      collect: 'Retrieve the glowing Sea-Glass Bottle near the far end bollards of Harbor Pier',
+      return: 'Bring the Sea-Glass Bottle coordinates back to Captain Sal'
+    }
+  },
+  'pinecrest-ranger': {
+    id: 'pinecrest-ranger',
+    title: 'Lost Fire Lookout Radio',
+    reward: 320,
+    stationId: 'pinecrest-ridge',
+    steps: {
+      offer: 'Visit Ranger Priya by the campfire & Fire Lookout Cabin east of Pinecrest Ridge',
+      collect: 'Recover the Emergency Trail Radio north of the Pinecrest Lookout clearing',
+      return: 'Deliver the Trail Radio back to Ranger Priya by the campfire'
+    }
+  },
+  'tunnel-survey': {
+    id: 'tunnel-survey',
+    title: 'Trans-Mountain Telemetry',
+    reward: 360,
+    stationId: 'northstar-gateway',
+    steps: {
+      offer: 'Meet Engineer Marcus Chen on Starlight Avenue outside Northstar Gateway',
+      collect: 'Retrieve the Optical Fiber Sensor Core just outside the North Tunnel Portal (z=2972)',
+      return: 'Bring the Telemetry Sensor Core back to Marcus Chen at Northstar Gateway'
+    }
+  },
+  'midnight-ramen-token': {
+    id: 'midnight-ramen-token',
+    title: 'Neon High-Score Challenge',
+    reward: 380,
+    stationId: 'neon-arcade',
+    steps: {
+      offer: 'Meet Zoe Vega inside Northstar Tech Arcade off Starlight Avenue',
+      collect: 'Pick up the Golden Arcade Token by the Starlight Holographic Spire plaza',
+      return: 'Bring the Golden Arcade Token to Zoe Vega inside Northstar Tech Arcade'
+    }
+  },
+  'aurora-loop-run': {
+    id: 'aurora-loop-run',
+    title: 'The Full Trans-Mountain Loop',
+    reward: 520,
+    stationId: 'aurora-terminus',
+    steps: {
+      offer: 'Talk to Captain Astrid Lind out on the illuminated Aurora Overlook Pier',
+      collect: 'Collect the Aurora Compass Prism by the emerald beacon at the end of the pier',
+      loop: 'Ride or drive Car 2066A north through the Loop Mountain Tunnel all the way back to Hit Avenue!'
+    }
   }
 };
 
@@ -163,6 +251,8 @@ export class QuestManager {
     this.credits = 0;
     this.visitedStations = new Set(['hit-avenue']);
     this.visitedInteriors = new Set();
+    this.pettedCapybaras = new Set();
+    this.collectedYuzuCrate = false;
     this.hit50Mph = false;
 
     this.state = {
@@ -179,7 +269,15 @@ export class QuestManager {
       'jailbreak-escape': { status: 'available', stage: 'offer' },
       'vinnie-stash': { status: 'available', stage: 'offer' },
       'fare-evader': { status: 'active', stage: 'offer' },
-      'king-of-court': { status: 'available', stage: 'offer' }
+      'king-of-court': { status: 'available', stage: 'offer' },
+      'orchard-cider': { status: 'available', stage: 'offer' },
+      'clocktower-chime': { status: 'available', stage: 'offer' },
+      'capybara-whisperer': { status: 'available', stage: 'offer' },
+      'harbor-bottle': { status: 'available', stage: 'offer' },
+      'pinecrest-ranger': { status: 'available', stage: 'offer' },
+      'tunnel-survey': { status: 'available', stage: 'offer' },
+      'midnight-ramen-token': { status: 'available', stage: 'offer' },
+      'aurora-loop-run': { status: 'available', stage: 'offer' }
     };
 
     this.trackedId = 'first-commute';
@@ -197,6 +295,17 @@ export class QuestManager {
     sync('alpine-beacon', 'summit-beacon');
     sync('clocktower-relay', 'clocktower-relay');
     sync('vinnie-stash', 'vinnie-stash');
+    sync('orchard-cider', 'orchard-cider');
+    sync('brass-pendulum', 'clocktower-chime');
+    sync('harbor-bottle', 'harbor-bottle');
+    sync('ranger-radio', 'pinecrest-ranger');
+    sync('tunnel-sensor', 'tunnel-survey');
+    sync('arcade-token', 'midnight-ramen-token');
+    sync('aurora-prism', 'aurora-loop-run');
+    if (this.questProps['yuzu-crate']) {
+      const cq = this.state['capybara-whisperer'];
+      this.questProps['yuzu-crate'].visible = cq.status === 'active' && cq.stage === 'collect' && !this.collectedYuzuCrate;
+    }
   }
 
   _complete(id) {
@@ -295,6 +404,20 @@ export class QuestManager {
     }
   }
 
+  onPetCapybara(capyId, capyName) {
+    this.pettedCapybaras.add(capyId);
+    const cq = this.state['capybara-whisperer'];
+    if (cq && cq.status === 'active' && cq.stage === 'collect') {
+      if (this.pettedCapybaras.size >= 3 && this.collectedYuzuCrate) {
+        cq.stage = 'return';
+        this._syncProps();
+        if (this.onNotify) this.onNotify(`You befriended ${capyName} and gathered the yuzu crate! Return to Keeper Clara at the gate.`);
+      } else if (this.pettedCapybaras.size >= 3 && !this.collectedYuzuCrate) {
+        if (this.onNotify) this.onNotify(`3+ capybaras befriended! Now grab the Fresh Yuzu Fruit Crate by the watermelon trough.`);
+      }
+    }
+  }
+
   onCollectProp(propId) {
     if (propId === 'vinyl-crate' && this.state['lost-vinyl'].status === 'active') {
       this.state['lost-vinyl'].stage = 'return';
@@ -322,6 +445,59 @@ export class QuestManager {
     }
     if (propId === 'vinnie-stash' && this.state['vinnie-stash'].status === 'active') {
       this._complete('vinnie-stash');
+      return true;
+    }
+    if (propId === 'orchard-cider' && this.state['orchard-cider'].status === 'active') {
+      this.state['orchard-cider'].stage = 'return';
+      this._syncProps();
+      if (this.onNotify) this.onNotify('Found the Golden Maple Cider Jug! Return it to Orchardist Ben at the stand.');
+      return true;
+    }
+    if (propId === 'brass-pendulum' && this.state['clocktower-chime'].status === 'active') {
+      this.state['clocktower-chime'].stage = 'return';
+      this._syncProps();
+      if (this.onNotify) this.onNotify('Recovered the Antique Brass Pendulum! Bring it back to Watchmaker Otto.');
+      return true;
+    }
+    if (propId === 'yuzu-crate' && this.state['capybara-whisperer'].status === 'active') {
+      this.collectedYuzuCrate = true;
+      if (this.pettedCapybaras.size >= 3) {
+        this.state['capybara-whisperer'].stage = 'return';
+        if (this.onNotify) this.onNotify('Picked up the Fresh Yuzu Crate & befriended the herd! Return to Keeper Clara.');
+      } else {
+        if (this.onNotify) this.onNotify(`Picked up Fresh Yuzu Crate! Now pet ${3 - this.pettedCapybaras.size} more capybara(s) in the sanctuary.`);
+      }
+      this._syncProps();
+      return true;
+    }
+    if (propId === 'harbor-bottle' && this.state['harbor-bottle'].status === 'active') {
+      this.state['harbor-bottle'].stage = 'return';
+      this._syncProps();
+      if (this.onNotify) this.onNotify('Retrieved the Sea-Glass Bottle! Bring the coordinates back to Captain Sal.');
+      return true;
+    }
+    if (propId === 'ranger-radio' && this.state['pinecrest-ranger'].status === 'active') {
+      this.state['pinecrest-ranger'].stage = 'return';
+      this._syncProps();
+      if (this.onNotify) this.onNotify('Recovered the Emergency Trail Radio! Return to Ranger Priya by the campfire.');
+      return true;
+    }
+    if (propId === 'tunnel-sensor' && this.state['tunnel-survey'].status === 'active') {
+      this.state['tunnel-survey'].stage = 'return';
+      this._syncProps();
+      if (this.onNotify) this.onNotify('Collected the Optical Fiber Sensor Core! Deliver it to Marcus Chen at Northstar Gateway.');
+      return true;
+    }
+    if (propId === 'arcade-token' && this.state['midnight-ramen-token'].status === 'active') {
+      this.state['midnight-ramen-token'].stage = 'return';
+      this._syncProps();
+      if (this.onNotify) this.onNotify('Grabbed the Golden Arcade Token! Bring it to Zoe Vega inside Northstar Tech Arcade.');
+      return true;
+    }
+    if (propId === 'aurora-prism' && this.state['aurora-loop-run'].status === 'active') {
+      this.state['aurora-loop-run'].stage = 'loop';
+      this._syncProps();
+      if (this.onNotify) this.onNotify('Aurora Compass Prism secured! Now drive or ride 2066A north through the Loop Tunnel back to Hit Avenue!');
       return true;
     }
     return false;
@@ -375,13 +551,18 @@ export class QuestManager {
     if (!inInterior && Math.abs(playerPos.z - nearestStation.z) < 42) {
       if (!this.visitedStations.has(nearestStation.id)) {
         this.visitedStations.add(nearestStation.id);
-        if (this.visitedStations.size === 8) this._complete('full-line-explorer');
+        if (this.visitedStations.size >= 12) this._complete('full-line-explorer');
       }
     }
 
     const q1 = this.state['first-commute'];
     if (!inInterior && q1.status === 'active' && q1.stage === 'ride' && Math.abs(playerPos.z - 720) < 38) {
       this._complete('first-commute');
+    }
+
+    const qLoop = this.state['aurora-loop-run'];
+    if (!inInterior && qLoop.status === 'active' && qLoop.stage === 'loop' && Math.abs(playerPos.z) < 42) {
+      this._complete('aurora-loop-run');
     }
 
     const q4 = this.state['express-operator'];
@@ -446,6 +627,32 @@ export class QuestManager {
     if (id === 'king-of-court') {
       return { x: 49, z: 1368, stationId: 'downtown-central' };
     }
+    if (id === 'orchard-cider') {
+      return q.stage === 'collect' ? { x: 34.5, z: 14.0, stationId: 'hit-avenue' } : { x: 24, z: -3.2, stationId: 'hit-avenue' };
+    }
+    if (id === 'clocktower-chime') {
+      return q.stage === 'collect' ? { x: 32.5, z: 376.0, stationId: 'amber-crossing' } : { x: 25, z: 360, stationId: 'amber-crossing' };
+    }
+    if (id === 'capybara-whisperer') {
+      return q.stage === 'collect' ? { x: 25, z: 720, stationId: 'dream-alley' } : { x: 15.2, z: 716.2, stationId: 'dream-alley' };
+    }
+    if (id === 'harbor-bottle') {
+      return q.stage === 'collect' ? { x: 28.6, z: 1091.0, stationId: 'harbor-pier' } : { x: 19.5, z: 1078, stationId: 'harbor-pier' };
+    }
+    if (id === 'pinecrest-ranger') {
+      return q.stage === 'collect' ? { x: 33.5, z: 2176.0, stationId: 'pinecrest-ridge' } : { x: 21.5, z: 2161, stationId: 'pinecrest-ridge' };
+    }
+    if (id === 'tunnel-survey') {
+      return q.stage === 'collect' ? { x: 3.2, z: 2972.0, stationId: 'northstar-gateway' } : { x: 21.5, z: 3120, stationId: 'northstar-gateway' };
+    }
+    if (id === 'midnight-ramen-token') {
+      return q.stage === 'collect' ? { x: 43.2, z: 3530.0, stationId: 'neon-arcade' } : { x: 35.2, z: 3504, stationId: 'neon-arcade' };
+    }
+    if (id === 'aurora-loop-run') {
+      if (q.stage === 'collect') return { x: 31.8, z: 4203.0, stationId: 'aurora-terminus' };
+      if (q.stage === 'loop') return { x: 0, z: 0, stationId: 'hit-avenue' };
+      return { x: 26.5, z: 4200, stationId: 'aurora-terminus' };
+    }
     return null;
   }
 
@@ -457,7 +664,10 @@ export class QuestManager {
 
     let objective = def.steps[q.stage] || 'All quests complete! Explore the Nowhere Line freely.';
     if (id === 'full-line-explorer') {
-      objective = `Visit all 8 stations (${this.visitedStations.size} / 8 discovered)`;
+      objective = `Visit all 12 stations (${this.visitedStations.size} / 12 discovered)`;
+    } else if (id === 'capybara-whisperer' && q.stage === 'collect') {
+      const pCount = Math.min(3, this.pettedCapybaras.size);
+      objective = `Pet 3 capybaras (${pCount}/3) & grab Yuzu Crate (${this.collectedYuzuCrate ? 'Done' : '0/1'})`;
     } else if (id === 'city-insider' && q.stage === 'collect') {
       const done = ['coffee', 'books', 'hq'].filter((k) => this.visitedInteriors.has(k)).length;
       objective = `Enter Apex Coffee, Nowhere Books & Transit HQ (${done}/3)`;
@@ -481,6 +691,8 @@ export class QuestManager {
       hit50Mph: this.hit50Mph,
       visitedStations: Array.from(this.visitedStations),
       visitedInteriors: Array.from(this.visitedInteriors),
+      pettedCapybaras: Array.from(this.pettedCapybaras),
+      collectedYuzuCrate: this.collectedYuzuCrate,
       state: JSON.parse(JSON.stringify(this.state))
     };
   }
@@ -492,6 +704,8 @@ export class QuestManager {
     if (typeof data.hit50Mph === 'boolean') this.hit50Mph = data.hit50Mph;
     if (Array.isArray(data.visitedStations)) this.visitedStations = new Set(data.visitedStations);
     if (Array.isArray(data.visitedInteriors)) this.visitedInteriors = new Set(data.visitedInteriors);
+    if (Array.isArray(data.pettedCapybaras)) this.pettedCapybaras = new Set(data.pettedCapybaras);
+    if (typeof data.collectedYuzuCrate === 'boolean') this.collectedYuzuCrate = data.collectedYuzuCrate;
     if (data.state && typeof data.state === 'object') {
       Object.keys(QUEST_DEFS).forEach((qid) => {
         if (data.state[qid] && data.state[qid].status && data.state[qid].stage) {
