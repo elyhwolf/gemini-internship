@@ -267,7 +267,7 @@ export const QUEST_DEFS = {
     reward: 1250,
     stationId: 'midtown-plaza',
     steps: {
-      explore: 'Talk to 12 different named NPCs across Nowhere City & Northstar City!'
+      explore: 'Talk to 12 different named NPCs or city car drivers across Nowhere City & Northstar City!'
     }
   },
   'streetball-dynasty': {
@@ -645,10 +645,17 @@ export class QuestManager {
     return false;
   }
 
+  onTalkToPerson(personId) {
+    if (!personId) return;
+    if (!this.talkedNpcs.has(personId)) {
+      this.talkedNpcs.add(personId);
+      this._checkMasterQuests();
+    }
+  }
+
   onTalkToNamedNpc(npc, passValidated) {
     if (npc && npc.id) {
-      this.talkedNpcs.add(npc.id);
-      this._checkMasterQuests();
+      this.onTalkToPerson(npc.id);
     }
     // Special interaction: Barista Nora hands over the Brass Bookmark for Arthur's quest!
     if (npc.id === 'nora') {
@@ -822,7 +829,7 @@ export class QuestManager {
     } else if (id === 'high-roller-mogul') {
       objective = `Explore 12 different building interiors (${this.visitedInteriors.size} / 12)`;
     } else if (id === 'social-butterfly-pro') {
-      objective = `Talk to 12 different named NPCs (${this.talkedNpcs.size} / 12)`;
+      objective = `Talk to 12 different NPCs or drivers (${this.talkedNpcs.size} / 12)`;
     } else if (id === 'streetball-dynasty') {
       objective = `Win 3 pickup basketball games (${this.hoopsWins} / 3)`;
     } else if (id === 'outlaw-most-wanted') {

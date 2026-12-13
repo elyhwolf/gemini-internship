@@ -1,7 +1,7 @@
 import { TransitAudio } from './audio.js?v=44';
 import { OUTFIT_PRESETS, PLAYER_PROFILES, createCommuterCrowd, createHumanRig } from './characters.js?v=44';
 import { Node3D, Renderer3D, clamp, lerp } from './gl.js?v=44';
-import { QUEST_DEFS, QuestManager } from './quests.js?v=44';
+import { QUEST_DEFS, QuestManager } from './quests.js?v=47';
 import { LightRail2066A } from './train.js?v=44';
 import {
   LOOP_SHIFT_Z,
@@ -1907,6 +1907,8 @@ function exitCarRide(atAvenueEnd = false) {
 function chatWithCarDriver(car, isInsideCar = false) {
   if (!car || !car.driver) return;
   const d = car.driver;
+  quests.onTalkToPerson(`driver-${d.name}`);
+  updateQuestTrackerUI();
   const line = d.lines[car.dialogueIdx % d.lines.length];
   car.dialogueIdx = (car.dialogueIdx + 1) % d.lines.length;
   openDialogue(
@@ -2168,64 +2170,64 @@ function triggerInteriorProp(prop) {
   announcePA(prop.message || prop.label);
 }
 
-  /* ============================================================================
-     VISUAL LOCKER, UNLOCKABLE CHARACTERS & CREDIT SHOP (KEYS U / B)
-     ============================================================================ */
-  const LOCKER_CATEGORIES = [
-    { id: 'hat', label: 'Headwear & Crowns', sub: 'Caps, fedoras, helmets & crowns' },
-    { id: 'glasses', label: 'Eyewear & Shades', sub: 'Aviators & cyber visors' },
-    { id: 'backGear', label: 'Back Gear & Luxury', sub: 'Jetpacks, wings, capes & guitars' },
-    { id: 'chain', label: 'Jewelry & Chains', sub: '24K gold medallions' },
-    { id: 'coat', label: 'Outerwear & Coats', sub: 'Jackets, trenches & parkas' },
-    { id: 'shirt', label: 'Shirts & Knits', sub: 'Tees, hoodies & sweaters' },
-    { id: 'scarf', label: 'Scarves & Collars', sub: 'Neckwear & rail accents' },
-    { id: 'pants', label: 'Trousers & Denim', sub: 'Tailored pants & cargos' },
-    { id: 'shoes', label: 'Footwear', sub: 'Boots, runners & high-tops' },
-    { id: 'bag', label: 'Bags & Packs', sub: 'Backpacks & commuter briefs' },
-    { id: 'preset', label: 'Full Outfit Sets', sub: 'Curated head-to-toe looks' }
-  ];
+/* ============================================================================
+   VISUAL LOCKER, UNLOCKABLE CHARACTERS & CREDIT SHOP (KEYS U / B)
+   ============================================================================ */
+const LOCKER_CATEGORIES = [
+  { id: 'hat', label: 'Headwear & Crowns', sub: 'Caps, fedoras, helmets & crowns' },
+  { id: 'glasses', label: 'Eyewear & Shades', sub: 'Aviators & cyber visors' },
+  { id: 'backGear', label: 'Back Gear & Luxury', sub: 'Jetpacks, wings, capes & guitars' },
+  { id: 'chain', label: 'Jewelry & Chains', sub: '24K gold medallions' },
+  { id: 'coat', label: 'Outerwear & Coats', sub: 'Jackets, trenches & parkas' },
+  { id: 'shirt', label: 'Shirts & Knits', sub: 'Tees, hoodies & sweaters' },
+  { id: 'scarf', label: 'Scarves & Collars', sub: 'Neckwear & rail accents' },
+  { id: 'pants', label: 'Trousers & Denim', sub: 'Tailored pants & cargos' },
+  { id: 'shoes', label: 'Footwear', sub: 'Boots, runners & high-tops' },
+  { id: 'bag', label: 'Bags & Packs', sub: 'Backpacks & commuter briefs' },
+  { id: 'preset', label: 'Full Outfit Sets', sub: 'Curated head-to-toe looks' }
+];
 
-  const LOCKER_CATALOG = [
-    // --- HEADWEAR & CROWNS (3D VISIBLE ON CHARACTER!) ---
-    { id: 'hat-none', slot: 'hat', hatStyle: 'none', name: 'No Headwear', color: 'none', accent: '#64748b', rarity: 'common', price: 0, desc: 'Show your natural hairstyle.' },
-    { id: 'hat-beanie', slot: 'hat', hatStyle: 'beanie', name: 'Alpine Knit Beanie', color: '#1e3a5f', accent: '#f59e0b', rarity: 'rare', price: 180, desc: 'Warm ribbed 3D knit beanie with cuff.' },
-    { id: 'hat-cap', slot: 'hat', hatStyle: 'cap', name: 'Nowhere Street Cap', color: '#111827', accent: '#ef4444', rarity: 'rare', price: 240, desc: 'Structured 3D streetwear baseball cap.' },
-    { id: 'hat-fedora', slot: 'hat', hatStyle: 'fedora', name: 'Midtown Noir Fedora', color: '#1e293b', accent: '#fbbf24', rarity: 'epic', price: 520, desc: 'Classic wide-brim transit fedora with gold band.' },
-    { id: 'hat-helmet', slot: 'hat', hatStyle: 'helmet', name: 'Northstar Cyber Helmet', color: '#0f172a', accent: '#22d3ee', rarity: 'epic', price: 980, questUnlock: 'iron-commuter-marathon', questName: 'Grand Twin-City Iron Marathon', desc: 'Full 3D neon-visor futuristic helmet.' },
-    { id: 'hat-tophat', slot: 'hat', hatStyle: 'tophat', name: 'Executive Velvet Top Hat', color: '#18181b', accent: '#fbbf24', rarity: 'legendary', price: 1650, desc: 'Tall 3D velvet top hat with gilded satin ribbon.' },
-    { id: 'hat-crown', slot: 'hat', hatStyle: 'crown', name: '24K Sovereign Gold Crown', color: '#fbbf24', accent: '#ef4444', rarity: 'legendary', price: 2800, questUnlock: 'nowhere-legend', questName: 'Nowhere Line Grandmaster', desc: 'Solid 24K gold 3D crown set with a glowing ruby.' },
+const LOCKER_CATALOG = [
+  // --- HEADWEAR & CROWNS (3D VISIBLE ON CHARACTER!) ---
+  { id: 'hat-none', slot: 'hat', hatStyle: 'none', name: 'No Headwear', color: 'none', accent: '#64748b', rarity: 'common', price: 0, desc: 'Show your natural hairstyle.' },
+  { id: 'hat-beanie', slot: 'hat', hatStyle: 'beanie', name: 'Alpine Knit Beanie', color: '#1e3a5f', accent: '#f59e0b', rarity: 'rare', price: 180, desc: 'Warm ribbed 3D knit beanie with cuff.' },
+  { id: 'hat-cap', slot: 'hat', hatStyle: 'cap', name: 'Nowhere Street Cap', color: '#111827', accent: '#ef4444', rarity: 'rare', price: 240, desc: 'Structured 3D streetwear baseball cap.' },
+  { id: 'hat-fedora', slot: 'hat', hatStyle: 'fedora', name: 'Midtown Noir Fedora', color: '#1e293b', accent: '#fbbf24', rarity: 'epic', price: 520, desc: 'Classic wide-brim transit fedora with gold band.' },
+  { id: 'hat-helmet', slot: 'hat', hatStyle: 'helmet', name: 'Northstar Cyber Helmet', color: '#0f172a', accent: '#22d3ee', rarity: 'epic', price: 980, questUnlock: 'iron-commuter-marathon', questName: 'Grand Twin-City Iron Marathon', desc: 'Full 3D neon-visor futuristic helmet.' },
+  { id: 'hat-tophat', slot: 'hat', hatStyle: 'tophat', name: 'Executive Velvet Top Hat', color: '#18181b', accent: '#fbbf24', rarity: 'legendary', price: 1650, desc: 'Tall 3D velvet top hat with gilded satin ribbon.' },
+  { id: 'hat-crown', slot: 'hat', hatStyle: 'crown', name: '24K Sovereign Gold Crown', color: '#fbbf24', accent: '#ef4444', rarity: 'legendary', price: 2800, questUnlock: 'nowhere-legend', questName: 'Nowhere Line Grandmaster', desc: 'Solid 24K gold 3D crown set with a glowing ruby.' },
 
-    // --- EYEWEAR & SHADES (3D VISIBLE ON CHARACTER!) ---
-    { id: 'glasses-none', slot: 'glasses', glassStyle: 'none', name: 'No Eyewear', color: 'none', accent: '#64748b', rarity: 'common', price: 0, desc: 'Unequip sunglasses or visors.' },
-    { id: 'glasses-aviators', slot: 'glasses', glassStyle: 'aviators', name: 'Gold Aviator Shades', color: '#0f172a', accent: '#fbbf24', rarity: 'rare', price: 340, desc: '3D gold-bridge dark aviator sunglasses.' },
-    { id: 'glasses-neon', slot: 'glasses', glassStyle: 'neon-shades', name: 'Northstar Cyber Visor', color: '#22d3ee', accent: '#ec4899', rarity: 'epic', price: 620, desc: 'Glowing 3D cyan wraparound AR visor.' },
-    { id: 'glasses-gold', slot: 'glasses', glassStyle: 'gold-frames', name: '24K Vintage Wire Frames', color: '#fbbf24', accent: '#fef08a', rarity: 'epic', price: 780, questUnlock: 'high-roller-mogul', questName: 'High-Roller Building Mogul', desc: 'Polished 3D gold round frames.' },
+  // --- EYEWEAR & SHADES (3D VISIBLE ON CHARACTER!) ---
+  { id: 'glasses-none', slot: 'glasses', glassStyle: 'none', name: 'No Eyewear', color: 'none', accent: '#64748b', rarity: 'common', price: 0, desc: 'Unequip sunglasses or visors.' },
+  { id: 'glasses-aviators', slot: 'glasses', glassStyle: 'aviators', name: 'Gold Aviator Shades', color: '#0f172a', accent: '#fbbf24', rarity: 'rare', price: 340, desc: '3D gold-bridge dark aviator sunglasses.' },
+  { id: 'glasses-neon', slot: 'glasses', glassStyle: 'neon-shades', name: 'Northstar Cyber Visor', color: '#22d3ee', accent: '#ec4899', rarity: 'epic', price: 620, desc: 'Glowing 3D cyan wraparound AR visor.' },
+  { id: 'glasses-gold', slot: 'glasses', glassStyle: 'gold-frames', name: '24K Vintage Wire Frames', color: '#fbbf24', accent: '#fef08a', rarity: 'epic', price: 780, questUnlock: 'high-roller-mogul', questName: 'High-Roller Building Mogul', desc: 'Polished 3D gold round frames.' },
 
-    // --- BACK GEAR & LUXURY WEARABLES (3D VISIBLE ON BACK!) ---
-    { id: 'back-none', slot: 'backGear', backStyle: 'none', name: 'Standard Back (No Gear)', color: 'none', accent: '#64748b', rarity: 'common', price: 0, desc: 'Unequip specialty back gear.' },
-    { id: 'back-guitar', slot: 'backGear', backStyle: 'guitar', name: 'Acoustic Busker Guitar', color: '#b45309', accent: '#fde68a', rarity: 'epic', price: 1250, questUnlock: 'social-butterfly-pro', questName: 'Twin-City Syndicate Network', desc: '3D acoustic guitar slung diagonally on your back.' },
-    { id: 'back-katana', slot: 'backGear', backStyle: 'katana', name: 'Northstar Cyber Katana', color: '#0f172a', accent: '#ec4899', rarity: 'epic', price: 1850, questUnlock: 'outlaw-most-wanted', questName: 'Most Wanted: Triple Escape', desc: '3D lacquered katana scabbard with neon hilt.' },
-    { id: 'back-cape', slot: 'backGear', backStyle: 'cape', name: 'Royal Crimson Transit Cape', color: '#991b1b', accent: '#fbbf24', rarity: 'legendary', price: 2200, desc: 'Sweeping 3D crimson velvet cape with gold clasps.' },
-    { id: 'back-jetpack', slot: 'backGear', backStyle: 'jetpack', name: 'Twin-Thruster Cyber Jetpack', color: '#334155', accent: '#22d3ee', rarity: 'legendary', price: 3200, desc: 'Chrome 3D jetpack with glowing cyan plasma nozzles.' },
-    { id: 'back-wings', slot: 'backGear', backStyle: 'wings', name: 'Holographic Aurora Wings', color: '#0ea5e9', accent: '#38bdf8', rarity: 'legendary', price: 4500, desc: 'Ultra-rare translucent 3D glowing aurora cyber-wings.' },
+  // --- BACK GEAR & LUXURY WEARABLES (3D VISIBLE ON BACK!) ---
+  { id: 'back-none', slot: 'backGear', backStyle: 'none', name: 'Standard Back (No Gear)', color: 'none', accent: '#64748b', rarity: 'common', price: 0, desc: 'Unequip specialty back gear.' },
+  { id: 'back-guitar', slot: 'backGear', backStyle: 'guitar', name: 'Acoustic Busker Guitar', color: '#b45309', accent: '#fde68a', rarity: 'epic', price: 1250, questUnlock: 'social-butterfly-pro', questName: 'Twin-City Syndicate Network', desc: '3D acoustic guitar slung diagonally on your back.' },
+  { id: 'back-katana', slot: 'backGear', backStyle: 'katana', name: 'Northstar Cyber Katana', color: '#0f172a', accent: '#ec4899', rarity: 'epic', price: 1850, questUnlock: 'outlaw-most-wanted', questName: 'Most Wanted: Triple Escape', desc: '3D lacquered katana scabbard with neon hilt.' },
+  { id: 'back-cape', slot: 'backGear', backStyle: 'cape', name: 'Royal Crimson Transit Cape', color: '#991b1b', accent: '#fbbf24', rarity: 'legendary', price: 2200, desc: 'Sweeping 3D crimson velvet cape with gold clasps.' },
+  { id: 'back-jetpack', slot: 'backGear', backStyle: 'jetpack', name: 'Twin-Thruster Cyber Jetpack', color: '#334155', accent: '#22d3ee', rarity: 'legendary', price: 3200, desc: 'Chrome 3D jetpack with glowing cyan plasma nozzles.' },
+  { id: 'back-wings', slot: 'backGear', backStyle: 'wings', name: 'Holographic Aurora Wings', color: '#0ea5e9', accent: '#38bdf8', rarity: 'legendary', price: 4500, desc: 'Ultra-rare translucent 3D glowing aurora cyber-wings.' },
 
-    // --- JEWELRY & CHAINS (3D VISIBLE ON CHEST!) ---
-    { id: 'chain-none', slot: 'chain', chainStyle: 'none', name: 'No Chain', color: 'none', accent: '#64748b', rarity: 'common', price: 0, desc: 'Unequip chest jewelry.' },
-    { id: 'chain-gold', slot: 'chain', chainStyle: 'gold-chain', name: '24K Cuban Link Gold Chain', color: '#fbbf24', accent: '#fef08a', rarity: 'legendary', price: 1450, questUnlock: 'streetball-dynasty', questName: 'Undisputed Court Dynasty', desc: 'Heavy 3D solid gold Cuban link chain & medallion.' },
+  // --- JEWELRY & CHAINS (3D VISIBLE ON CHEST!) ---
+  { id: 'chain-none', slot: 'chain', chainStyle: 'none', name: 'No Chain', color: 'none', accent: '#64748b', rarity: 'common', price: 0, desc: 'Unequip chest jewelry.' },
+  { id: 'chain-gold', slot: 'chain', chainStyle: 'gold-chain', name: '24K Cuban Link Gold Chain', color: '#fbbf24', accent: '#fef08a', rarity: 'legendary', price: 1450, questUnlock: 'streetball-dynasty', questName: 'Undisputed Court Dynasty', desc: 'Heavy 3D solid gold Cuban link chain & medallion.' },
 
-    // --- COATS / OUTERWEAR ---
-    { id: 'coat-slate', slot: 'coat', name: 'Metro Slate Overcoat', color: '#262b35', accent: '#64748b', rarity: 'common', price: 0, desc: 'Standard commuter wool overcoat.' },
-    { id: 'coat-camel', slot: 'coat', name: 'Autumn Trench', color: '#b89468', accent: '#7c5c34', rarity: 'common', price: 0, desc: 'Double-breasted camel trench coat.' },
-    { id: 'coat-alpine-blue', slot: 'coat', name: 'Cobalt Rail Parka', color: '#1e40af', accent: '#60a5fa', rarity: 'common', price: 0, desc: 'Weather-sealed transit shell.' },
-    { id: 'coat-capybara', slot: 'coat', name: 'Sanctuary Moss Parka', color: '#3f6212', accent: '#eab308', rarity: 'rare', price: 240, questUnlock: 'capybara-whisperer', questName: 'Capybara Whisperer', desc: 'Yuzu-trimmed parka gifted by Uma.' },
-    { id: 'coat-varsity', slot: 'coat', name: 'Court King Varsity', color: '#991b1b', accent: '#fbbf24', rarity: 'epic', price: 340, questUnlock: 'king-of-court', questName: 'King of Nowhere Court', desc: 'Champion wool & leather varsity jacket.' },
-    { id: 'coat-jailbreak', slot: 'coat', name: 'Outlaw Midnight Trench', color: '#0f172a', accent: '#f97316', rarity: 'epic', price: 360, questUnlock: 'jailbreak-escape', questName: 'County Jailbreak', desc: 'Long stealth trench from the jailbreak.' },
-    { id: 'coat-emerald', slot: 'coat', name: 'Pinecrest Alpine Shell', color: '#166534', accent: '#86efac', rarity: 'rare', price: 220, desc: 'Insulated mountain ridge jacket.' },
-    { id: 'coat-crimson', slot: 'coat', name: 'Crimson Express Coat', color: '#7f1d1d', accent: '#fca5a5', rarity: 'rare', price: 280, desc: 'Tailored scarlet wool commuter coat.' },
-    { id: 'coat-velvet', slot: 'coat', name: 'Northstar Velvet Blazer', color: '#581c87', accent: '#c084fc', rarity: 'epic', price: 320, desc: 'Neon-district evening blazer.' },
-    { id: 'coat-graphite', slot: 'coat', name: 'Obsidian Tech Bomber', color: '#1f242d', accent: '#38bdf8', rarity: 'rare', price: 250, desc: 'Matte ballistic nylon flight bomber.' },
-    { id: 'coat-aurora-luxury', slot: 'coat', name: 'Aurora Iridescent Parka', color: '#0f766e', accent: '#2dd4bf', rarity: 'epic', price: 880, desc: 'High-tech polar weave shimmer shell.' },
-    { id: 'coat-gilded', slot: 'coat', name: '24K Gilded Executive Coat', color: '#b45309', accent: '#fde047', rarity: 'legendary', price: 1150, desc: 'Gold-threaded VIP penthouse overcoat.' },
+  // --- COATS / OUTERWEAR ---
+  { id: 'coat-slate', slot: 'coat', name: 'Metro Slate Overcoat', color: '#262b35', accent: '#64748b', rarity: 'common', price: 0, desc: 'Standard commuter wool overcoat.' },
+  { id: 'coat-camel', slot: 'coat', name: 'Autumn Trench', color: '#b89468', accent: '#7c5c34', rarity: 'common', price: 0, desc: 'Double-breasted camel trench coat.' },
+  { id: 'coat-alpine-blue', slot: 'coat', name: 'Cobalt Rail Parka', color: '#1e40af', accent: '#60a5fa', rarity: 'common', price: 0, desc: 'Weather-sealed transit shell.' },
+  { id: 'coat-capybara', slot: 'coat', name: 'Sanctuary Moss Parka', color: '#3f6212', accent: '#eab308', rarity: 'rare', price: 240, questUnlock: 'capybara-whisperer', questName: 'Capybara Whisperer', desc: 'Yuzu-trimmed parka gifted by Uma.' },
+  { id: 'coat-varsity', slot: 'coat', name: 'Court King Varsity', color: '#991b1b', accent: '#fbbf24', rarity: 'epic', price: 340, questUnlock: 'king-of-court', questName: 'King of Nowhere Court', desc: 'Champion wool & leather varsity jacket.' },
+  { id: 'coat-jailbreak', slot: 'coat', name: 'Outlaw Midnight Trench', color: '#0f172a', accent: '#f97316', rarity: 'epic', price: 360, questUnlock: 'jailbreak-escape', questName: 'County Jailbreak', desc: 'Long stealth trench from the jailbreak.' },
+  { id: 'coat-emerald', slot: 'coat', name: 'Pinecrest Alpine Shell', color: '#166534', accent: '#86efac', rarity: 'rare', price: 220, desc: 'Insulated mountain ridge jacket.' },
+  { id: 'coat-crimson', slot: 'coat', name: 'Crimson Express Coat', color: '#7f1d1d', accent: '#fca5a5', rarity: 'rare', price: 280, desc: 'Tailored scarlet wool commuter coat.' },
+  { id: 'coat-velvet', slot: 'coat', name: 'Northstar Velvet Blazer', color: '#581c87', accent: '#c084fc', rarity: 'epic', price: 320, desc: 'Neon-district evening blazer.' },
+  { id: 'coat-graphite', slot: 'coat', name: 'Obsidian Tech Bomber', color: '#1f242d', accent: '#38bdf8', rarity: 'rare', price: 250, desc: 'Matte ballistic nylon flight bomber.' },
+  { id: 'coat-aurora-luxury', slot: 'coat', name: 'Aurora Iridescent Parka', color: '#0f766e', accent: '#2dd4bf', rarity: 'epic', price: 880, desc: 'High-tech polar weave shimmer shell.' },
+  { id: 'coat-gilded', slot: 'coat', name: '24K Gilded Executive Coat', color: '#b45309', accent: '#fde047', rarity: 'legendary', price: 1150, desc: 'Gold-threaded VIP penthouse overcoat.' },
 
   // --- SHIRTS / KNITS ---
   { id: 'shirt-white', slot: 'shirt', name: 'Crisp Cotton Tee', color: '#f8fafc', accent: '#cbd5e1', rarity: 'common', price: 0, desc: 'Clean everyday commuter tee.' },
@@ -2269,144 +2271,144 @@ function triggerInteriorProp(prop) {
   { id: 'bag-navy', slot: 'bag', name: 'Executive Navy Brief', color: '#1e3a5f', accent: '#60a5fa', rarity: 'rare', price: 220, desc: 'Structured Midtown portfolio pack.' },
   { id: 'bag-cyber', slot: 'bag', name: 'Northstar Cyber Pack', color: '#4c1d95', accent: '#22d3ee', rarity: 'epic', price: 270, desc: 'Neon-trimmed Northstar tech sling.' },
 
-    // --- FULL OUTFIT SETS ---
-    { id: 'preset-classic', slot: 'preset', name: 'Classic Commuter', coat: '#262b35', shirt: '#f1f5f9', scarf: '#c8722c', pants: '#1a1e26', shoes: '#523420', bag: '#633c22', rarity: 'common', price: 0, desc: 'Hit Avenue signature transit look.' },
-    { id: 'preset-freshfit', slot: 'preset', name: 'Midtown Fresh Fit', coat: '#166534', shirt: '#f8fafc', scarf: '#f59e0b', pants: '#1e3a5f', shoes: '#e5e7eb', bag: '#1a1d22', rarity: 'rare', price: 320, questUnlock: 'fresh-fit', questName: 'Midtown Fresh Fit', desc: 'Curated by the Midtown Style Studio.' },
-    { id: 'preset-aurora', slot: 'preset', name: 'Aurora Borealis Set', coat: '#0f766e', shirt: '#f0fdfa', scarf: '#2dd4bf', pants: '#0f172a', shoes: '#e2e8f0', bag: '#134e4a', rarity: 'legendary', price: 480, questUnlock: 'aurora-loop-run', questName: 'Aurora Loop Run', desc: 'Full maritime & aurora expedition kit.' },
-    { id: 'preset-noir', slot: 'preset', name: 'Midnight Noir Executive', coat: '#111318', shirt: '#18181b', scarf: '#dc2626', pants: '#090b0f', shoes: '#18181b', bag: '#1a1d22', hat: 'fedora', hatColor: '#111318', hatAccent: '#dc2626', glasses: 'aviators', rarity: 'epic', price: 420, desc: 'Sleek monochrome downtown executive fit with Fedora & Aviators.' },
-    { id: 'preset-cyber', slot: 'preset', name: 'Northstar Cyber Runner', coat: '#1e1b4b', shirt: '#0ea5e9', scarf: '#ec4899', pants: '#0f172a', shoes: '#38bdf8', bag: 'none', backGear: 'katana', backColor: '#0f172a', backAccent: '#22d3ee', glasses: 'neon-shades', glassesColor: '#22d3ee', rarity: 'legendary', price: 1650, desc: 'Full neon-district runner fit with Cyber Visor & Katana.' },
-    { id: 'preset-sovereign', slot: 'preset', name: 'Sovereign Billionaire Set', coat: '#18181b', shirt: '#fef3c7', scarf: '#fbbf24', pants: '#0f172a', shoes: '#fbbf24', bag: 'none', hat: 'crown', hatColor: '#fbbf24', hatAccent: '#ef4444', glasses: 'aviators', backGear: 'cape', backColor: '#991b1b', backAccent: '#fbbf24', chain: 'gold-chain', rarity: 'legendary', price: 3800, desc: 'The ultimate luxury flex: 24K Crown, Aviators, Royal Cape & Gold Chain.' }
-  ];
+  // --- FULL OUTFIT SETS ---
+  { id: 'preset-classic', slot: 'preset', name: 'Classic Commuter', coat: '#262b35', shirt: '#f1f5f9', scarf: '#c8722c', pants: '#1a1e26', shoes: '#523420', bag: '#633c22', rarity: 'common', price: 0, desc: 'Hit Avenue signature transit look.' },
+  { id: 'preset-freshfit', slot: 'preset', name: 'Midtown Fresh Fit', coat: '#166534', shirt: '#f8fafc', scarf: '#f59e0b', pants: '#1e3a5f', shoes: '#e5e7eb', bag: '#1a1d22', rarity: 'rare', price: 320, questUnlock: 'fresh-fit', questName: 'Midtown Fresh Fit', desc: 'Curated by the Midtown Style Studio.' },
+  { id: 'preset-aurora', slot: 'preset', name: 'Aurora Borealis Set', coat: '#0f766e', shirt: '#f0fdfa', scarf: '#2dd4bf', pants: '#0f172a', shoes: '#e2e8f0', bag: '#134e4a', rarity: 'legendary', price: 480, questUnlock: 'aurora-loop-run', questName: 'Aurora Loop Run', desc: 'Full maritime & aurora expedition kit.' },
+  { id: 'preset-noir', slot: 'preset', name: 'Midnight Noir Executive', coat: '#111318', shirt: '#18181b', scarf: '#dc2626', pants: '#090b0f', shoes: '#18181b', bag: '#1a1d22', hat: 'fedora', hatColor: '#111318', hatAccent: '#dc2626', glasses: 'aviators', rarity: 'epic', price: 420, desc: 'Sleek monochrome downtown executive fit with Fedora & Aviators.' },
+  { id: 'preset-cyber', slot: 'preset', name: 'Northstar Cyber Runner', coat: '#1e1b4b', shirt: '#0ea5e9', scarf: '#ec4899', pants: '#0f172a', shoes: '#38bdf8', bag: 'none', backGear: 'katana', backColor: '#0f172a', backAccent: '#22d3ee', glasses: 'neon-shades', glassesColor: '#22d3ee', rarity: 'legendary', price: 1650, desc: 'Full neon-district runner fit with Cyber Visor & Katana.' },
+  { id: 'preset-sovereign', slot: 'preset', name: 'Sovereign Billionaire Set', coat: '#18181b', shirt: '#fef3c7', scarf: '#fbbf24', pants: '#0f172a', shoes: '#fbbf24', bag: 'none', hat: 'crown', hatColor: '#fbbf24', hatAccent: '#ef4444', glasses: 'aviators', backGear: 'cape', backColor: '#991b1b', backAccent: '#fbbf24', chain: 'gold-chain', rarity: 'legendary', price: 3800, desc: 'The ultimate luxury flex: 24K Crown, Aviators, Royal Cape & Gold Chain.' }
+];
 
 // Pre-unlock starter items
 LOCKER_CATALOG.forEach((item) => {
   if (item.price === 0 && !item.questUnlock) state.unlockedItems.add(item.id);
 });
 
-  function renderItemSvg(item) {
-    const c = item.color === 'none' ? '#334155' : (item.color || item.coat || '#334155');
-    const a = item.accent || item.scarf || '#94a3b8';
-    if (item.slot === 'hat') {
-      if (item.hatStyle === 'none') {
-        return `<svg viewBox="0 0 110 92" aria-hidden="true"><circle cx="55" cy="46" r="24" fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.28)" stroke-width="1.8" stroke-dasharray="5 4"/><line x1="39" y1="30" x2="71" y2="62" stroke="#94a3b8" stroke-width="2.4" stroke-linecap="round"/></svg>`;
-      }
-      if (item.hatStyle === 'crown') {
-        return `<svg viewBox="0 0 110 92" aria-hidden="true">
+function renderItemSvg(item) {
+  const c = item.color === 'none' ? '#334155' : (item.color || item.coat || '#334155');
+  const a = item.accent || item.scarf || '#94a3b8';
+  if (item.slot === 'hat') {
+    if (item.hatStyle === 'none') {
+      return `<svg viewBox="0 0 110 92" aria-hidden="true"><circle cx="55" cy="46" r="24" fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.28)" stroke-width="1.8" stroke-dasharray="5 4"/><line x1="39" y1="30" x2="71" y2="62" stroke="#94a3b8" stroke-width="2.4" stroke-linecap="round"/></svg>`;
+    }
+    if (item.hatStyle === 'crown') {
+      return `<svg viewBox="0 0 110 92" aria-hidden="true">
           <path d="M22 66 L26 30 L42 46 L55 20 L68 46 L84 30 L88 66 Z" fill="${c}" stroke="#fef08a" stroke-width="1.6" stroke-linejoin="round"/>
           <rect x="22" y="64" width="66" height="10" rx="3" fill="#d97706" stroke="#fef08a" stroke-width="1.3"/>
           <circle cx="55" cy="54" r="5" fill="${a}"/><circle cx="38" cy="57" r="3.2" fill="#38bdf8"/><circle cx="72" cy="57" r="3.2" fill="#38bdf8"/>
         </svg>`;
-      }
-      if (item.hatStyle === 'tophat') {
-        return `<svg viewBox="0 0 110 92" aria-hidden="true">
+    }
+    if (item.hatStyle === 'tophat') {
+      return `<svg viewBox="0 0 110 92" aria-hidden="true">
           <ellipse cx="55" cy="70" rx="36" ry="8" fill="${c}" stroke="rgba(255,255,255,0.24)" stroke-width="1.4"/>
           <path d="M34 22 L76 22 L73 68 L37 68 Z" fill="${c}" stroke="rgba(255,255,255,0.22)" stroke-width="1.4"/>
           <rect x="36" y="56" width="38" height="9" fill="${a}"/>
         </svg>`;
-      }
-      if (item.hatStyle === 'fedora') {
-        return `<svg viewBox="0 0 110 92" aria-hidden="true">
+    }
+    if (item.hatStyle === 'fedora') {
+      return `<svg viewBox="0 0 110 92" aria-hidden="true">
           <ellipse cx="55" cy="64" rx="40" ry="9" fill="${c}" stroke="rgba(255,255,255,0.24)" stroke-width="1.4"/>
           <path d="M32 62 L38 30 Q55 22 72 30 L78 62 Z" fill="${c}" stroke="rgba(255,255,255,0.22)" stroke-width="1.4"/>
           <rect x="34" y="52" width="42" height="7" rx="2" fill="${a}"/>
         </svg>`;
-      }
-      if (item.hatStyle === 'helmet') {
-        return `<svg viewBox="0 0 110 92" aria-hidden="true">
+    }
+    if (item.hatStyle === 'helmet') {
+      return `<svg viewBox="0 0 110 92" aria-hidden="true">
           <path d="M26 56 C26 24 84 24 84 56 L80 74 L30 74 Z" fill="${c}" stroke="rgba(255,255,255,0.28)" stroke-width="1.5"/>
           <rect x="32" y="42" width="46" height="14" rx="5" fill="${a}" opacity="0.92"/>
           <line x1="38" y1="47" x2="72" y2="47" stroke="#ffffff" stroke-width="2" opacity="0.7"/>
         </svg>`;
-      }
-      if (item.hatStyle === 'cap') {
-        return `<svg viewBox="0 0 110 92" aria-hidden="true">
+    }
+    if (item.hatStyle === 'cap') {
+      return `<svg viewBox="0 0 110 92" aria-hidden="true">
           <path d="M26 58 C26 30 78 30 78 58 Z" fill="${c}" stroke="rgba(255,255,255,0.25)" stroke-width="1.5"/>
           <path d="M52 54 L94 60 Q92 68 50 64 Z" fill="${a}" stroke="rgba(255,255,255,0.22)" stroke-width="1.3"/>
         </svg>`;
-      }
-      // beanie
-      return `<svg viewBox="0 0 110 92" aria-hidden="true">
+    }
+    // beanie
+    return `<svg viewBox="0 0 110 92" aria-hidden="true">
         <circle cx="55" cy="22" r="7" fill="${a}"/>
         <path d="M28 60 C28 28 82 28 82 60 Z" fill="${c}" stroke="rgba(255,255,255,0.24)" stroke-width="1.5"/>
         <rect x="25" y="56" width="60" height="14" rx="5" fill="${a}" stroke="rgba(255,255,255,0.2)" stroke-width="1.3"/>
       </svg>`;
+  }
+  if (item.slot === 'glasses') {
+    if (item.glassStyle === 'none') {
+      return `<svg viewBox="0 0 110 92" aria-hidden="true"><circle cx="55" cy="46" r="24" fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.28)" stroke-width="1.8" stroke-dasharray="5 4"/><line x1="39" y1="30" x2="71" y2="62" stroke="#94a3b8" stroke-width="2.4" stroke-linecap="round"/></svg>`;
     }
-    if (item.slot === 'glasses') {
-      if (item.glassStyle === 'none') {
-        return `<svg viewBox="0 0 110 92" aria-hidden="true"><circle cx="55" cy="46" r="24" fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.28)" stroke-width="1.8" stroke-dasharray="5 4"/><line x1="39" y1="30" x2="71" y2="62" stroke="#94a3b8" stroke-width="2.4" stroke-linecap="round"/></svg>`;
-      }
-      if (item.glassStyle === 'neon-shades') {
-        return `<svg viewBox="0 0 110 92" aria-hidden="true">
+    if (item.glassStyle === 'neon-shades') {
+      return `<svg viewBox="0 0 110 92" aria-hidden="true">
           <rect x="18" y="36" width="74" height="22" rx="6" fill="${c}" stroke="#ffffff" stroke-width="1.8"/>
           <line x1="26" y1="44" x2="84" y2="44" stroke="${a}" stroke-width="3.5" opacity="0.9"/>
         </svg>`;
-      }
-      if (item.glassStyle === 'gold-frames') {
-        return `<svg viewBox="0 0 110 92" aria-hidden="true">
+    }
+    if (item.glassStyle === 'gold-frames') {
+      return `<svg viewBox="0 0 110 92" aria-hidden="true">
           <circle cx="37" cy="48" r="14" fill="rgba(254,240,138,0.16)" stroke="${c}" stroke-width="3"/>
           <circle cx="73" cy="48" r="14" fill="rgba(254,240,138,0.16)" stroke="${c}" stroke-width="3"/>
           <line x1="51" y1="48" x2="59" y2="48" stroke="${c}" stroke-width="3"/>
         </svg>`;
-      }
-      // aviators
-      return `<svg viewBox="0 0 110 92" aria-hidden="true">
+    }
+    // aviators
+    return `<svg viewBox="0 0 110 92" aria-hidden="true">
         <path d="M22 38 L49 38 L47 56 Q35 64 24 54 Z" fill="${c}" stroke="${a}" stroke-width="2.4"/>
         <path d="M61 38 L88 38 L86 54 Q75 64 63 56 Z" fill="${c}" stroke="${a}" stroke-width="2.4"/>
         <line x1="20" y1="38" x2="90" y2="38" stroke="${a}" stroke-width="2.6"/>
       </svg>`;
+  }
+  if (item.slot === 'backGear') {
+    if (item.backStyle === 'none') {
+      return `<svg viewBox="0 0 110 92" aria-hidden="true"><circle cx="55" cy="46" r="24" fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.28)" stroke-width="1.8" stroke-dasharray="5 4"/><line x1="39" y1="30" x2="71" y2="62" stroke="#94a3b8" stroke-width="2.4" stroke-linecap="round"/></svg>`;
     }
-    if (item.slot === 'backGear') {
-      if (item.backStyle === 'none') {
-        return `<svg viewBox="0 0 110 92" aria-hidden="true"><circle cx="55" cy="46" r="24" fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.28)" stroke-width="1.8" stroke-dasharray="5 4"/><line x1="39" y1="30" x2="71" y2="62" stroke="#94a3b8" stroke-width="2.4" stroke-linecap="round"/></svg>`;
-      }
-      if (item.backStyle === 'jetpack') {
-        return `<svg viewBox="0 0 110 92" aria-hidden="true">
+    if (item.backStyle === 'jetpack') {
+      return `<svg viewBox="0 0 110 92" aria-hidden="true">
           <rect x="33" y="20" width="18" height="44" rx="7" fill="${c}" stroke="rgba(255,255,255,0.3)" stroke-width="1.5"/>
           <rect x="59" y="20" width="18" height="44" rx="7" fill="${c}" stroke="rgba(255,255,255,0.3)" stroke-width="1.5"/>
           <rect x="46" y="30" width="18" height="22" rx="3" fill="#1e293b"/>
           <polygon points="36,64 48,64 42,82" fill="${a}"/><polygon points="62,64 74,64 68,82" fill="${a}"/>
         </svg>`;
-      }
-      if (item.backStyle === 'wings') {
-        return `<svg viewBox="0 0 110 92" aria-hidden="true">
+    }
+    if (item.backStyle === 'wings') {
+      return `<svg viewBox="0 0 110 92" aria-hidden="true">
           <path d="M53 46 L14 20 L20 48 L36 58 L24 72 L53 58 Z" fill="${c}" opacity="0.85" stroke="${a}" stroke-width="1.6"/>
           <path d="M57 46 L96 20 L90 48 L74 58 L86 72 L57 58 Z" fill="${c}" opacity="0.85" stroke="${a}" stroke-width="1.6"/>
         </svg>`;
-      }
-      if (item.backStyle === 'cape') {
-        return `<svg viewBox="0 0 110 92" aria-hidden="true">
+    }
+    if (item.backStyle === 'cape') {
+      return `<svg viewBox="0 0 110 92" aria-hidden="true">
           <path d="M36 18 L74 18 L86 80 L24 80 Z" fill="${c}" stroke="rgba(255,255,255,0.22)" stroke-width="1.5"/>
           <rect x="34" y="16" width="42" height="7" rx="3" fill="${a}"/>
           <circle cx="36" cy="20" r="4" fill="${a}"/><circle cx="74" cy="20" r="4" fill="${a}"/>
         </svg>`;
-      }
-      if (item.backStyle === 'katana') {
-        return `<svg viewBox="0 0 110 92" aria-hidden="true">
+    }
+    if (item.backStyle === 'katana') {
+      return `<svg viewBox="0 0 110 92" aria-hidden="true">
           <line x1="26" y1="76" x2="78" y2="24" stroke="${c}" stroke-width="8" stroke-linecap="round"/>
           <line x1="72" y1="30" x2="86" y2="16" stroke="${a}" stroke-width="6" stroke-linecap="round"/>
           <line x1="65" y1="23" x2="79" y2="37" stroke="#fbbf24" stroke-width="4" stroke-linecap="round"/>
         </svg>`;
-      }
-      // guitar
-      return `<svg viewBox="0 0 110 92" aria-hidden="true">
+    }
+    // guitar
+    return `<svg viewBox="0 0 110 92" aria-hidden="true">
         <line x1="58" y1="44" x2="84" y2="16" stroke="${a}" stroke-width="6" stroke-linecap="round"/>
         <circle cx="44" cy="58" r="16" fill="${c}" stroke="${a}" stroke-width="1.6"/>
         <circle cx="55" cy="46" r="11" fill="${c}" stroke="${a}" stroke-width="1.4"/>
         <circle cx="49" cy="52" r="5" fill="#0f172a"/>
       </svg>`;
+  }
+  if (item.slot === 'chain') {
+    if (item.chainStyle === 'none') {
+      return `<svg viewBox="0 0 110 92" aria-hidden="true"><circle cx="55" cy="46" r="24" fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.28)" stroke-width="1.8" stroke-dasharray="5 4"/><line x1="39" y1="30" x2="71" y2="62" stroke="#94a3b8" stroke-width="2.4" stroke-linecap="round"/></svg>`;
     }
-    if (item.slot === 'chain') {
-      if (item.chainStyle === 'none') {
-        return `<svg viewBox="0 0 110 92" aria-hidden="true"><circle cx="55" cy="46" r="24" fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.28)" stroke-width="1.8" stroke-dasharray="5 4"/><line x1="39" y1="30" x2="71" y2="62" stroke="#94a3b8" stroke-width="2.4" stroke-linecap="round"/></svg>`;
-      }
-      return `<svg viewBox="0 0 110 92" aria-hidden="true">
+    return `<svg viewBox="0 0 110 92" aria-hidden="true">
         <path d="M32 20 Q55 64 78 20" fill="none" stroke="${c}" stroke-width="6" stroke-dasharray="6 3" stroke-linecap="round"/>
         <circle cx="55" cy="56" r="12" fill="${c}" stroke="${a}" stroke-width="2.4"/>
         <polygon points="55,48 59,56 55,64 51,56" fill="#0f172a"/>
       </svg>`;
-    }
-    if (item.slot === 'coat') {
-      return `<svg viewBox="0 0 110 92" aria-hidden="true">
+  }
+  if (item.slot === 'coat') {
+    return `<svg viewBox="0 0 110 92" aria-hidden="true">
         <defs><linearGradient id="g-${item.id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${c}"/><stop offset="100%" stop-color="#0b1019" stop-opacity="0.45"/></linearGradient></defs>
         <path d="M36 14 L55 24 L74 14 L92 27 L86 76 L73 74 L74 42 L72 82 L38 82 L36 42 L37 74 L24 76 L18 27 Z" fill="${c}" stroke="rgba(255,255,255,0.22)" stroke-width="1.4" stroke-linejoin="round"/>
         <path d="M36 14 L55 24 L74 14 L92 27 L86 76 L73 74 L74 42 L72 82 L38 82 L36 42 L37 74 L24 76 L18 27 Z" fill="url(#g-${item.id})" opacity="0.5"/>
@@ -2481,55 +2483,55 @@ LOCKER_CATALOG.forEach((item) => {
     </svg>`;
 }
 
-  function renderCharacterSvg(profile, outfit = {}) {
-    const coat = outfit.coat || profile.coat;
-    const shirt = outfit.shirt || profile.shirt;
-    const scarf = outfit.scarf || profile.scarf;
-    const pants = outfit.pants || profile.pants;
-    const skin = profile.skin || '#d9aa86';
-    const hair = profile.hair || '#261b14';
-    const hairShape = profile.hairStyle === 'bun'
-      ? `<circle cx="60" cy="18" r="8" fill="${hair}"/><path d="M42 36 C42 20 78 20 78 36 C78 29 70 26 60 26 C50 26 42 29 42 36 Z" fill="${hair}"/>`
-      : profile.hairStyle === 'long'
-        ? `<path d="M39 36 C39 18 81 18 81 36 L83 62 L74 60 L74 36 C72 28 48 28 46 36 L46 60 L37 62 Z" fill="${hair}"/>`
-        : profile.hairStyle === 'hoodie'
-          ? `<path d="M40 36 C40 19 80 19 80 36 C74 26 46 26 40 36 Z" fill="${hair}"/><path d="M34 62 Q60 48 86 62" fill="none" stroke="${coat}" stroke-width="6" opacity="0.8"/>`
-          : `<path d="M42 35 C42 19 78 19 78 35 C74 27 65 25 60 25 C52 25 45 28 42 35 Z" fill="${hair}"/>`;
-    const backSvg = outfit.backGear === 'wings'
-      ? `<path d="M40 76 L6 46 L14 82 L36 92 Z" fill="${outfit.backAccent || '#38bdf8'}" opacity="0.72"/><path d="M80 76 L114 46 L106 82 L84 92 Z" fill="${outfit.backAccent || '#38bdf8'}" opacity="0.72"/>`
-      : outfit.backGear === 'cape'
-        ? `<path d="M24 62 L96 62 L106 132 L14 132 Z" fill="${outfit.backColor || '#991b1b'}" opacity="0.92"/>`
-        : outfit.backGear === 'jetpack'
-          ? `<rect x="16" y="64" width="16" height="38" rx="5" fill="#475569"/><rect x="88" y="64" width="16" height="38" rx="5" fill="#475569"/>`
-          : outfit.backGear === 'katana'
-            ? `<line x1="22" y1="112" x2="96" y2="38" stroke="#0f172a" stroke-width="6"/><line x1="88" y1="46" x2="102" y2="32" stroke="${outfit.backAccent || '#ec4899'}" stroke-width="5"/>`
-            : outfit.backGear === 'guitar'
-              ? `<line x1="78" y1="54" x2="104" y2="26" stroke="#fde68a" stroke-width="5"/>`
+function renderCharacterSvg(profile, outfit = {}) {
+  const coat = outfit.coat || profile.coat;
+  const shirt = outfit.shirt || profile.shirt;
+  const scarf = outfit.scarf || profile.scarf;
+  const pants = outfit.pants || profile.pants;
+  const skin = profile.skin || '#d9aa86';
+  const hair = profile.hair || '#261b14';
+  const hairShape = profile.hairStyle === 'bun'
+    ? `<circle cx="60" cy="18" r="8" fill="${hair}"/><path d="M42 36 C42 20 78 20 78 36 C78 29 70 26 60 26 C50 26 42 29 42 36 Z" fill="${hair}"/>`
+    : profile.hairStyle === 'long'
+      ? `<path d="M39 36 C39 18 81 18 81 36 L83 62 L74 60 L74 36 C72 28 48 28 46 36 L46 60 L37 62 Z" fill="${hair}"/>`
+      : profile.hairStyle === 'hoodie'
+        ? `<path d="M40 36 C40 19 80 19 80 36 C74 26 46 26 40 36 Z" fill="${hair}"/><path d="M34 62 Q60 48 86 62" fill="none" stroke="${coat}" stroke-width="6" opacity="0.8"/>`
+        : `<path d="M42 35 C42 19 78 19 78 35 C74 27 65 25 60 25 C52 25 45 28 42 35 Z" fill="${hair}"/>`;
+  const backSvg = outfit.backGear === 'wings'
+    ? `<path d="M40 76 L6 46 L14 82 L36 92 Z" fill="${outfit.backAccent || '#38bdf8'}" opacity="0.72"/><path d="M80 76 L114 46 L106 82 L84 92 Z" fill="${outfit.backAccent || '#38bdf8'}" opacity="0.72"/>`
+    : outfit.backGear === 'cape'
+      ? `<path d="M24 62 L96 62 L106 132 L14 132 Z" fill="${outfit.backColor || '#991b1b'}" opacity="0.92"/>`
+      : outfit.backGear === 'jetpack'
+        ? `<rect x="16" y="64" width="16" height="38" rx="5" fill="#475569"/><rect x="88" y="64" width="16" height="38" rx="5" fill="#475569"/>`
+        : outfit.backGear === 'katana'
+          ? `<line x1="22" y1="112" x2="96" y2="38" stroke="#0f172a" stroke-width="6"/><line x1="88" y1="46" x2="102" y2="32" stroke="${outfit.backAccent || '#ec4899'}" stroke-width="5"/>`
+          : outfit.backGear === 'guitar'
+            ? `<line x1="78" y1="54" x2="104" y2="26" stroke="#fde68a" stroke-width="5"/>`
+            : '';
+  const hatSvg = outfit.hat === 'crown'
+    ? `<path d="M41 24 L44 8 L52 16 L60 4 L68 16 L76 8 L79 24 Z" fill="#fbbf24" stroke="#fef08a" stroke-width="1.2"/><circle cx="60" cy="18" r="2.6" fill="#ef4444"/>`
+    : outfit.hat === 'tophat'
+      ? `<ellipse cx="60" cy="23" rx="22" ry="4" fill="${outfit.hatColor || '#18181b'}"/><rect x="46" y="3" width="28" height="20" fill="${outfit.hatColor || '#18181b'}"/><rect x="46" y="18" width="28" height="4" fill="#fbbf24"/>`
+      : outfit.hat === 'fedora'
+        ? `<ellipse cx="60" cy="24" rx="24" ry="4.5" fill="${outfit.hatColor || '#1e293b'}"/><path d="M45 24 L49 10 L71 10 L75 24 Z" fill="${outfit.hatColor || '#1e293b'}"/><rect x="46" y="19" width="28" height="3.5" fill="${outfit.hatAccent || '#fbbf24'}"/>`
+        : outfit.hat === 'helmet'
+          ? `<path d="M40 38 C40 14 80 14 80 38 L78 48 L42 48 Z" fill="${outfit.hatColor || '#0f172a'}"/><rect x="45" y="31" width="30" height="9" rx="3" fill="${outfit.hatAccent || '#22d3ee'}"/>`
+          : outfit.hat === 'cap'
+            ? `<path d="M42 28 C42 14 78 14 78 28 Z" fill="${outfit.hatColor || '#111827'}"/><rect x="52" y="24" width="30" height="5" rx="2" fill="${outfit.hatAccent || '#ef4444'}"/>`
+            : outfit.hat === 'beanie'
+              ? `<circle cx="60" cy="11" r="4" fill="${outfit.hatAccent || '#f59e0b'}"/><path d="M42 26 C42 13 78 13 78 26 Z" fill="${outfit.hatColor || '#1e3a5f'}"/><rect x="41" y="23" width="38" height="6" rx="2" fill="${outfit.hatAccent || '#f59e0b'}"/>`
               : '';
-    const hatSvg = outfit.hat === 'crown'
-      ? `<path d="M41 24 L44 8 L52 16 L60 4 L68 16 L76 8 L79 24 Z" fill="#fbbf24" stroke="#fef08a" stroke-width="1.2"/><circle cx="60" cy="18" r="2.6" fill="#ef4444"/>`
-      : outfit.hat === 'tophat'
-        ? `<ellipse cx="60" cy="23" rx="22" ry="4" fill="${outfit.hatColor || '#18181b'}"/><rect x="46" y="3" width="28" height="20" fill="${outfit.hatColor || '#18181b'}"/><rect x="46" y="18" width="28" height="4" fill="#fbbf24"/>`
-        : outfit.hat === 'fedora'
-          ? `<ellipse cx="60" cy="24" rx="24" ry="4.5" fill="${outfit.hatColor || '#1e293b'}"/><path d="M45 24 L49 10 L71 10 L75 24 Z" fill="${outfit.hatColor || '#1e293b'}"/><rect x="46" y="19" width="28" height="3.5" fill="${outfit.hatAccent || '#fbbf24'}"/>`
-          : outfit.hat === 'helmet'
-            ? `<path d="M40 38 C40 14 80 14 80 38 L78 48 L42 48 Z" fill="${outfit.hatColor || '#0f172a'}"/><rect x="45" y="31" width="30" height="9" rx="3" fill="${outfit.hatAccent || '#22d3ee'}"/>`
-            : outfit.hat === 'cap'
-              ? `<path d="M42 28 C42 14 78 14 78 28 Z" fill="${outfit.hatColor || '#111827'}"/><rect x="52" y="24" width="30" height="5" rx="2" fill="${outfit.hatAccent || '#ef4444'}"/>`
-              : outfit.hat === 'beanie'
-                ? `<circle cx="60" cy="11" r="4" fill="${outfit.hatAccent || '#f59e0b'}"/><path d="M42 26 C42 13 78 13 78 26 Z" fill="${outfit.hatColor || '#1e3a5f'}"/><rect x="41" y="23" width="38" height="6" rx="2" fill="${outfit.hatAccent || '#f59e0b'}"/>`
-                : '';
-    const glassesSvg = outfit.glasses === 'aviators'
-      ? `<rect x="45" y="33" width="12" height="8" rx="2" fill="#090d16" stroke="#fbbf24" stroke-width="1.3"/><rect x="63" y="33" width="12" height="8" rx="2" fill="#090d16" stroke="#fbbf24" stroke-width="1.3"/><line x1="44" y1="34" x2="76" y2="34" stroke="#fbbf24" stroke-width="1.4"/>`
-      : outfit.glasses === 'neon-shades'
-        ? `<rect x="43" y="32" width="34" height="9" rx="3" fill="${outfit.glassesColor || '#22d3ee'}" stroke="#ffffff" stroke-width="1"/>`
-        : outfit.glasses === 'gold-frames'
-          ? `<circle cx="52" cy="37" r="5.5" fill="none" stroke="#fbbf24" stroke-width="1.6"/><circle cx="68" cy="37" r="5.5" fill="none" stroke="#fbbf24" stroke-width="1.6"/><line x1="57.5" y1="37" x2="62.5" y2="37" stroke="#fbbf24" stroke-width="1.6"/>`
-          : '';
-    const chainSvg = outfit.chain === 'gold-chain'
-      ? `<path d="M47 64 Q60 84 73 64" fill="none" stroke="#fbbf24" stroke-width="3" stroke-dasharray="3 1.5"/><circle cx="60" cy="79" r="4.5" fill="#fbbf24" stroke="#fef08a" stroke-width="1"/>`
-      : '';
-    return `<svg viewBox="0 0 120 132" aria-hidden="true">
+  const glassesSvg = outfit.glasses === 'aviators'
+    ? `<rect x="45" y="33" width="12" height="8" rx="2" fill="#090d16" stroke="#fbbf24" stroke-width="1.3"/><rect x="63" y="33" width="12" height="8" rx="2" fill="#090d16" stroke="#fbbf24" stroke-width="1.3"/><line x1="44" y1="34" x2="76" y2="34" stroke="#fbbf24" stroke-width="1.4"/>`
+    : outfit.glasses === 'neon-shades'
+      ? `<rect x="43" y="32" width="34" height="9" rx="3" fill="${outfit.glassesColor || '#22d3ee'}" stroke="#ffffff" stroke-width="1"/>`
+      : outfit.glasses === 'gold-frames'
+        ? `<circle cx="52" cy="37" r="5.5" fill="none" stroke="#fbbf24" stroke-width="1.6"/><circle cx="68" cy="37" r="5.5" fill="none" stroke="#fbbf24" stroke-width="1.6"/><line x1="57.5" y1="37" x2="62.5" y2="37" stroke="#fbbf24" stroke-width="1.6"/>`
+        : '';
+  const chainSvg = outfit.chain === 'gold-chain'
+    ? `<path d="M47 64 Q60 84 73 64" fill="none" stroke="#fbbf24" stroke-width="3" stroke-dasharray="3 1.5"/><circle cx="60" cy="79" r="4.5" fill="#fbbf24" stroke="#fef08a" stroke-width="1"/>`
+    : '';
+  return `<svg viewBox="0 0 120 132" aria-hidden="true">
       <defs>
         <radialGradient id="bg-${profile.id}" cx="50%" cy="35%" r="65%">
           <stop offset="0%" stop-color="${scarf}" stop-opacity="0.28"/>
@@ -2594,47 +2596,47 @@ function syncQuestUnlocks(silent = false) {
 }
 
 function buildOutfitPatchForItem(item) {
-    if (item.slot === 'preset') {
-      return {
-        coat: item.coat,
-        shirt: item.shirt,
-        scarf: item.scarf,
-        pants: item.pants,
-        shoes: item.shoes,
-        bag: item.bag !== undefined ? item.bag : 'none',
-        hat: item.hat !== undefined ? item.hat : 'none',
-        hatColor: item.hatColor,
-        hatAccent: item.hatAccent,
-        glasses: item.glasses !== undefined ? item.glasses : 'none',
-        glassesColor: item.glassesColor,
-        backGear: item.backGear !== undefined ? item.backGear : 'none',
-        backColor: item.backColor,
-        backAccent: item.backAccent,
-        chain: item.chain !== undefined ? item.chain : 'none'
-      };
-    }
-    if (item.slot === 'hat') return { hat: item.hatStyle, hatColor: item.color, hatAccent: item.accent };
-    if (item.slot === 'glasses') return { glasses: item.glassStyle, glassesColor: item.color };
-    if (item.slot === 'backGear') return { backGear: item.backStyle, backColor: item.color, backAccent: item.accent, bag: item.backStyle === 'none' ? undefined : 'none' };
-    if (item.slot === 'bag') return { bag: item.color, backGear: 'none' };
-    if (item.slot === 'chain') return { chain: item.chainStyle };
-    return { [item.slot]: item.color };
+  if (item.slot === 'preset') {
+    return {
+      coat: item.coat,
+      shirt: item.shirt,
+      scarf: item.scarf,
+      pants: item.pants,
+      shoes: item.shoes,
+      bag: item.bag !== undefined ? item.bag : 'none',
+      hat: item.hat !== undefined ? item.hat : 'none',
+      hatColor: item.hatColor,
+      hatAccent: item.hatAccent,
+      glasses: item.glasses !== undefined ? item.glasses : 'none',
+      glassesColor: item.glassesColor,
+      backGear: item.backGear !== undefined ? item.backGear : 'none',
+      backColor: item.backColor,
+      backAccent: item.backAccent,
+      chain: item.chain !== undefined ? item.chain : 'none'
+    };
   }
+  if (item.slot === 'hat') return { hat: item.hatStyle, hatColor: item.color, hatAccent: item.accent };
+  if (item.slot === 'glasses') return { glasses: item.glassStyle, glassesColor: item.color };
+  if (item.slot === 'backGear') return { backGear: item.backStyle, backColor: item.color, backAccent: item.accent, bag: item.backStyle === 'none' ? undefined : 'none' };
+  if (item.slot === 'bag') return { bag: item.color, backGear: 'none' };
+  if (item.slot === 'chain') return { chain: item.chainStyle };
+  return { [item.slot]: item.color };
+}
 
-  function applyOutfitToActiveCharacter(patch) {
-    const rig = playerRigs[state.charId];
-    const cleanPatch = {};
-    ['coat', 'shirt', 'scarf', 'pants', 'shoes', 'bag', 'hat', 'hatColor', 'hatAccent', 'glasses', 'glassesColor', 'backGear', 'backColor', 'backAccent', 'chain'].forEach((k) => {
-      if (patch[k] !== undefined) cleanPatch[k] = patch[k];
-    });
-    state.outfits[state.charId] = { ...(state.outfits[state.charId] || {}), ...cleanPatch };
-    rig.applyOutfit(state.outfits[state.charId]);
-    quests.onCustomizeOutfit();
-    updateQuestTrackerUI();
-    audio.playValidatorBeep();
-    saveGameProgress(false);
-    if (document.getElementById('wardrobeDialog')?.open) renderLockerUI();
-  }
+function applyOutfitToActiveCharacter(patch) {
+  const rig = playerRigs[state.charId];
+  const cleanPatch = {};
+  ['coat', 'shirt', 'scarf', 'pants', 'shoes', 'bag', 'hat', 'hatColor', 'hatAccent', 'glasses', 'glassesColor', 'backGear', 'backColor', 'backAccent', 'chain'].forEach((k) => {
+    if (patch[k] !== undefined) cleanPatch[k] = patch[k];
+  });
+  state.outfits[state.charId] = { ...(state.outfits[state.charId] || {}), ...cleanPatch };
+  rig.applyOutfit(state.outfits[state.charId]);
+  quests.onCustomizeOutfit();
+  updateQuestTrackerUI();
+  audio.playValidatorBeep();
+  saveGameProgress(false);
+  if (document.getElementById('wardrobeDialog')?.open) renderLockerUI();
+}
 
 let pendingPurchaseConfirm = null;
 
@@ -2664,29 +2666,29 @@ function openPurchaseConfirm({ title, desc, price, svgHtml, onConfirm }) {
   if (ov) ov.hidden = false;
 }
 
-  function purchaseLockerItem(item) {
-    if (state.unlockedItems.has(item.id)) return true;
-    openPurchaseConfirm({
-      title: `Buy ${item.name}?`,
-      desc: item.questUnlock
-        ? `${item.desc} (Or unlock free by completing "${item.questName}".)`
-        : item.desc,
-      price: item.price,
-      svgHtml: renderItemSvg(item),
-      onConfirm: () => {
-        if (state.unlockedItems.has(item.id) || quests.credits < item.price) return;
-        quests.credits -= item.price;
-        state.unlockedItems.add(item.id);
-        audio.playValidatorBeep();
-        updateQuestTrackerUI();
-        applyOutfitToActiveCharacter(buildOutfitPatchForItem(item));
-        announcePA(`Purchased & equipped ${item.name} for ${item.price} CR!`);
-        renderLockerUI();
-        saveGameProgress(false);
-      }
-    });
-    return true;
-  }
+function purchaseLockerItem(item) {
+  if (state.unlockedItems.has(item.id)) return true;
+  openPurchaseConfirm({
+    title: `Buy ${item.name}?`,
+    desc: item.questUnlock
+      ? `${item.desc} (Or unlock free by completing "${item.questName}".)`
+      : item.desc,
+    price: item.price,
+    svgHtml: renderItemSvg(item),
+    onConfirm: () => {
+      if (state.unlockedItems.has(item.id) || quests.credits < item.price) return;
+      quests.credits -= item.price;
+      state.unlockedItems.add(item.id);
+      audio.playValidatorBeep();
+      updateQuestTrackerUI();
+      applyOutfitToActiveCharacter(buildOutfitPatchForItem(item));
+      announcePA(`Purchased & equipped ${item.name} for ${item.price} CR!`);
+      renderLockerUI();
+      saveGameProgress(false);
+    }
+  });
+  return true;
+}
 
 function purchaseCharacter(profile) {
   if (state.unlockedChars.has(profile.id)) return true;
@@ -2712,21 +2714,21 @@ function purchaseCharacter(profile) {
   return true;
 }
 
-  function isItemEquipped(item) {
-    const profile = PLAYER_PROFILES[state.charId];
-    const outfit = state.outfits[state.charId] || {};
-    if (item.slot === 'preset') {
-      return (outfit.coat || profile.coat) === item.coat
-        && (outfit.shirt || profile.shirt) === item.shirt
-        && (outfit.scarf || profile.scarf) === item.scarf;
-    }
-    if (item.slot === 'hat') return (outfit.hat || 'none') === item.hatStyle;
-    if (item.slot === 'glasses') return (outfit.glasses || 'none') === item.glassStyle;
-    if (item.slot === 'backGear') return (outfit.backGear || 'none') === item.backStyle;
-    if (item.slot === 'chain') return (outfit.chain || 'none') === item.chainStyle;
-    const cur = outfit[item.slot] !== undefined ? outfit[item.slot] : profile[item.slot];
-    return cur === item.color;
+function isItemEquipped(item) {
+  const profile = PLAYER_PROFILES[state.charId];
+  const outfit = state.outfits[state.charId] || {};
+  if (item.slot === 'preset') {
+    return (outfit.coat || profile.coat) === item.coat
+      && (outfit.shirt || profile.shirt) === item.shirt
+      && (outfit.scarf || profile.scarf) === item.scarf;
   }
+  if (item.slot === 'hat') return (outfit.hat || 'none') === item.hatStyle;
+  if (item.slot === 'glasses') return (outfit.glasses || 'none') === item.glassStyle;
+  if (item.slot === 'backGear') return (outfit.backGear || 'none') === item.backStyle;
+  if (item.slot === 'chain') return (outfit.chain || 'none') === item.chainStyle;
+  const cur = outfit[item.slot] !== undefined ? outfit[item.slot] : profile[item.slot];
+  return cur === item.color;
+}
 
 function renderLockerUI() {
   const profile = PLAYER_PROFILES[state.charId];
@@ -4161,450 +4163,409 @@ function detectInteractables() {
       if (d < bestD) { bestD = d; bestCar = car; }
     }
     if (bestCar && bestCar.phase === 'accident') {
-        const partnerName = bestCar.accidentPartner?.driver?.name || 'Other Driver';
-        found = {
-          key: 'E',
-          mood: 'is-kiosk',
-          label: `Watch Accident Info Exchange (${bestCar.driver.name} & ${partnerName})`,
-          action: () => {
-            const partner = bestCar.accidentPartner;
-            const d1 = bestCar.driver;
-            const d2 = partner?.driver || { name: 'Commuter Driver', initials: 'CD' };
-            const plate1 = `NWL-${String(204 + (bestCar.id.charCodeAt(bestCar.id.length - 1) % 790))}`;
-            const plate2 = `NWL-${String(512 + ((partner?.id || '0').charCodeAt((partner?.id || '0').length - 1) % 480))}`;
-            const alreadyHelped = bestCar.accidentMediated || partner?.accidentMediated;
-            openDialogue({
-              initials: d1.initials,
-              name: `${d1.name} & ${d2.name}`,
-              role: `TRAFFIC FENDER-BENDER · ${bestCar.city.toUpperCase()}`,
-              text: `${d1.name}: "Whoa—easy on the bumper! Everybody alright?"  ${d2.name}: "Yeah, just a scratch! Here's my Nowhere Mutual insurance card — plate ${plate2}. Let me snap a photo of ${plate1} too so we're all squared away."`,
-              questLine: alreadyHelped
-                ? 'You already acted as a witness (+35 CR). Both drivers are wrapping up their paperwork.'
-                : 'Both drivers stepped out with their hazard lights blinking to swap insurance & license plates.',
-              primaryLabel: alreadyHelped ? 'Continue Watching' : 'Act as Witness & Mediate (+35 CR)',
-              onPrimary: () => {
-                if (!alreadyHelped) {
-                  bestCar.accidentMediated = true;
-                  if (partner) partner.accidentMediated = true;
-                  quests.credits += 35;
-                  updateQuestTrackerUI();
-                  audio.playValidatorBeep();
-                  announcePA(`Good Samaritan Witness! Earned +35 CR helping ${d1.name} & ${d2.name} exchange info.`);
-                }
-                closeDialogue();
+      const partnerName = bestCar.accidentPartner?.driver?.name || 'Other Driver';
+      found = {
+        key: 'E',
+        mood: 'is-kiosk',
+        label: `Watch Accident Info Exchange (${bestCar.driver.name} & ${partnerName})`,
+        action: () => {
+          const partner = bestCar.accidentPartner;
+          const d1 = bestCar.driver;
+          const d2 = partner?.driver || { name: 'Commuter Driver', initials: 'CD' };
+          quests.onTalkToPerson(`driver-${d1.name}`);
+          if (partner?.driver?.name) quests.onTalkToPerson(`driver-${partner.driver.name}`);
+          updateQuestTrackerUI();
+          const plate1 = `NWL-${String(204 + (bestCar.id.charCodeAt(bestCar.id.length - 1) % 790))}`;
+          const plate2 = `NWL-${String(512 + ((partner?.id || '0').charCodeAt((partner?.id || '0').length - 1) % 480))}`;
+          const alreadyHelped = bestCar.accidentMediated || partner?.accidentMediated;
+          openDialogue({
+            initials: d1.initials,
+            name: `${d1.name} & ${d2.name}`,
+            role: `TRAFFIC FENDER-BENDER · ${bestCar.city.toUpperCase()}`,
+            text: `${d1.name}: "Whoa—easy on the bumper! Everybody alright?"  ${d2.name}: "Yeah, just a scratch! Here's my Nowhere Mutual insurance card — plate ${plate2}. Let me snap a photo of ${plate1} too so we're all squared away."`,
+            questLine: alreadyHelped
+              ? 'You already acted as a witness (+35 CR). Both drivers are wrapping up their paperwork.'
+              : 'Both drivers stepped out with their hazard lights blinking to swap insurance & license plates.',
+            primaryLabel: alreadyHelped ? 'Continue Watching' : 'Act as Witness & Mediate (+35 CR)',
+            onPrimary: () => {
+              if (!alreadyHelped) {
+                bestCar.accidentMediated = true;
+                if (partner) partner.accidentMediated = true;
+                quests.credits += 35;
+                updateQuestTrackerUI();
+                audio.playValidatorBeep();
+                announcePA(`Good Samaritan Witness! Earned +35 CR helping ${d1.name} & ${d2.name} exchange info.`);
               }
-            });
-          }
-        };
-      } else if (bestCar) {
-        found = {
-          key: 'E',
-          mood: 'is-train',
-          label: `Hail & Talk to ${bestCar.driver.name} (${bestCar.carLabel})`,
-          action: () => {
-            bestCar.stopped = true;
-            bestCar.stopTimer = 25;
-            audio.playHorn();
-            chatWithCarDriver(bestCar, false);
-          }
-        };
-      }
-    }
-
-    // 7. Open Train Doorway / Cab / Passenger Seats!
-    if (!found && !state.activeInterior && !state.player.aboardTrain && train.isNearDoorway(px, pz) && train.doorProgress > 0.4) {
+              closeDialogue();
+            }
+          });
+        }
+      };
+    } else if (bestCar) {
       found = {
         key: 'E',
         mood: 'is-train',
-        label: state.player.pos.y < 0.6 ? 'Climb Aboard Nowhere Transportation 2066A' : 'Step Inside Nowhere Transportation 2066A',
-        action: boardTrainCabin
+        label: `Hail & Talk to ${bestCar.driver.name} (${bestCar.carLabel})`,
+        action: () => {
+          bestCar.stopped = true;
+          bestCar.stopTimer = 25;
+          audio.playHorn();
+          chatWithCarDriver(bestCar, false);
+        }
       };
     }
-    if (!found && !state.activeInterior && state.player.aboardTrain && !train.manualDrive && (pz - train.z) > 7.5) {
-      found = { key: 'F', mood: 'is-train', label: 'Take Controls — Drive 2066A', action: () => toggleManualDrive() };
-    }
-    if (!found && !state.activeInterior && state.player.aboardTrain && !train.manualDrive && !state.player.seated) {
-      const nearSeat = train.findNearestSeat(px, pz, crowd.npcs);
-      if (nearSeat && nearSeat.dist < 1.85) {
-        found = { key: 'C', mood: 'is-seat', label: 'Sit in Window Seat', action: () => sitInNearestSeat() };
-      }
-    }
+  }
 
-    state.activeAction = found;
-    const interactBtn = document.getElementById('interactBtn');
-    if (found) {
-      document.getElementById('interactKey').textContent = found.key;
-      document.getElementById('interactLabel').textContent = found.label;
-      interactBtn.className = `interact-btn ${found.mood || 'is-npc'}`;
-      promptEl.hidden = false;
-    } else {
-      promptEl.hidden = true;
+  // 7. Open Train Doorway / Cab / Passenger Seats!
+  if (!found && !state.activeInterior && !state.player.aboardTrain && train.isNearDoorway(px, pz) && train.doorProgress > 0.4) {
+    found = {
+      key: 'E',
+      mood: 'is-train',
+      label: state.player.pos.y < 0.6 ? 'Climb Aboard Nowhere Transportation 2066A' : 'Step Inside Nowhere Transportation 2066A',
+      action: boardTrainCabin
+    };
+  }
+  if (!found && !state.activeInterior && state.player.aboardTrain && !train.manualDrive && (pz - train.z) > 7.5) {
+    found = { key: 'F', mood: 'is-train', label: 'Take Controls — Drive 2066A', action: () => toggleManualDrive() };
+  }
+  if (!found && !state.activeInterior && state.player.aboardTrain && !train.manualDrive && !state.player.seated) {
+    const nearSeat = train.findNearestSeat(px, pz, crowd.npcs);
+    if (nearSeat && nearSeat.dist < 1.85) {
+      found = { key: 'C', mood: 'is-seat', label: 'Sit in Window Seat', action: () => sitInNearestSeat() };
     }
   }
 
-  /* ============================================================================
-     LIVE RADAR
-     ============================================================================ */
-  function drawRadar() {
-    const w = radarCanvas.width;
-    const h = radarCanvas.height;
-    const c = radarCtx;
-    c.fillStyle = '#090d14';
-    c.fillRect(0, 0, w, h);
+  state.activeAction = found;
+  const interactBtn = document.getElementById('interactBtn');
+  if (found) {
+    document.getElementById('interactKey').textContent = found.key;
+    document.getElementById('interactLabel').textContent = found.label;
+    interactBtn.className = `interact-btn ${found.mood || 'is-npc'}`;
+    promptEl.hidden = false;
+  } else {
+    promptEl.hidden = true;
+  }
+}
 
-    if (state.activeInterior) {
-      c.strokeStyle = 'rgba(255,255,255,0.22)';
-      c.lineWidth = 2;
-      c.strokeRect(24, 18, w - 48, h - 36);
-      c.fillStyle = '#32d583';
-      c.fillRect(w * 0.5 - 12, h - 22, 24, 5);
-      c.fillStyle = '#ffae34';
-      c.font = '700 10px ui-monospace, Menlo, monospace';
-      c.textAlign = 'center';
-      c.fillText(state.activeInterior.name.toUpperCase(), w * 0.5, 36);
-      c.textAlign = 'left';
-      document.getElementById('radarCoords').textContent = 'INDOORS';
-      document.getElementById('radarZone').textContent = 'INTERIOR';
-      return;
-    }
+/* ============================================================================
+   LIVE RADAR
+   ============================================================================ */
+function drawRadar() {
+  const w = radarCanvas.width;
+  const h = radarCanvas.height;
+  const c = radarCtx;
+  c.fillStyle = '#090d14';
+  c.fillRect(0, 0, w, h);
 
-    const centerX = state.player.pos.x;
-    const centerZ = state.player.pos.z;
-    const scaleZ = h / 145;
-    const scaleX = w / 86;
-    const toRadar = (wx, wz) => ({ x: w * 0.5 - (wx - centerX) * scaleX, y: h * 0.5 - (wz - centerZ) * scaleZ });
-
-    const cityTop = toRadar(22, 1890).y;
-    const cityBot = toRadar(22, 1320).y;
-    if (cityBot > 0 && cityTop < h) {
-      c.fillStyle = 'rgba(255, 255, 255, 0.08)';
-      [-51, -14.5, 22, 76].forEach((ax) => {
-        const p = toRadar(ax, centerZ);
-        c.fillRect(p.x - 5, Math.max(0, cityTop), 10, Math.min(h, cityBot) - Math.max(0, cityTop));
-      });
-    }
-    // Show glowing emerald doorway pins for ALL enterable buildings across the entire 4.5km world!
-    c.fillStyle = 'rgba(50, 213, 131, 0.72)';
-    for (const d of world.buildingDoors) {
-      const dp = toRadar(d.doorX, d.doorZ);
-      if (dp.x > 0 && dp.x < w && dp.y > 0 && dp.y < h) c.fillRect(dp.x - 2, dp.y - 2, 4, 4);
-    }
-
-    const railX = toRadar(0, centerZ).x;
-    c.strokeStyle = 'rgba(148, 163, 184, 0.55)';
-    c.lineWidth = 2.5;
-    c.beginPath(); c.moveTo(railX, 0); c.lineTo(railX, h); c.stroke();
-
-    STATION_SPECS.forEach((st) => {
-      const pTop = toRadar(0, st.zMax);
-      const pBot = toRadar(0, st.zMin);
-      if (pBot.y < -10 || pTop.y > h + 10) return;
-      c.fillStyle = 'rgba(255, 174, 52, 0.22)';
-      c.fillRect(railX - 16, pTop.y, 10, pBot.y - pTop.y);
-      c.fillRect(railX + 6, pTop.y, 10, pBot.y - pTop.y);
-      c.fillStyle = st.accent;
-      c.font = '700 8px ui-monospace, Menlo, monospace';
-      c.fillText(st.short, 5, clamp((pTop.y + pBot.y) * 0.5, 11, h - 5));
-    });
-
-    c.fillStyle = 'rgba(248, 113, 113, 0.78)';
-    for (const car of world.trafficCars) {
-      const cp = toRadar(car.x, car.z);
-      if (cp.x < 0 || cp.x > w || cp.y < 0 || cp.y > h) continue;
-      c.fillRect(cp.x - 1.5, cp.y - 2.5, 3, 5);
-    }
-
-    for (const npc of crowd.npcs) {
-      const pt = toRadar(npc.x, npc.z);
-      if (pt.x < 0 || pt.x > w || pt.y < 0 || pt.y > h) continue;
-      c.fillStyle = npc.isNamed ? '#ffae34' : 'rgba(255,255,255,0.48)';
-      c.beginPath(); c.arc(pt.x, pt.y, npc.isNamed ? 3 : 1.5, 0, Math.PI * 2); c.fill();
-    }
-
-    // Dashed Glowing Loop Mountain Tunnel curving from Aurora Terminus (11) all the way back to Hit Avenue (0)!
-    c.save();
-    c.strokeStyle = 'rgba(255, 196, 108, 0.72)';
-    c.lineWidth = 3.2;
-    c.setLineDash([6, 5]);
-    c.beginPath();
-    c.moveTo(MAP_NODES[11].x, MAP_NODES[11].y);
-    c.bezierCurveTo(320, 8, 48, 86, MAP_NODES[0].x, MAP_NODES[0].y);
-    c.stroke();
-    c.fillStyle = 'rgba(255, 212, 138, 0.78)';
-    c.font = '700 8.5px ui-monospace, Menlo, monospace';
-    c.fillText('HIT AVE LOOP TUNNEL', 142, 46);
-    c.restore();
-
-    const wp = quests.getActiveWaypoint();
-    if (wp) {
-      const raw = toRadar(wp.x, wp.z);
-      c.fillStyle = '#ffae34'; c.strokeStyle = '#ffffff'; c.lineWidth = 1.5;
-      c.beginPath(); c.arc(clamp(raw.x, 8, w - 8), clamp(raw.y, 8, h - 8), 4.5, 0, Math.PI * 2); c.fill(); c.stroke();
-    }
-
-    const tFront = toRadar(0, train.z + 13);
-    const tRear = toRadar(0, train.z - 13);
-    c.fillStyle = '#38bdf8';
-    c.fillRect(tFront.x - 4, tFront.y, 8, Math.max(7, tRear.y - tFront.y));
-
-    c.save();
-    c.translate(w * 0.5, h * 0.5);
-    c.rotate(state.cam.yaw);
+  if (state.activeInterior) {
+    c.strokeStyle = 'rgba(255,255,255,0.22)';
+    c.lineWidth = 2;
+    c.strokeRect(24, 18, w - 48, h - 36);
     c.fillStyle = '#32d583';
-    c.beginPath();
-    c.moveTo(0, -6); c.lineTo(4.5, 5); c.lineTo(0, 2.5); c.lineTo(-4.5, 5);
-    c.closePath();
-    c.fill();
-    c.restore();
-
-    const inCity = state.player.pos.x > 10 && state.player.pos.z >= 1320 && state.player.pos.z <= 1890;
-    const nearest = getNearestStation(state.player.pos.z);
-    document.getElementById('radarCoords').textContent = `Z: ${Math.round(state.player.pos.z)}m`;
-    document.getElementById('radarZone').textContent = inCity ? 'NOWHERE CITY' : nearest.short;
+    c.fillRect(w * 0.5 - 12, h - 22, 24, 5);
+    c.fillStyle = '#ffae34';
+    c.font = '700 10px ui-monospace, Menlo, monospace';
+    c.textAlign = 'center';
+    c.fillText(state.activeInterior.name.toUpperCase(), w * 0.5, 36);
+    c.textAlign = 'left';
+    document.getElementById('radarCoords').textContent = 'INDOORS';
+    document.getElementById('radarZone').textContent = 'INTERIOR';
+    return;
   }
 
-  /* ============================================================================
-     MAIN 60FPS PHYSICS, HAZARDS & RENDER LOOP
-     ============================================================================ */
-  let lastTime = performance.now();
+  const centerX = state.player.pos.x;
+  const centerZ = state.player.pos.z;
+  const scaleZ = h / 145;
+  const scaleX = w / 86;
+  const toRadar = (wx, wz) => ({ x: w * 0.5 - (wx - centerX) * scaleX, y: h * 0.5 - (wz - centerZ) * scaleZ });
 
-  function animate(now) {
-    requestAnimationFrame(animate);
-    const dt = Math.min(0.05, (now - lastTime) / 1000);
-    lastTime = now;
-    if (state.hitCooldown > 0) state.hitCooldown = Math.max(0, state.hitCooldown - dt);
-
-    const modalOpen = document.getElementById('mapDialog').open
-      || document.getElementById('questDialog').open
-      || document.getElementById('wardrobeDialog').open
-      || document.getElementById('teleportDialog').open
-      || state.elevatorOpen
-      || state.elevatorRide.active
-      || Boolean(state.activityOpen)
-      || state.encounter.mode === 'prompt';
-    const frozen = !state.started || state.dead || modalOpen || state.dialogueOpen || state.doorTransition;
-
-    // Bulletproof per-frame interior room & NPC visibility sync (fixes Clocktower / all-interiors perspective bleed permanently!)
-    const activeInteriorId = state.activeInterior ? state.activeInterior.interiorId : null;
-    world.setActiveInteriorRoom(activeInteriorId);
-    for (const npc of crowd.npcs) {
-      if (npc.interiorId) {
-        npc.rig.root.visible = Boolean(activeInteriorId && activeInteriorId === npc.interiorId);
-      }
-    }
-
-    // Live 3D Walk-In Elevator Cab Ride Animation (doors slide shut -> floor ticks 01..05 -> swap floor -> doors slide open!)
-    if (state.elevatorRide.active && state.activeInterior) {
-      const ride = state.elevatorRide;
-      ride.elapsed += dt;
-      const frac = clamp(ride.elapsed / 1.45, 0, 1);
-      const curDisplayNum = Math.round(lerp(ride.startFloor, ride.endFloor, frac));
-      const numEl = document.getElementById('elevRideNum');
-      if (numEl) numEl.textContent = String(curDisplayNum).padStart(2, '0');
-
-      if (!ride.swapped && ride.elapsed >= 0.85) {
-        ride.swapped = true;
-        const fl = ride.targetFloor;
-        const targetRoom = world.interiors[fl.interiorId];
-        if (targetRoom) {
-          state.activeInterior.interiorId = fl.interiorId;
-          state.activeInterior.name = fl.label;
-          world.setActiveInteriorRoom(fl.interiorId);
-          if (targetRoom.setSignTitle) {
-            targetRoom.setSignTitle(fl.interiorId === state.activeInterior.entryInteriorId ? state.activeInterior.buildingName : null);
-          }
-          if (targetRoom.elevator) {
-            targetRoom.elevator.doorProgress = 0.0;
-            targetRoom.elevator.doorTarget = 0.0;
-            state.player.pos.x = targetRoom.elevator.cabCenterX;
-            state.player.pos.y = 0.08;
-            state.player.pos.z = targetRoom.elevator.cabCenterZ;
-          } else {
-            state.player.pos.x = targetRoom.spawn.x;
-            state.player.pos.y = targetRoom.spawn.y;
-            state.player.pos.z = targetRoom.spawn.z;
-          }
-          state.player.yaw = Math.PI * 0.5;
-          state.cam.yaw = Math.PI * 0.5;
-          snapCameraNow();
-          quests.onEnterInterior(fl.interiorId);
-          updateQuestTrackerUI();
-        }
-      }
-      if (ride.swapped && ride.elapsed >= 1.42) {
-        const arrivedRoom = world.interiors[state.activeInterior.interiorId];
-        if (arrivedRoom && arrivedRoom.elevator && arrivedRoom.elevator.doorTarget < 0.5) {
-          arrivedRoom.elevator.doorTarget = 1.0; // Physically slide 3D elevator doors OPEN!
-          audio.playDoorChime(true);
-          const banner = document.getElementById('elevRideBanner');
-          if (banner) banner.hidden = true;
-        }
-      }
-      if (ride.elapsed >= ride.duration) {
-        state.elevatorRide.active = false;
-        const fl = ride.targetFloor;
-        announcePA(`Arrived at Floor ${fl.floorNum} · ${fl.label}. Step out of the elevator!`);
-      }
-    }
-
-    // Live Playable Arcade Cabinet Cursor Oscillation
-    if (state.activityOpen === 'arcade') {
-      arcadeState.pos += arcadeState.dir * arcadeState.speed * 78 * dt;
-      if (arcadeState.pos >= 96) { arcadeState.pos = 96; arcadeState.dir = -1; }
-      else if (arcadeState.pos <= 0) { arcadeState.pos = 0; arcadeState.dir = 1; }
-      const cursorEl = document.getElementById('arcadeCursor');
-      if (cursorEl) cursorEl.style.left = `${arcadeState.pos.toFixed(1)}%`;
-    }
-
-    if (state.encounter.punchCooldown > 0) state.encounter.punchCooldown = Math.max(0, state.encounter.punchCooldown - dt);
-    if (state.encounter.blockTimer > 0) state.encounter.blockTimer = Math.max(0, state.encounter.blockTimer - dt);
-    if (state.hoops.stealCooldown > 0) state.hoops.stealCooldown = Math.max(0, state.hoops.stealCooldown - dt);
-
-    let throttle = 0;
-    if (!frozen && train.manualDrive) {
-      if (state.keys['KeyW'] || state.keys['ArrowUp']) throttle += 1;
-      if (state.keys['KeyS'] || state.keys['ArrowDown']) throttle -= 1;
-    }
-
-    const trainDeltaZ = train.update(dt, throttle, audio, (arrivedStation) => {
-      if (state.encounter.mode === 'none') crowd.rollInspectorAssignments();
-      const inspHere = crowd.getInspectorAtStation(arrivedStation.id);
-      const inspHint = inspHere ? ` Fare enforcement on platform.` : '';
-      announcePA(`Now arriving at ${arrivedStation.name}. Doors opening on both sides.${inspHint}`);
+  const cityTop = toRadar(22, 1890).y;
+  const cityBot = toRadar(22, 1320).y;
+  if (cityBot > 0 && cityTop < h) {
+    c.fillStyle = 'rgba(255, 255, 255, 0.08)';
+    [-51, -14.5, 22, 76].forEach((ax) => {
+      const p = toRadar(ax, centerZ);
+      c.fillRect(p.x - 5, Math.max(0, cityTop), 10, Math.min(h, cityBot) - Math.max(0, cityTop));
     });
+  }
+  // Show glowing emerald doorway pins for ALL enterable buildings across the entire 4.5km world!
+  c.fillStyle = 'rgba(50, 213, 131, 0.72)';
+  for (const d of world.buildingDoors) {
+    const dp = toRadar(d.doorX, d.doorZ);
+    if (dp.x > 0 && dp.x < w && dp.y > 0 && dp.y < h) c.fillRect(dp.x - 2, dp.y - 2, 4, 4);
+  }
 
-    if (state.player.aboardTrain) {
-      state.player.pos.z += trainDeltaZ;
-      if (train.lastWrapDeltaZ !== 0) {
-        state.cam.eye.z += train.lastWrapDeltaZ;
-        announcePA(train.lastWrapDeltaZ < 0
-          ? 'Hit Avenue Loop Tunnel — emerging back into Autumn Woods!'
-          : 'Aurora Loop Tunnel — approaching Aurora Terminus & Northstar City!');
+  const railX = toRadar(0, centerZ).x;
+  c.strokeStyle = 'rgba(148, 163, 184, 0.55)';
+  c.lineWidth = 2.5;
+  c.beginPath(); c.moveTo(railX, 0); c.lineTo(railX, h); c.stroke();
+
+  STATION_SPECS.forEach((st) => {
+    const pTop = toRadar(0, st.zMax);
+    const pBot = toRadar(0, st.zMin);
+    if (pBot.y < -10 || pTop.y > h + 10) return;
+    c.fillStyle = 'rgba(255, 174, 52, 0.22)';
+    c.fillRect(railX - 16, pTop.y, 10, pBot.y - pTop.y);
+    c.fillRect(railX + 6, pTop.y, 10, pBot.y - pTop.y);
+    c.fillStyle = st.accent;
+    c.font = '700 8px ui-monospace, Menlo, monospace';
+    c.fillText(st.short, 5, clamp((pTop.y + pBot.y) * 0.5, 11, h - 5));
+  });
+
+  c.fillStyle = 'rgba(248, 113, 113, 0.78)';
+  for (const car of world.trafficCars) {
+    const cp = toRadar(car.x, car.z);
+    if (cp.x < 0 || cp.x > w || cp.y < 0 || cp.y > h) continue;
+    c.fillRect(cp.x - 1.5, cp.y - 2.5, 3, 5);
+  }
+
+  for (const npc of crowd.npcs) {
+    const pt = toRadar(npc.x, npc.z);
+    if (pt.x < 0 || pt.x > w || pt.y < 0 || pt.y > h) continue;
+    c.fillStyle = npc.isNamed ? '#ffae34' : 'rgba(255,255,255,0.48)';
+    c.beginPath(); c.arc(pt.x, pt.y, npc.isNamed ? 3 : 1.5, 0, Math.PI * 2); c.fill();
+  }
+
+  // Dashed Glowing Loop Mountain Tunnel curving from Aurora Terminus (11) all the way back to Hit Avenue (0)!
+  c.save();
+  c.strokeStyle = 'rgba(255, 196, 108, 0.72)';
+  c.lineWidth = 3.2;
+  c.setLineDash([6, 5]);
+  c.beginPath();
+  c.moveTo(MAP_NODES[11].x, MAP_NODES[11].y);
+  c.bezierCurveTo(320, 8, 48, 86, MAP_NODES[0].x, MAP_NODES[0].y);
+  c.stroke();
+  c.fillStyle = 'rgba(255, 212, 138, 0.78)';
+  c.font = '700 8.5px ui-monospace, Menlo, monospace';
+  c.fillText('HIT AVE LOOP TUNNEL', 142, 46);
+  c.restore();
+
+  const wp = quests.getActiveWaypoint();
+  if (wp) {
+    const raw = toRadar(wp.x, wp.z);
+    c.fillStyle = '#ffae34'; c.strokeStyle = '#ffffff'; c.lineWidth = 1.5;
+    c.beginPath(); c.arc(clamp(raw.x, 8, w - 8), clamp(raw.y, 8, h - 8), 4.5, 0, Math.PI * 2); c.fill(); c.stroke();
+  }
+
+  const tFront = toRadar(0, train.z + 13);
+  const tRear = toRadar(0, train.z - 13);
+  c.fillStyle = '#38bdf8';
+  c.fillRect(tFront.x - 4, tFront.y, 8, Math.max(7, tRear.y - tFront.y));
+
+  c.save();
+  c.translate(w * 0.5, h * 0.5);
+  c.rotate(state.cam.yaw);
+  c.fillStyle = '#32d583';
+  c.beginPath();
+  c.moveTo(0, -6); c.lineTo(4.5, 5); c.lineTo(0, 2.5); c.lineTo(-4.5, 5);
+  c.closePath();
+  c.fill();
+  c.restore();
+
+  const inCity = state.player.pos.x > 10 && state.player.pos.z >= 1320 && state.player.pos.z <= 1890;
+  const nearest = getNearestStation(state.player.pos.z);
+  document.getElementById('radarCoords').textContent = `Z: ${Math.round(state.player.pos.z)}m`;
+  document.getElementById('radarZone').textContent = inCity ? 'NOWHERE CITY' : nearest.short;
+}
+
+/* ============================================================================
+   MAIN 60FPS PHYSICS, HAZARDS & RENDER LOOP
+   ============================================================================ */
+let lastTime = performance.now();
+
+function animate(now) {
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+  if (state.hitCooldown > 0) state.hitCooldown = Math.max(0, state.hitCooldown - dt);
+
+  const modalOpen = document.getElementById('mapDialog').open
+    || document.getElementById('questDialog').open
+    || document.getElementById('wardrobeDialog').open
+    || document.getElementById('teleportDialog').open
+    || state.elevatorOpen
+    || state.elevatorRide.active
+    || Boolean(state.activityOpen)
+    || state.encounter.mode === 'prompt';
+  const frozen = !state.started || state.dead || modalOpen || state.dialogueOpen || state.doorTransition;
+
+  // Bulletproof per-frame interior room & NPC visibility sync (fixes Clocktower / all-interiors perspective bleed permanently!)
+  const activeInteriorId = state.activeInterior ? state.activeInterior.interiorId : null;
+  world.setActiveInteriorRoom(activeInteriorId);
+  for (const npc of crowd.npcs) {
+    if (npc.interiorId) {
+      npc.rig.root.visible = Boolean(activeInteriorId && activeInteriorId === npc.interiorId);
+    }
+  }
+
+  // Live 3D Walk-In Elevator Cab Ride Animation (doors slide shut -> floor ticks 01..05 -> swap floor -> doors slide open!)
+  if (state.elevatorRide.active && state.activeInterior) {
+    const ride = state.elevatorRide;
+    ride.elapsed += dt;
+    const frac = clamp(ride.elapsed / 1.45, 0, 1);
+    const curDisplayNum = Math.round(lerp(ride.startFloor, ride.endFloor, frac));
+    const numEl = document.getElementById('elevRideNum');
+    if (numEl) numEl.textContent = String(curDisplayNum).padStart(2, '0');
+
+    if (!ride.swapped && ride.elapsed >= 0.85) {
+      ride.swapped = true;
+      const fl = ride.targetFloor;
+      const targetRoom = world.interiors[fl.interiorId];
+      if (targetRoom) {
+        state.activeInterior.interiorId = fl.interiorId;
+        state.activeInterior.name = fl.label;
+        world.setActiveInteriorRoom(fl.interiorId);
+        if (targetRoom.setSignTitle) {
+          targetRoom.setSignTitle(fl.interiorId === state.activeInterior.entryInteriorId ? state.activeInterior.buildingName : null);
+        }
+        if (targetRoom.elevator) {
+          targetRoom.elevator.doorProgress = 0.0;
+          targetRoom.elevator.doorTarget = 0.0;
+          state.player.pos.x = targetRoom.elevator.cabCenterX;
+          state.player.pos.y = 0.08;
+          state.player.pos.z = targetRoom.elevator.cabCenterZ;
+        } else {
+          state.player.pos.x = targetRoom.spawn.x;
+          state.player.pos.y = targetRoom.spawn.y;
+          state.player.pos.z = targetRoom.spawn.z;
+        }
+        state.player.yaw = Math.PI * 0.5;
+        state.cam.yaw = Math.PI * 0.5;
+        snapCameraNow();
+        quests.onEnterInterior(fl.interiorId);
+        updateQuestTrackerUI();
       }
-      if (state.player.seated) {
-        state.player.pos.x = state.player.seatLocalX;
-        state.player.pos.y = PLATFORM_Y;
-        state.player.pos.z = train.z + state.player.seatLocalZ;
+    }
+    if (ride.swapped && ride.elapsed >= 1.42) {
+      const arrivedRoom = world.interiors[state.activeInterior.interiorId];
+      if (arrivedRoom && arrivedRoom.elevator && arrivedRoom.elevator.doorTarget < 0.5) {
+        arrivedRoom.elevator.doorTarget = 1.0; // Physically slide 3D elevator doors OPEN!
+        audio.playDoorChime(true);
+        const banner = document.getElementById('elevRideBanner');
+        if (banner) banner.hidden = true;
       }
-    } else if (train.manualDrive && train.lastWrapDeltaZ !== 0) {
+    }
+    if (ride.elapsed >= ride.duration) {
+      state.elevatorRide.active = false;
+      const fl = ride.targetFloor;
+      announcePA(`Arrived at Floor ${fl.floorNum} · ${fl.label}. Step out of the elevator!`);
+    }
+  }
+
+  // Live Playable Arcade Cabinet Cursor Oscillation
+  if (state.activityOpen === 'arcade') {
+    arcadeState.pos += arcadeState.dir * arcadeState.speed * 78 * dt;
+    if (arcadeState.pos >= 96) { arcadeState.pos = 96; arcadeState.dir = -1; }
+    else if (arcadeState.pos <= 0) { arcadeState.pos = 0; arcadeState.dir = 1; }
+    const cursorEl = document.getElementById('arcadeCursor');
+    if (cursorEl) cursorEl.style.left = `${arcadeState.pos.toFixed(1)}%`;
+  }
+
+  if (state.encounter.punchCooldown > 0) state.encounter.punchCooldown = Math.max(0, state.encounter.punchCooldown - dt);
+  if (state.encounter.blockTimer > 0) state.encounter.blockTimer = Math.max(0, state.encounter.blockTimer - dt);
+  if (state.hoops.stealCooldown > 0) state.hoops.stealCooldown = Math.max(0, state.hoops.stealCooldown - dt);
+
+  let throttle = 0;
+  if (!frozen && train.manualDrive) {
+    if (state.keys['KeyW'] || state.keys['ArrowUp']) throttle += 1;
+    if (state.keys['KeyS'] || state.keys['ArrowDown']) throttle -= 1;
+  }
+
+  const trainDeltaZ = train.update(dt, throttle, audio, (arrivedStation) => {
+    if (state.encounter.mode === 'none') crowd.rollInspectorAssignments();
+    const inspHere = crowd.getInspectorAtStation(arrivedStation.id);
+    const inspHint = inspHere ? ` Fare enforcement on platform.` : '';
+    announcePA(`Now arriving at ${arrivedStation.name}. Doors opening on both sides.${inspHint}`);
+  });
+
+  if (state.player.aboardTrain) {
+    state.player.pos.z += trainDeltaZ;
+    if (train.lastWrapDeltaZ !== 0) {
       state.cam.eye.z += train.lastWrapDeltaZ;
+      announcePA(train.lastWrapDeltaZ < 0
+        ? 'Hit Avenue Loop Tunnel — emerging back into Autumn Woods!'
+        : 'Aurora Loop Tunnel — approaching Aurora Terminus & Northstar City!');
+    }
+    if (state.player.seated) {
+      state.player.pos.x = state.player.seatLocalX;
+      state.player.pos.y = PLATFORM_Y;
+      state.player.pos.z = train.z + state.player.seatLocalZ;
+    }
+  } else if (train.manualDrive && train.lastWrapDeltaZ !== 0) {
+    state.cam.eye.z += train.lastWrapDeltaZ;
+  }
+
+  // Seamless on-foot loop wrap if walking straight through the Northern or Southern Loop Mountain Tunnel!
+  if (!state.activeInterior && !state.player.aboardTrain && !train.manualDrive) {
+    if (state.player.pos.z >= LOOP_WRAP_NORTH_Z) {
+      state.player.pos.z -= LOOP_SHIFT_Z;
+      state.cam.eye.z -= LOOP_SHIFT_Z;
+      announcePA('Loop Mountain Tunnel — emerging south toward Hit Avenue!');
+    } else if (state.player.pos.z <= LOOP_WRAP_SOUTH_Z) {
+      state.player.pos.z += LOOP_SHIFT_Z;
+      state.cam.eye.z += LOOP_SHIFT_Z;
+      announcePA('Loop Mountain Tunnel — emerging north toward Aurora Terminus!');
+    }
+  }
+
+  const activeRig = playerRigs[state.charId];
+  let moveSpeed = 0;
+  const wantsSprint = !!(state.keys['ShiftLeft'] || state.keys['ShiftRight']);
+  let sprinting = false;
+
+  if (!frozen && !train.manualDrive && !state.carRide.active) {
+    let fInput = 0, rInput = 0;
+    if (state.keys['KeyW'] || state.keys['ArrowUp']) fInput += 1;
+    if (state.keys['KeyS'] || state.keys['ArrowDown']) fInput -= 1;
+    if (state.keys['KeyD'] || state.keys['ArrowRight']) rInput += 1;
+    if (state.keys['KeyA'] || state.keys['ArrowLeft']) rInput -= 1;
+
+    // Pressing any walk key or Space smoothly stands up from a train seat
+    if (state.player.seated && (fInput !== 0 || rInput !== 0 || state.keys['Space'])) {
+      standUpFromSeat(true);
     }
 
-    // Seamless on-foot loop wrap if walking straight through the Northern or Southern Loop Mountain Tunnel!
-    if (!state.activeInterior && !state.player.aboardTrain && !train.manualDrive) {
-      if (state.player.pos.z >= LOOP_WRAP_NORTH_Z) {
-        state.player.pos.z -= LOOP_SHIFT_Z;
-        state.cam.eye.z -= LOOP_SHIFT_Z;
-        announcePA('Loop Mountain Tunnel — emerging south toward Hit Avenue!');
-      } else if (state.player.pos.z <= LOOP_WRAP_SOUTH_Z) {
-        state.player.pos.z += LOOP_SHIFT_Z;
-        state.cam.eye.z += LOOP_SHIFT_Z;
-        announcePA('Loop Mountain Tunnel — emerging north toward Aurora Terminus!');
+    const isMoving = (fInput !== 0 || rInput !== 0) && !state.player.seated && !(state.hoops.active && state.hoops.charging);
+    sprinting = isMoving && wantsSprint && !state.exhausted && state.energy > 0.5 && !state.player.aboardTrain;
+
+    // Character Energy / Stamina drain & recovery
+    if (sprinting) {
+      state.energy = Math.max(0, state.energy - (state.hoops.active ? 18 : 24) * dt);
+      if (state.energy <= 0.1) {
+        state.energy = 0;
+        state.exhausted = true;
       }
+    } else {
+      const regenRate = state.player.seated ? 36 : (isMoving ? 14 : 24);
+      state.energy = Math.min(100, state.energy + regenRate * dt);
+      if (state.exhausted && state.energy >= 22) state.exhausted = false;
     }
+    updateEnergyUI();
 
-    const activeRig = playerRigs[state.charId];
-    let moveSpeed = 0;
-    const wantsSprint = !!(state.keys['ShiftLeft'] || state.keys['ShiftRight']);
-    let sprinting = false;
-
-    if (!frozen && !train.manualDrive && !state.carRide.active) {
-      let fInput = 0, rInput = 0;
-      if (state.keys['KeyW'] || state.keys['ArrowUp']) fInput += 1;
-      if (state.keys['KeyS'] || state.keys['ArrowDown']) fInput -= 1;
-      if (state.keys['KeyD'] || state.keys['ArrowRight']) rInput += 1;
-      if (state.keys['KeyA'] || state.keys['ArrowLeft']) rInput -= 1;
-
-      // Pressing any walk key or Space smoothly stands up from a train seat
-      if (state.player.seated && (fInput !== 0 || rInput !== 0 || state.keys['Space'])) {
-        standUpFromSeat(true);
-      }
-
-      const isMoving = (fInput !== 0 || rInput !== 0) && !state.player.seated && !(state.hoops.active && state.hoops.charging);
-      sprinting = isMoving && wantsSprint && !state.exhausted && state.energy > 0.5 && !state.player.aboardTrain;
-
-      // Character Energy / Stamina drain & recovery
-      if (sprinting) {
-        state.energy = Math.max(0, state.energy - (state.hoops.active ? 18 : 24) * dt);
-        if (state.energy <= 0.1) {
-          state.energy = 0;
-          state.exhausted = true;
-        }
-      } else {
-        const regenRate = state.player.seated ? 36 : (isMoving ? 14 : 24);
-        state.energy = Math.min(100, state.energy + regenRate * dt);
-        if (state.exhausted && state.energy >= 22) state.exhausted = false;
-      }
-      updateEnergyUI();
-
-      if (state.hoops.active) {
-        // Smooth NBA 2K26 athletic court momentum & deceleration (zero jerky start/stop!)
-        let targetVx = 0, targetVz = 0;
-        if (isMoving) {
-          const len = Math.hypot(fInput, rInput);
-          const nf = fInput / len, nr = rInput / len;
-          const forwardX = Math.sin(state.cam.yaw);
-          const forwardZ = Math.cos(state.cam.yaw);
-          const rightX = -Math.cos(state.cam.yaw);
-          const rightZ = Math.sin(state.cam.yaw);
-          const takeoverSpd = state.hoops.takeover >= 100 ? 1.12 : 1.0;
-          const baseSpd = PLAYER_PROFILES[state.charId].speed * 1.16 * takeoverSpd;
-          const capSpd = baseSpd * (sprinting ? 1.56 : 1.0);
-          targetVx = (forwardX * nf + rightX * nr) * capSpd;
-          targetVz = (forwardZ * nf + rightZ * nr) * capSpd;
-        }
-        const accelLerp = Math.min(1, dt * (isMoving ? 11.5 : 13.5));
-        state.hoops.velX = lerp(state.hoops.velX, targetVx, accelLerp);
-        state.hoops.velZ = lerp(state.hoops.velZ, targetVz, accelLerp);
-        moveSpeed = Math.hypot(state.hoops.velX, state.hoops.velZ);
-
-        if (moveSpeed > 0.04) {
-          const totalDx = state.hoops.velX * dt;
-          const totalDz = state.hoops.velZ * dt;
-          const subSteps = Math.max(1, Math.ceil(Math.hypot(totalDx, totalDz) / 0.24));
-          let cx = state.player.pos.x;
-          let cz = state.player.pos.z;
-          for (let s = 0; s < subSteps; s++) {
-            const solved = solveHorizontalCollision(cx, cz, cx + totalDx / subSteps, cz + totalDz / subSteps, state.player.pos.y);
-            cx = solved.x;
-            cz = solved.z;
-          }
-          state.player.pos.x = cx;
-          state.player.pos.z = cz;
-          state.cam.headBob += dt * (sprinting ? 13.5 : 8.5);
-          if (state.player.onGround && moveSpeed > 1.2) audio.playFootstep('stone', sprinting);
-        }
-
-        // Authentic 2K26 facing: lock onto ball-handler on defense, face run direction on offense!
-        const devonDef = crowd.namedMap['devon'];
-        let targetYaw = state.player.yaw;
-        if (state.hoops.possession === 'npc' && devonDef) {
-          targetYaw = Math.atan2(devonDef.x - state.player.pos.x, devonDef.z - state.player.pos.z);
-        } else if (moveSpeed > 0.35 && !state.hoops.charging) {
-          targetYaw = Math.atan2(state.hoops.velX, state.hoops.velZ);
-        }
-        let diff = targetYaw - state.player.yaw;
-        while (diff > Math.PI) diff -= Math.PI * 2;
-        while (diff < -Math.PI) diff += Math.PI * 2;
-        state.player.yaw += diff * Math.min(1, dt * 14);
-      } else if (isMoving) {
+    if (state.hoops.active) {
+      // Smooth NBA 2K26 athletic court momentum & deceleration (zero jerky start/stop!)
+      let targetVx = 0, targetVz = 0;
+      if (isMoving) {
         const len = Math.hypot(fInput, rInput);
-        fInput /= len; rInput /= len;
-
+        const nf = fInput / len, nr = rInput / len;
         const forwardX = Math.sin(state.cam.yaw);
         const forwardZ = Math.cos(state.cam.yaw);
         const rightX = -Math.cos(state.cam.yaw);
         const rightZ = Math.sin(state.cam.yaw);
+        const takeoverSpd = state.hoops.takeover >= 100 ? 1.12 : 1.0;
+        const baseSpd = PLAYER_PROFILES[state.charId].speed * 1.16 * takeoverSpd;
+        const capSpd = baseSpd * (sprinting ? 1.56 : 1.0);
+        targetVx = (forwardX * nf + rightX * nr) * capSpd;
+        targetVz = (forwardZ * nf + rightZ * nr) * capSpd;
+      }
+      const accelLerp = Math.min(1, dt * (isMoving ? 11.5 : 13.5));
+      state.hoops.velX = lerp(state.hoops.velX, targetVx, accelLerp);
+      state.hoops.velZ = lerp(state.hoops.velZ, targetVz, accelLerp);
+      moveSpeed = Math.hypot(state.hoops.velX, state.hoops.velZ);
 
-        const dirX = forwardX * fInput + rightX * rInput;
-        const dirZ = forwardZ * fInput + rightZ * rInput;
-
-        const baseSpd = PLAYER_PROFILES[state.charId].speed * (state.player.aboardTrain ? 0.65 : 1.0);
-        moveSpeed = baseSpd * (sprinting ? 1.62 : 1.0);
-
-        // Sub-stepped horizontal collision so fast sprinting can NEVER tunnel through thin walls, doors, or fences!
-        const totalDx = dirX * moveSpeed * dt;
-        const totalDz = dirZ * moveSpeed * dt;
+      if (moveSpeed > 0.04) {
+        const totalDx = state.hoops.velX * dt;
+        const totalDz = state.hoops.velZ * dt;
         const subSteps = Math.max(1, Math.ceil(Math.hypot(totalDx, totalDz) / 0.24));
         let cx = state.player.pos.x;
         let cz = state.player.pos.z;
@@ -4615,1243 +4576,1067 @@ function detectInteractables() {
         }
         state.player.pos.x = cx;
         state.player.pos.z = cz;
-
-        const targetYaw = Math.atan2(dirX, dirZ);
-        let diff = targetYaw - state.player.yaw;
-        while (diff > Math.PI) diff -= Math.PI * 2;
-        while (diff < -Math.PI) diff += Math.PI * 2;
-        state.player.yaw += diff * Math.min(1, dt * 13);
-
-        state.cam.headBob += dt * (sprinting ? 14.2 : 8.5);
-        const surf = state.player.aboardTrain ? 'cabin' : (getNearestStation(state.player.pos.z).paverStyle === 'rain' ? 'wet' : 'stone');
-        if (state.player.onGround) audio.playFootstep(surf, sprinting);
+        state.cam.headBob += dt * (sprinting ? 13.5 : 8.5);
+        if (state.player.onGround && moveSpeed > 1.2) audio.playFootstep('stone', sprinting);
       }
 
-      // Apply 2K26 Crossover Lateral Burst smoothly!
-      if (state.hoops.active && state.hoops.crossoverTimer > 0) {
-        state.hoops.crossoverTimer = Math.max(0, state.hoops.crossoverTimer - dt);
-        const decay = state.hoops.crossoverTimer / 0.28;
-        const solved = solveHorizontalCollision(
-          state.player.pos.x,
-          state.player.pos.z,
-          state.player.pos.x + state.hoops.crossoverVelX * decay * dt,
-          state.player.pos.z + state.hoops.crossoverVelZ * decay * dt,
-          state.player.pos.y
-        );
-        state.player.pos.x = solved.x;
-        state.player.pos.z = solved.z;
+      // Authentic 2K26 facing: lock onto ball-handler on defense, face run direction on offense!
+      const devonDef = crowd.namedMap['devon'];
+      let targetYaw = state.player.yaw;
+      if (state.hoops.possession === 'npc' && devonDef) {
+        targetYaw = Math.atan2(devonDef.x - state.player.pos.x, devonDef.z - state.player.pos.z);
+      } else if (moveSpeed > 0.35 && !state.hoops.charging) {
+        targetYaw = Math.atan2(state.hoops.velX, state.hoops.velZ);
       }
+      let diff = targetYaw - state.player.yaw;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      state.player.yaw += diff * Math.min(1, dt * 14);
+    } else if (isMoving) {
+      const len = Math.hypot(fInput, rInput);
+      fInput /= len; rInput /= len;
 
-      // Realistic Jump & Gravity Physics (jump clears 0.95m platform curbs, benches & street planters!)
-      const groundY = getSurfaceHeight(state.player.pos.x, state.player.pos.z, state.player.pos.y, state.player.aboardTrain);
-      if (state.hoops.active && state.hoops.charging) {
-        // Smooth 2K26 Jump-Shot Elevation synced directly to the Shot Meter (rise -> apex!)
-        const rise = Math.sin(clamp(state.hoops.meter / 0.88, 0, 1) * Math.PI * 0.55);
-        const jumpPeak = state.hoops.shotType === 'LAYUP' ? 0.72 : 0.56;
-        state.player.pos.y = groundY + rise * jumpPeak;
-        state.player.velY = 0;
-        state.player.onGround = rise < 0.08;
-      } else {
-        if (state.keys['Space'] && state.player.onGround && !state.player.aboardTrain && !state.player.seated && !state.hoops.active && state.encounter.mode !== 'fight') {
-          state.player.velY = 6.4; // ~1.35m realistic athletic jump peak!
-          state.player.onGround = false;
-          state.energy = Math.max(0, state.energy - 7);
-          if (state.energy <= 0.1) state.exhausted = true;
-          updateEnergyUI();
-        }
-        state.player.velY -= 15.2 * dt;
-        state.player.pos.y += state.player.velY * dt;
-        if (state.player.pos.y <= groundY) {
-          if (state.player.velY < -11.8) {
-            applyDamage(Math.round((-state.player.velY - 10) * 8), 'Fatal fall onto hard concrete.');
-          }
-          state.player.pos.y = groundY;
-          state.player.velY = 0;
-          state.player.onGround = true;
-        } else if (state.player.pos.y > groundY + 0.08) {
-          state.player.onGround = false;
-        }
+      const forwardX = Math.sin(state.cam.yaw);
+      const forwardZ = Math.cos(state.cam.yaw);
+      const rightX = -Math.cos(state.cam.yaw);
+      const rightZ = Math.sin(state.cam.yaw);
+
+      const dirX = forwardX * fInput + rightX * rInput;
+      const dirZ = forwardZ * fInput + rightZ * rInput;
+
+      const baseSpd = PLAYER_PROFILES[state.charId].speed * (state.player.aboardTrain ? 0.65 : 1.0);
+      moveSpeed = baseSpd * (sprinting ? 1.62 : 1.0);
+
+      // Sub-stepped horizontal collision so fast sprinting can NEVER tunnel through thin walls, doors, or fences!
+      const totalDx = dirX * moveSpeed * dt;
+      const totalDz = dirZ * moveSpeed * dt;
+      const subSteps = Math.max(1, Math.ceil(Math.hypot(totalDx, totalDz) / 0.24));
+      let cx = state.player.pos.x;
+      let cz = state.player.pos.z;
+      for (let s = 0; s < subSteps; s++) {
+        const solved = solveHorizontalCollision(cx, cz, cx + totalDx / subSteps, cz + totalDz / subSteps, state.player.pos.y);
+        cx = solved.x;
+        cz = solved.z;
       }
+      state.player.pos.x = cx;
+      state.player.pos.z = cz;
 
-      // Real-Time Lethal / Hazard Checks (Train Impact, City Traffic Cars, Harbor Bay Water!)
-      if (!state.activeInterior && !state.player.aboardTrain && !state.dead) {
-        const px = state.player.pos.x;
-        const py = state.player.pos.y;
-        const pz = state.player.pos.z;
+      const targetYaw = Math.atan2(dirX, dirZ);
+      let diff = targetYaw - state.player.yaw;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      state.player.yaw += diff * Math.min(1, dt * 13);
 
-        // 1. Struck by moving Nowhere Transportation 2066A on the tracks!
-        if (Math.abs(train.velocity) > 3.2 && Math.abs(px) < 1.52 && Math.abs(pz - train.z) < 13.3 && py < 2.2) {
-          triggerGameOver('Struck by Nowhere Transportation 2066A on the active light-rail tracks.');
-        }
-
-        // 2. Hit by moving AI city traffic on Nowhere Boulevard (Downtown) OR Starlight Avenue (Northstar City)!
-        const inTrafficZone = (pz >= 1320 && pz <= 1890) || (pz >= 3060 && pz <= 3960);
-        if (!state.dead && !state.carRide.active && inTrafficZone && py < 1.45) {
-          for (const car of world.trafficCars) {
-            if (car.stopped || car.curSpeed < 2.0) continue;
-            if (Math.abs(px - car.x) < 1.38 && Math.abs(pz - car.z) < 2.65) {
-              state.player.pos.x += (px >= car.x ? 2.4 : -2.4);
-              state.player.velY = 3.2;
-              applyDamage(55, pz >= 3060 ? 'Hit by speeding neon traffic on Starlight Avenue.' : 'Hit by speeding traffic on Nowhere Boulevard.');
-              break;
-            }
-          }
-        }
-
-        // 3. Fell off Harbor Pier or Aurora Overlook Pier into deep bay water! (Lighthouse Footbridge & Rock are safe!)
-        const inHarborWaterBand = pz >= 915 && pz <= 1245 && px > 10.2;
-        const onPierDeck = (px >= 6.8 && px <= 30.1 && pz >= 1065 && pz <= 1095)
-          || (px >= 22.6 && px <= 27.8 && pz >= 1052.4 && pz <= 1066.5)
-          || (px >= 24.5 && px <= 45.4 && pz >= 1052.2 && pz <= 1057.8)
-          || Math.hypot(px - 48, pz - 1055) <= 7.0;
-        if (!state.dead && inHarborWaterBand && !onPierDeck && py <= 0.16) {
-          triggerGameOver('Swept into the freezing deep waters of Harbor Bay.');
-        }
-        if (!state.dead && pz >= 1066.6 && pz <= 1100 && px > 30.25) {
-          triggerGameOver('Stepped off the end of Harbor Pier into Harbor Bay.');
-        }
-        const inAuroraWater = pz >= 4040 && pz <= 4360 && px > 10.2;
-        const onAuroraPier = px >= 6.8 && px <= 34.4 && pz >= 4184 && pz <= 4216;
-        if (!state.dead && inAuroraWater && !onAuroraPier && py <= 0.16) {
-          triggerGameOver('Plunged into the freezing midnight waters of Aurora Bay.');
-        }
-      }
+      state.cam.headBob += dt * (sprinting ? 14.2 : 8.5);
+      const surf = state.player.aboardTrain ? 'cabin' : (getNearestStation(state.player.pos.z).paverStyle === 'rain' ? 'wet' : 'stone');
+      if (state.player.onGround) audio.playFootstep(surf, sprinting);
     }
 
-    // Sync Rideable City Car Passenger Position & 3D Car Cockpit Interior Rig!
-    // Hide exterior player rig while riding inside a car; sync carCabinRig AFTER updateEnvironment() so camera & cabin share exact car.z!
-    // Hide exterior player rig while riding inside a car; also recharge Sprint Energy while relaxing in the passenger seat!
-    if (state.carRide.active && state.carRide.car) {
-      const car = state.carRide.car;
-      if (state.energy < 100) {
-        state.energy = Math.min(100, state.energy + 36 * dt);
-        if (state.exhausted && state.energy >= 22) state.exhausted = false;
+    // Apply 2K26 Crossover Lateral Burst smoothly!
+    if (state.hoops.active && state.hoops.crossoverTimer > 0) {
+      state.hoops.crossoverTimer = Math.max(0, state.hoops.crossoverTimer - dt);
+      const decay = state.hoops.crossoverTimer / 0.28;
+      const solved = solveHorizontalCollision(
+        state.player.pos.x,
+        state.player.pos.z,
+        state.player.pos.x + state.hoops.crossoverVelX * decay * dt,
+        state.player.pos.z + state.hoops.crossoverVelZ * decay * dt,
+        state.player.pos.y
+      );
+      state.player.pos.x = solved.x;
+      state.player.pos.z = solved.z;
+    }
+
+    // Realistic Jump & Gravity Physics (jump clears 0.95m platform curbs, benches & street planters!)
+    const groundY = getSurfaceHeight(state.player.pos.x, state.player.pos.z, state.player.pos.y, state.player.aboardTrain);
+    if (state.hoops.active && state.hoops.charging) {
+      // Smooth 2K26 Jump-Shot Elevation synced directly to the Shot Meter (rise -> apex!)
+      const rise = Math.sin(clamp(state.hoops.meter / 0.88, 0, 1) * Math.PI * 0.55);
+      const jumpPeak = state.hoops.shotType === 'LAYUP' ? 0.72 : 0.56;
+      state.player.pos.y = groundY + rise * jumpPeak;
+      state.player.velY = 0;
+      state.player.onGround = rise < 0.08;
+    } else {
+      if (state.keys['Space'] && state.player.onGround && !state.player.aboardTrain && !state.player.seated && !state.hoops.active && state.encounter.mode !== 'fight') {
+        state.player.velY = 6.4; // ~1.35m realistic athletic jump peak!
+        state.player.onGround = false;
+        state.energy = Math.max(0, state.energy - 7);
+        if (state.energy <= 0.1) state.exhausted = true;
         updateEnergyUI();
       }
-      const isInteriorView = state.cameraMode === 'first';
-      state.player.pos.x = car.x - car.dir * 0.44;
-      state.player.pos.y = 0.25;
-      state.player.pos.z = car.z - car.dir * 0.06;
-      state.player.yaw = car.dir > 0 ? 0 : Math.PI;
-      world.carCabinRig.setPos(car.x, 0, car.z);
-      world.carCabinRig.rotation.y = car.dir > 0 ? 0 : Math.PI;
-      world.carCabinRig.visible = isInteriorView;
-      // Hide the exterior solid car shell while inside the 3D interior cabin so roof/body NEVER clip into the camera!
-      car.node.visible = !isInteriorView;
-    } else if (world.carCabinRig) {
-      world.carCabinRig.visible = false;
+      state.player.velY -= 15.2 * dt;
+      state.player.pos.y += state.player.velY * dt;
+      if (state.player.pos.y <= groundY) {
+        if (state.player.velY < -11.8) {
+          applyDamage(Math.round((-state.player.velY - 10) * 8), 'Fatal fall onto hard concrete.');
+        }
+        state.player.pos.y = groundY;
+        state.player.velY = 0;
+        state.player.onGround = true;
+      } else if (state.player.pos.y > groundY + 0.08) {
+        state.player.onGround = false;
+      }
     }
 
-    activeRig.root.setPos(state.player.pos.x, state.player.pos.y, state.player.pos.z);
-    activeRig.root.rotation.y = state.player.yaw;
-    activeRig.root.visible = state.cameraMode === 'third' && !train.manualDrive && !state.carRide.active;
-    if (state.hoops.active) {
-      const h = state.hoops;
-      let bMode = 'dribble';
-      if (h.charging) bMode = 'shoot';
-      else if (h.followThroughTimer > 0) bMode = 'followThrough';
-      else if (h.possession === 'npc' || (h.possession === 'rebound' && h.shooter === 'npc')) bMode = 'defense';
-      activeRig.animateBasketball(dt, {
-        mode: bMode,
-        speed: moveSpeed,
-        sprinting,
-        airborne: !state.player.onGround,
-        hand: h.dribbleHand,
-        bouncePhase: h.bounceTimer,
-        crossover: h.crossoverTimer,
-        meter: h.meter,
-        blocking: h.blockJumpTimer > 0,
-        reaching: h.reachTimer > 0
-      });
+    // Real-Time Lethal / Hazard Checks (Train Impact, City Traffic Cars, Harbor Bay Water!)
+    if (!state.activeInterior && !state.player.aboardTrain && !state.dead) {
+      const px = state.player.pos.x;
+      const py = state.player.pos.y;
+      const pz = state.player.pos.z;
+
+      // 1. Struck by moving Nowhere Transportation 2066A on the tracks!
+      if (Math.abs(train.velocity) > 3.2 && Math.abs(px) < 1.52 && Math.abs(pz - train.z) < 13.3 && py < 2.2) {
+        triggerGameOver('Struck by Nowhere Transportation 2066A on the active light-rail tracks.');
+      }
+
+      // 2. Hit by moving AI city traffic on Nowhere Boulevard (Downtown) OR Starlight Avenue (Northstar City)!
+      const inTrafficZone = (pz >= 1320 && pz <= 1890) || (pz >= 3060 && pz <= 3960);
+      if (!state.dead && !state.carRide.active && inTrafficZone && py < 1.45) {
+        for (const car of world.trafficCars) {
+          if (car.stopped || car.curSpeed < 2.0) continue;
+          if (Math.abs(px - car.x) < 1.38 && Math.abs(pz - car.z) < 2.65) {
+            state.player.pos.x += (px >= car.x ? 2.4 : -2.4);
+            state.player.velY = 3.2;
+            applyDamage(55, pz >= 3060 ? 'Hit by speeding neon traffic on Starlight Avenue.' : 'Hit by speeding traffic on Nowhere Boulevard.');
+            break;
+          }
+        }
+      }
+
+      // 3. Fell off Harbor Pier or Aurora Overlook Pier into deep bay water! (Lighthouse Footbridge & Rock are safe!)
+      const inHarborWaterBand = pz >= 915 && pz <= 1245 && px > 10.2;
+      const onPierDeck = (px >= 6.8 && px <= 30.1 && pz >= 1065 && pz <= 1095)
+        || (px >= 22.6 && px <= 27.8 && pz >= 1052.4 && pz <= 1066.5)
+        || (px >= 24.5 && px <= 45.4 && pz >= 1052.2 && pz <= 1057.8)
+        || Math.hypot(px - 48, pz - 1055) <= 7.0;
+      if (!state.dead && inHarborWaterBand && !onPierDeck && py <= 0.16) {
+        triggerGameOver('Swept into the freezing deep waters of Harbor Bay.');
+      }
+      if (!state.dead && pz >= 1066.6 && pz <= 1100 && px > 30.25) {
+        triggerGameOver('Stepped off the end of Harbor Pier into Harbor Bay.');
+      }
+      const inAuroraWater = pz >= 4040 && pz <= 4360 && px > 10.2;
+      const onAuroraPier = px >= 6.8 && px <= 34.4 && pz >= 4184 && pz <= 4216;
+      if (!state.dead && inAuroraWater && !onAuroraPier && py <= 0.16) {
+        triggerGameOver('Plunged into the freezing midnight waters of Aurora Bay.');
+      }
+    }
+  }
+
+  // Sync Rideable City Car Passenger Position & 3D Car Cockpit Interior Rig!
+  // Hide exterior player rig while riding inside a car; sync carCabinRig AFTER updateEnvironment() so camera & cabin share exact car.z!
+  // Hide exterior player rig while riding inside a car; also recharge Sprint Energy while relaxing in the passenger seat!
+  if (state.carRide.active && state.carRide.car) {
+    const car = state.carRide.car;
+    if (state.energy < 100) {
+      state.energy = Math.min(100, state.energy + 36 * dt);
+      if (state.exhausted && state.energy >= 22) state.exhausted = false;
+      updateEnergyUI();
+    }
+    const isInteriorView = state.cameraMode === 'first';
+    state.player.pos.x = car.x - car.dir * 0.44;
+    state.player.pos.y = 0.25;
+    state.player.pos.z = car.z - car.dir * 0.06;
+    state.player.yaw = car.dir > 0 ? 0 : Math.PI;
+    world.carCabinRig.setPos(car.x, 0, car.z);
+    world.carCabinRig.rotation.y = car.dir > 0 ? 0 : Math.PI;
+    world.carCabinRig.visible = isInteriorView;
+    // Hide the exterior solid car shell while inside the 3D interior cabin so roof/body NEVER clip into the camera!
+    car.node.visible = !isInteriorView;
+  } else if (world.carCabinRig) {
+    world.carCabinRig.visible = false;
+  }
+
+  activeRig.root.setPos(state.player.pos.x, state.player.pos.y, state.player.pos.z);
+  activeRig.root.rotation.y = state.player.yaw;
+  activeRig.root.visible = state.cameraMode === 'third' && !train.manualDrive && !state.carRide.active;
+  if (state.hoops.active) {
+    const h = state.hoops;
+    let bMode = 'dribble';
+    if (h.charging) bMode = 'shoot';
+    else if (h.followThroughTimer > 0) bMode = 'followThrough';
+    else if (h.possession === 'npc' || (h.possession === 'rebound' && h.shooter === 'npc')) bMode = 'defense';
+    activeRig.animateBasketball(dt, {
+      mode: bMode,
+      speed: moveSpeed,
+      sprinting,
+      airborne: !state.player.onGround,
+      hand: h.dribbleHand,
+      bouncePhase: h.bounceTimer,
+      crossover: h.crossoverTimer,
+      meter: h.meter,
+      blocking: h.blockJumpTimer > 0,
+      reaching: h.reachTimer > 0
+    });
+  } else {
+    activeRig.animate(dt, moveSpeed, sprinting, !state.player.onGround, state.player.seated);
+  }
+
+  const focusZ = state.activeInterior
+    ? state.activeInterior.returnZ
+    : (train.manualDrive ? train.z : state.player.pos.z);
+  const nearestSt = getNearestStation(focusZ);
+
+  crowd.update(dt, train, state.player.pos, quests.state);
+
+  // Live Inspector Pursuit & Platform Melee Brawl Update!
+  if (!frozen && (state.encounter.mode === 'chase' || state.encounter.mode === 'fight') && state.encounter.inspector) {
+    const insp = state.encounter.inspector;
+    const dx = state.player.pos.x - insp.x;
+    const dz = state.player.pos.z - insp.z;
+    const dist = Math.hypot(dx, dz);
+
+    if (state.activeInterior || dist > 28) {
+      // Successfully escaped pursuit!
+      insp.state = 'patrol';
+      insp.x = insp.homeX;
+      insp.z = insp.homeZ;
+      closeEncounterUI();
+      quests.onEvadeOrBeatInspector();
+      updateQuestTrackerUI();
+      announcePA(`Outran ${insp.name}! You shook fare enforcement!`);
     } else {
-      activeRig.animate(dt, moveSpeed, sprinting, !state.player.onGround, state.player.seated);
-    }
-
-    const focusZ = state.activeInterior
-      ? state.activeInterior.returnZ
-      : (train.manualDrive ? train.z : state.player.pos.z);
-    const nearestSt = getNearestStation(focusZ);
-
-    crowd.update(dt, train, state.player.pos, quests.state);
-
-    // Live Inspector Pursuit & Platform Melee Brawl Update!
-    if (!frozen && (state.encounter.mode === 'chase' || state.encounter.mode === 'fight') && state.encounter.inspector) {
-      const insp = state.encounter.inspector;
-      const dx = state.player.pos.x - insp.x;
-      const dz = state.player.pos.z - insp.z;
-      const dist = Math.hypot(dx, dz);
-
-      if (state.activeInterior || dist > 28) {
-        // Successfully escaped pursuit!
-        insp.state = 'patrol';
-        insp.x = insp.homeX;
-        insp.z = insp.homeZ;
-        closeEncounterUI();
-        quests.onEvadeOrBeatInspector();
-        updateQuestTrackerUI();
-        announcePA(`Outran ${insp.name}! You shook fare enforcement!`);
+      const targetYaw = Math.atan2(dx, dz);
+      insp.yaw = targetYaw;
+      const chaseSpd = state.encounter.mode === 'chase' ? 6.15 : 4.6;
+      if (dist > 1.45) {
+        insp.x += (dx / dist) * chaseSpd * dt;
+        insp.z += (dz / dist) * chaseSpd * dt;
+        insp.y = getSurfaceHeight(insp.x, insp.z, insp.y, false);
+        insp.rig.animate(dt, chaseSpd, true, false, false);
       } else {
-        const targetYaw = Math.atan2(dx, dz);
-        insp.yaw = targetYaw;
-        const chaseSpd = state.encounter.mode === 'chase' ? 6.15 : 4.6;
-        if (dist > 1.45) {
-          insp.x += (dx / dist) * chaseSpd * dt;
-          insp.z += (dz / dist) * chaseSpd * dt;
-          insp.y = getSurfaceHeight(insp.x, insp.z, insp.y, false);
-          insp.rig.animate(dt, chaseSpd, true, false, false);
-        } else {
-          insp.rig.animate(dt, 0, false, false, false);
-        }
-        insp.rig.root.setPos(insp.x, insp.y, insp.z).setRot(0, insp.yaw, 0);
+        insp.rig.animate(dt, 0, false, false, false);
+      }
+      insp.rig.root.setPos(insp.x, insp.y, insp.z).setRot(0, insp.yaw, 0);
 
-        if (state.encounter.mode === 'chase') {
-          document.getElementById('encStatus').textContent = `DIST: ${Math.round(dist)}m / 28m TO ESCAPE`;
-          state.encounter.chaseWhistleTimer -= dt;
-          if (state.encounter.chaseWhistleTimer <= 0) {
-            state.encounter.chaseWhistleTimer = 4.2;
-            audio.playWhistle();
-          }
-          if (dist < 1.65) {
-            startInspectorFight();
-            announcePA(`${insp.name} caught up to you! Fight back (Click/J) or block (Space/K)!`);
-          }
-        } else if (state.encounter.mode === 'fight') {
-          insp.attackCooldown -= dt;
-          if (dist < 2.25 && insp.attackCooldown <= 0) {
-            insp.attackCooldown = 1.15;
-            insp.rig.rightArm.pivot.rotation.x = -1.35;
-            audio.playPunch(false);
-            applyDamage(20, `Detained by ${insp.name}`);
-          }
+      if (state.encounter.mode === 'chase') {
+        document.getElementById('encStatus').textContent = `DIST: ${Math.round(dist)}m / 28m TO ESCAPE`;
+        state.encounter.chaseWhistleTimer -= dt;
+        if (state.encounter.chaseWhistleTimer <= 0) {
+          state.encounter.chaseWhistleTimer = 4.2;
+          audio.playWhistle();
+        }
+        if (dist < 1.65) {
+          startInspectorFight();
+          announcePA(`${insp.name} caught up to you! Fight back (Click/J) or block (Space/K)!`);
+        }
+      } else if (state.encounter.mode === 'fight') {
+        insp.attackCooldown -= dt;
+        if (dist < 2.25 && insp.attackCooldown <= 0) {
+          insp.attackCooldown = 1.15;
+          insp.rig.rightArm.pivot.rotation.x = -1.35;
+          audio.playPunch(false);
+          applyDamage(20, `Detained by ${insp.name}`);
         }
       }
     }
+  }
 
-    // Live County Jail Cell Gate Animation & Officer Briggs Patrol Check!
-    if (state.activeInterior && state.activeInterior.interiorId === 'jail') {
-      const jail = world.interiors.jail;
-      const targetGateX = state.jail.overrideFlipped ? -8.3 : -6.7;
-      jail.cellGateNode.position.x = lerp(jail.cellGateNode.position.x, targetGateX, Math.min(1, dt * 4));
-      if (state.jail.imprisoned && !state.jail.overrideFlipped && crowd.jailGuard.stunTimer <= 0) {
-        const g = crowd.jailGuard;
-        // Only catches escaped inmate if they step out into the main cellblock hallway (z > 219.2)
-        if (state.player.pos.z > 219.2 && Math.hypot(state.player.pos.x - g.x, state.player.pos.z - g.z) < 1.65) {
-          audio.playWhistle();
-          state.player.pos.x = jail.spawn.x;
-          state.player.pos.z = jail.spawn.z;
-          announcePA('Officer Briggs spotted you in the hall and tossed you back into Cell A! Sneak past or stun him (E/Click)!');
-        }
+  // Live County Jail Cell Gate Animation & Officer Briggs Patrol Check!
+  if (state.activeInterior && state.activeInterior.interiorId === 'jail') {
+    const jail = world.interiors.jail;
+    const targetGateX = state.jail.overrideFlipped ? -8.3 : -6.7;
+    jail.cellGateNode.position.x = lerp(jail.cellGateNode.position.x, targetGateX, Math.min(1, dt * 4));
+    if (state.jail.imprisoned && !state.jail.overrideFlipped && crowd.jailGuard.stunTimer <= 0) {
+      const g = crowd.jailGuard;
+      // Only catches escaped inmate if they step out into the main cellblock hallway (z > 219.2)
+      if (state.player.pos.z > 219.2 && Math.hypot(state.player.pos.x - g.x, state.player.pos.z - g.z) < 1.65) {
+        audio.playWhistle();
+        state.player.pos.x = jail.spawn.x;
+        state.player.pos.z = jail.spawn.z;
+        announcePA('Officer Briggs spotted you in the hall and tossed you back into Cell A! Sneak past or stun him (E/Click)!');
+      }
+    }
+  }
+
+  // Live 3D Pickup Basketball Minigame Update — NBA 2K26 Smooth Physics & AI!
+  if (!frozen && state.hoops.active) {
+    const h = state.hoops;
+    const c = world.basketballCourt;
+    const devon = crowd.namedMap['devon'];
+    const tasha = crowd.courtDefender;
+
+    if (h.crossoverCooldown > 0) h.crossoverCooldown = Math.max(0, h.crossoverCooldown - dt);
+    if (h.defenderStunTimer > 0) h.defenderStunTimer = Math.max(0, h.defenderStunTimer - dt);
+    if (h.blockJumpTimer > 0) h.blockJumpTimer = Math.max(0, h.blockJumpTimer - dt);
+    if (h.followThroughTimer > 0) h.followThroughTimer = Math.max(0, h.followThroughTimer - dt);
+    if (h.reachTimer > 0) h.reachTimer = Math.max(0, h.reachTimer - dt);
+    if (h.npcFollowTimer > 0) h.npcFollowTimer = Math.max(0, h.npcFollowTimer - dt);
+    if (h.npcJumpY > 0) h.npcJumpY = Math.max(0, h.npcJumpY - dt * 2.2);
+
+    if (h.feedbackTimer > 0) {
+      h.feedbackTimer -= dt;
+      if (h.feedbackTimer <= 0) document.getElementById('hoopsFeedback').hidden = true;
+    }
+    if (h.greenFlashTimer > 0) {
+      h.greenFlashTimer -= dt;
+      if (h.greenFlashTimer <= 0) document.getElementById('hoopsHud').classList.remove('is-green-flash');
+    }
+
+    // Update Takeover Meter Bar
+    document.getElementById('hoopsTakeoverFill').style.width = `${Math.round(h.takeover)}%`;
+    document.getElementById('hoopsHud').classList.toggle('is-takeover', h.takeover >= 100);
+
+    // Update 24-Second Shot Clock
+    if (h.possession === 'player' || h.possession === 'npc') {
+      h.shotClock = Math.max(0, h.shotClock - dt);
+      const clockEl = document.getElementById('hoopsShotClock');
+      clockEl.textContent = String(Math.ceil(h.shotClock));
+      clockEl.classList.toggle('is-low', h.shotClock <= 5);
+      if (h.shotClock <= 0) {
+        audio.playWhistle();
+        const nextP = h.possession === 'player' ? 'npc' : 'player';
+        showHoopsFeedback('SHOT CLOCK VIOLATION', 'TURNOVER — CHECK BALL', 'is-bad');
+        resetHoopsCheckBall(nextP);
       }
     }
 
-    // Live 3D Pickup Basketball Minigame Update — NBA 2K26 Smooth Physics & AI!
-    if (!frozen && state.hoops.active) {
-      const h = state.hoops;
-      const c = world.basketballCourt;
-      const devon = crowd.namedMap['devon'];
-      const tasha = crowd.courtDefender;
-
-      if (h.crossoverCooldown > 0) h.crossoverCooldown = Math.max(0, h.crossoverCooldown - dt);
-      if (h.defenderStunTimer > 0) h.defenderStunTimer = Math.max(0, h.defenderStunTimer - dt);
-      if (h.blockJumpTimer > 0) h.blockJumpTimer = Math.max(0, h.blockJumpTimer - dt);
-      if (h.followThroughTimer > 0) h.followThroughTimer = Math.max(0, h.followThroughTimer - dt);
-      if (h.reachTimer > 0) h.reachTimer = Math.max(0, h.reachTimer - dt);
-      if (h.npcFollowTimer > 0) h.npcFollowTimer = Math.max(0, h.npcFollowTimer - dt);
-      if (h.npcJumpY > 0) h.npcJumpY = Math.max(0, h.npcJumpY - dt * 2.2);
-
-      if (h.feedbackTimer > 0) {
-        h.feedbackTimer -= dt;
-        if (h.feedbackTimer <= 0) document.getElementById('hoopsFeedback').hidden = true;
+    if (h.possession === 'check') {
+      h.checkTimer -= dt;
+      h.ballPos.x = lerp(h.ballPos.x, h.nextPossession === 'player' ? state.player.pos.x + 0.35 : (devon ? devon.x : c.centerX), dt * 10);
+      h.ballPos.y = 1.05 + Math.sin(h.checkTimer * 10) * 0.08;
+      h.ballPos.z = lerp(h.ballPos.z, h.nextPossession === 'player' ? state.player.pos.z + 0.35 : (devon ? devon.z : c.centerZ), dt * 10);
+      document.getElementById('hoopsCallout').textContent = h.nextPossession === 'player'
+        ? 'CHECK BALL — YOUR POSSESSION!'
+        : 'CHECK BALL — LOCK IN ON DEFENSE!';
+      if (h.checkTimer <= 0) {
+        h.possession = h.nextPossession;
+        h.npcShotTimer = 2.6;
+        h.shotClock = 24;
+        document.getElementById('hoopsCallout').textContent = h.possession === 'player'
+          ? 'YOUR BALL — DRIVE NORTH · HOLD SPACE TO SHOOT'
+          : 'DEFENSE — PRESS SPACE TO BLOCK OR E TO STEAL!';
       }
-      if (h.greenFlashTimer > 0) {
-        h.greenFlashTimer -= dt;
-        if (h.greenFlashTimer <= 0) document.getElementById('hoopsHud').classList.remove('is-green-flash');
-      }
+    } else if (h.possession === 'player') {
+      // Real-time 2K26 Zone & Coverage Badges + Dynamic Green Window preview!
+      const liveSetup = evaluateHoopsShotSetup();
+      const zoneEl = document.getElementById('hoopsZoneBadge');
+      zoneEl.textContent = liveSetup.shotType;
+      zoneEl.className = `hoops-zone-badge ${liveSetup.pts === 3 ? 'is-three' : (liveSetup.shotType === 'LAYUP' ? 'is-layup' : '')}`;
 
-      // Update Takeover Meter Bar
-      document.getElementById('hoopsTakeoverFill').style.width = `${Math.round(h.takeover)}%`;
-      document.getElementById('hoopsHud').classList.toggle('is-takeover', h.takeover >= 100);
+      const covEl = document.getElementById('hoopsCoverageBadge');
+      covEl.textContent = liveSetup.coverageLabel;
+      covEl.className = `hoops-coverage-badge ${liveSetup.contestPct >= 62 ? 'is-smothered' : (liveSetup.contestPct >= 26 ? 'is-contested' : '')}`;
 
-      // Update 24-Second Shot Clock
-      if (h.possession === 'player' || h.possession === 'npc') {
-        h.shotClock = Math.max(0, h.shotClock - dt);
-        const clockEl = document.getElementById('hoopsShotClock');
-        clockEl.textContent = String(Math.ceil(h.shotClock));
-        clockEl.classList.toggle('is-low', h.shotClock <= 5);
-        if (h.shotClock <= 0) {
-          audio.playWhistle();
-          const nextP = h.possession === 'player' ? 'npc' : 'player';
-          showHoopsFeedback('SHOT CLOCK VIOLATION', 'TURNOVER — CHECK BALL', 'is-bad');
-          resetHoopsCheckBall(nextP);
-        }
+      const sweetEl = document.getElementById('shotSweetSpot');
+      if (!h.charging) {
+        sweetEl.style.left = `${(liveSetup.greenStart * 100).toFixed(1)}%`;
+        sweetEl.style.width = `${((liveSetup.greenEnd - liveSetup.greenStart) * 100).toFixed(1)}%`;
+        document.getElementById('shotMeterLabel').textContent = h.takeover >= 100
+          ? 'TAKEOVER ACTIVE · HOLD SPACE TO SHOOT'
+          : `HOLD SPACE TO SHOOT (${liveSetup.shotType})`;
       }
 
-      if (h.possession === 'check') {
-        h.checkTimer -= dt;
-        h.ballPos.x = lerp(h.ballPos.x, h.nextPossession === 'player' ? state.player.pos.x + 0.35 : (devon ? devon.x : c.centerX), dt * 10);
-        h.ballPos.y = 1.05 + Math.sin(h.checkTimer * 10) * 0.08;
-        h.ballPos.z = lerp(h.ballPos.z, h.nextPossession === 'player' ? state.player.pos.z + 0.35 : (devon ? devon.z : c.centerZ), dt * 10);
-        document.getElementById('hoopsCallout').textContent = h.nextPossession === 'player'
-          ? 'CHECK BALL — YOUR POSSESSION!'
-          : 'CHECK BALL — LOCK IN ON DEFENSE!';
-        if (h.checkTimer <= 0) {
-          h.possession = h.nextPossession;
-          h.npcShotTimer = 2.6;
-          h.shotClock = 24;
-          document.getElementById('hoopsCallout').textContent = h.possession === 'player'
-            ? 'YOUR BALL — DRIVE NORTH · HOLD SPACE TO SHOOT'
-            : 'DEFENSE — PRESS SPACE TO BLOCK OR E TO STEAL!';
-        }
-      } else if (h.possession === 'player') {
-        // Real-time 2K26 Zone & Coverage Badges + Dynamic Green Window preview!
-        const liveSetup = evaluateHoopsShotSetup();
-        const zoneEl = document.getElementById('hoopsZoneBadge');
-        zoneEl.textContent = liveSetup.shotType;
-        zoneEl.className = `hoops-zone-badge ${liveSetup.pts === 3 ? 'is-three' : (liveSetup.shotType === 'LAYUP' ? 'is-layup' : '')}`;
+      if (h.charging) {
+        // Square up smoothly toward the North Hoop while rising into the jump shot!
+        const aimYaw = Math.atan2(c.northHoop.x - state.player.pos.x, c.northHoop.z - state.player.pos.z);
+        let diff = aimYaw - state.player.yaw;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        state.player.yaw += diff * Math.min(1, dt * 16);
 
-        const covEl = document.getElementById('hoopsCoverageBadge');
-        covEl.textContent = liveSetup.coverageLabel;
-        covEl.className = `hoops-coverage-badge ${liveSetup.contestPct >= 62 ? 'is-smothered' : (liveSetup.contestPct >= 26 ? 'is-contested' : '')}`;
+        // Smooth 2K26 one-way shot meter fill synced to the jump shot!
+        h.meter += dt * (h.fillSpeed || 1.12);
+        const pct = clamp(h.meter, 0, 1) * 100;
+        document.getElementById('shotMeterFill').style.width = `${pct.toFixed(1)}%`;
+        document.getElementById('shotMeterNeedle').style.left = `${pct.toFixed(1)}%`;
 
-        const sweetEl = document.getElementById('shotSweetSpot');
-        if (!h.charging) {
-          sweetEl.style.left = `${(liveSetup.greenStart * 100).toFixed(1)}%`;
-          sweetEl.style.width = `${((liveSetup.greenEnd - liveSetup.greenStart) * 100).toFixed(1)}%`;
-          document.getElementById('shotMeterLabel').textContent = h.takeover >= 100
-            ? 'TAKEOVER ACTIVE · HOLD SPACE TO SHOOT'
-            : `HOLD SPACE TO SHOOT (${liveSetup.shotType})`;
+        // Lift ball smoothly from chest gather up to overhead apex release point!
+        const liftT = clamp(h.meter / 0.82, 0, 1);
+        const fwdX = Math.sin(state.player.yaw);
+        const fwdZ = Math.cos(state.player.yaw);
+        h.ballPos.x = state.player.pos.x + fwdX * (0.34 - liftT * 0.06);
+        h.ballPos.y = state.player.pos.y + 1.12 + liftT * 0.96;
+        h.ballPos.z = state.player.pos.z + fwdZ * (0.34 - liftT * 0.06);
+
+        if (h.meter >= h.greenStart && h.meter <= h.greenEnd) {
+          document.getElementById('shotMeterLabel').textContent = 'GREEN WINDOW — RELEASE SPACE NOW!';
+        } else if (h.meter > h.greenEnd) {
+          document.getElementById('shotMeterLabel').textContent = 'LATE — RELEASE!';
         }
 
-        if (h.charging) {
-          // Square up smoothly toward the North Hoop while rising into the jump shot!
-          const aimYaw = Math.atan2(c.northHoop.x - state.player.pos.x, c.northHoop.z - state.player.pos.z);
-          let diff = aimYaw - state.player.yaw;
-          while (diff > Math.PI) diff -= Math.PI * 2;
-          while (diff < -Math.PI) diff += Math.PI * 2;
-          state.player.yaw += diff * Math.min(1, dt * 16);
-
-          // Smooth 2K26 one-way shot meter fill synced to the jump shot!
-          h.meter += dt * (h.fillSpeed || 1.12);
-          const pct = clamp(h.meter, 0, 1) * 100;
-          document.getElementById('shotMeterFill').style.width = `${pct.toFixed(1)}%`;
-          document.getElementById('shotMeterNeedle').style.left = `${pct.toFixed(1)}%`;
-
-          // Lift ball smoothly from chest gather up to overhead apex release point!
-          const liftT = clamp(h.meter / 0.82, 0, 1);
-          const fwdX = Math.sin(state.player.yaw);
-          const fwdZ = Math.cos(state.player.yaw);
-          h.ballPos.x = state.player.pos.x + fwdX * (0.34 - liftT * 0.06);
-          h.ballPos.y = state.player.pos.y + 1.12 + liftT * 0.96;
-          h.ballPos.z = state.player.pos.z + fwdZ * (0.34 - liftT * 0.06);
-
-          if (h.meter >= h.greenStart && h.meter <= h.greenEnd) {
-            document.getElementById('shotMeterLabel').textContent = 'GREEN WINDOW — RELEASE SPACE NOW!';
-          } else if (h.meter > h.greenEnd) {
-            document.getElementById('shotMeterLabel').textContent = 'LATE — RELEASE!';
-          }
-
-          // Auto-release VERY LATE if held past 100%, just like NBA 2K26
-          if (h.meter >= 1.0) {
-            releaseBasketballShot(true);
-          }
-        } else {
-          // Crisp 2K26 Dribble Bounce in Active Hand (Left or Right, switches on Crossover!)
-          const dribbleRate = moveSpeed > 0.25 ? (sprinting ? 10.6 : 8.4) : 5.8;
-          h.bounceTimer += dt * dribbleRate;
-          const sinVal = Math.sin(h.bounceTimer);
-          const bounceH = Math.abs(sinVal) * 0.84;
-          const handSide = h.dribbleHand;
-          const rightX = -Math.cos(state.player.yaw) * 0.44 * handSide + Math.sin(state.player.yaw) * 0.34;
-          const rightZ = Math.sin(state.player.yaw) * 0.44 * handSide + Math.cos(state.player.yaw) * 0.34;
-          h.ballPos.x = state.player.pos.x + rightX;
-          h.ballPos.y = state.player.pos.y + 0.18 + bounceH;
-          h.ballPos.z = state.player.pos.z + rightZ;
-          c.ballMesh.rotation.x += dt * (moveSpeed > 0.2 ? 7 : 3);
-          if (h.lastBounceSin * sinVal <= 0 && Math.abs(sinVal) < 0.35) {
-            audio.playBallBounce(moveSpeed > 0.25 ? 0.95 : 0.65);
-          }
-          h.lastBounceSin = sinVal;
+        // Auto-release VERY LATE if held past 100%, just like NBA 2K26
+        if (h.meter >= 1.0) {
+          releaseBasketballShot(true);
         }
-
-        // Devon plays realistic 2K26 on-ball defense (slide stance, vertical contest, ankle-breaker stagger!)
-        if (devon) {
-          const tx = lerp(state.player.pos.x, c.northHoop.x, 0.24);
-          const tz = clamp(state.player.pos.z + 1.95, c.minZ + 1.2, c.northHoop.z - 0.9);
-          const ddx = tx - devon.x, ddz = tz - devon.z;
-          const dd = Math.hypot(ddx, ddz);
-          const defCap = h.defenderStunTimer > 0 ? 1.15 : (h.charging ? 5.6 : 4.55);
-          let defSpd = 0;
-          if (dd > 0.16) {
-            defSpd = Math.min(defCap, dd * 4.2);
-            devon.x += (ddx / dd) * defSpd * dt;
-            devon.z += (ddz / dd) * defSpd * dt;
-          }
-          const contestHop = (h.charging && h.meter > 0.52 && dd < 2.5 && h.defenderStunTimer <= 0) ? 0.42 : 0;
-          devon.rig.animateBasketball(dt, {
-            mode: 'defense',
-            speed: defSpd,
-            airborne: contestHop > 0.05,
-            blocking: contestHop > 0.05,
-            stunned: h.defenderStunTimer > 0
-          });
-          devon.rig.root.setPos(devon.x, 0.22 + contestHop, devon.z).setRot(0, Math.atan2(state.player.pos.x - devon.x, state.player.pos.z - devon.z), 0);
+      } else {
+        // Crisp 2K26 Dribble Bounce in Active Hand (Left or Right, switches on Crossover!)
+        const dribbleRate = moveSpeed > 0.25 ? (sprinting ? 10.6 : 8.4) : 5.8;
+        h.bounceTimer += dt * dribbleRate;
+        const sinVal = Math.sin(h.bounceTimer);
+        const bounceH = Math.abs(sinVal) * 0.84;
+        const handSide = h.dribbleHand;
+        const rightX = -Math.cos(state.player.yaw) * 0.44 * handSide + Math.sin(state.player.yaw) * 0.34;
+        const rightZ = Math.sin(state.player.yaw) * 0.44 * handSide + Math.cos(state.player.yaw) * 0.34;
+        h.ballPos.x = state.player.pos.x + rightX;
+        h.ballPos.y = state.player.pos.y + 0.18 + bounceH;
+        h.ballPos.z = state.player.pos.z + rightZ;
+        c.ballMesh.rotation.x += dt * (moveSpeed > 0.2 ? 7 : 3);
+        if (h.lastBounceSin * sinVal <= 0 && Math.abs(sinVal) < 0.35) {
+          audio.playBallBounce(moveSpeed > 0.25 ? 0.95 : 0.65);
         }
-        if (tasha) {
-          const tx = c.centerX + (state.player.pos.x > c.centerX ? -4.2 : 4.2);
-          const tz = c.northHoop.z - 5.0;
-          tasha.x = lerp(tasha.x, tx, dt * 2.4);
-          tasha.z = lerp(tasha.z, tz, dt * 2.4);
-          tasha.rig.root.setPos(tasha.x, 0.22, tasha.z).setRot(0, Math.atan2(state.player.pos.x - tasha.x, state.player.pos.z - tasha.z), 0);
-          tasha.rig.animate(dt, 1.4, false, false, false);
-        }
-      } else if (h.possession === 'npc' && devon) {
-        document.getElementById('hoopsZoneBadge').textContent = 'DEFENSE';
-        document.getElementById('hoopsZoneBadge').className = 'hoops-zone-badge';
-        const defDist = Math.hypot(state.player.pos.x - devon.x, state.player.pos.z - devon.z);
-        const playerContestPct = Math.round(clamp((1 - defDist / 3.4) * 100, 0, 96));
-        const covEl = document.getElementById('hoopsCoverageBadge');
-        covEl.textContent = h.blockJumpTimer > 0 && defDist < 2.5 ? 'BLOCK CONTEST!' : `${playerContestPct}% D`;
-        covEl.className = `hoops-coverage-badge ${playerContestPct >= 45 ? '' : 'is-contested'}`;
-        document.getElementById('shotMeterLabel').textContent = 'DEFENSE · PRESS SPACE TO BLOCK OR E TO STEAL';
+        h.lastBounceSin = sinVal;
+      }
 
-        // Devon weaves smoothly toward the South Hoop (z = 1354.6) with authentic dribbling stroke!
-        const tgtX = c.southHoop.x + Math.sin(now * 0.0022) * 3.9;
-        const tgtZ = c.southHoop.z + 4.4;
-        const ddx = tgtX - devon.x, ddz = tgtZ - devon.z;
+      // Devon plays realistic 2K26 on-ball defense (slide stance, vertical contest, ankle-breaker stagger!)
+      if (devon) {
+        const tx = lerp(state.player.pos.x, c.northHoop.x, 0.24);
+        const tz = clamp(state.player.pos.z + 1.95, c.minZ + 1.2, c.northHoop.z - 0.9);
+        const ddx = tx - devon.x, ddz = tz - devon.z;
         const dd = Math.hypot(ddx, ddz);
-        let devonSpd = 0;
-        if (dd > 0.35) {
-          devonSpd = 4.35;
-          devon.x += (ddx / dd) * devonSpd * dt;
-          devon.z += (ddz / dd) * devonSpd * dt;
+        const defCap = h.defenderStunTimer > 0 ? 1.15 : (h.charging ? 5.6 : 4.55);
+        let defSpd = 0;
+        if (dd > 0.16) {
+          defSpd = Math.min(defCap, dd * 4.2);
+          devon.x += (ddx / dd) * defSpd * dt;
+          devon.z += (ddz / dd) * defSpd * dt;
         }
-        h.bounceTimer += dt * 7.8;
+        const contestHop = (h.charging && h.meter > 0.52 && dd < 2.5 && h.defenderStunTimer <= 0) ? 0.42 : 0;
         devon.rig.animateBasketball(dt, {
-          mode: h.npcShotTimer < 0.35 ? 'shoot' : 'dribble',
-          speed: devonSpd,
-          hand: 1,
-          bouncePhase: h.bounceTimer,
-          meter: h.npcShotTimer < 0.35 ? clamp((0.35 - h.npcShotTimer) / 0.35, 0, 1) : 0
+          mode: 'defense',
+          speed: defSpd,
+          airborne: contestHop > 0.05,
+          blocking: contestHop > 0.05,
+          stunned: h.defenderStunTimer > 0
         });
-        devon.rig.root.setPos(devon.x, 0.22 + h.npcJumpY, devon.z).setRot(0, Math.atan2(c.southHoop.x - devon.x, c.southHoop.z - devon.z), 0);
-        h.ballPos.x = devon.x + 0.38;
-        h.ballPos.y = 0.24 + Math.abs(Math.sin(h.bounceTimer)) * 0.82;
-        h.ballPos.z = devon.z - 0.34;
-
-        h.npcShotTimer -= dt;
-        if (h.npcShotTimer <= 0) {
-          h.npcShotTimer = 2.8;
-          h.npcJumpY = 0.52;
-          h.npcFollowTimer = 0.55;
-          const closeBlock = h.blockJumpTimer > 0 && defDist < 2.55;
-          if (closeBlock && Math.random() < 0.72) {
-            // Swatted into a live rebound!
-            audio.playPunch(true);
-            audio.playBallBounce(1.2);
-            h.takeover = Math.min(100, h.takeover + 25);
-            h.possession = 'rebound';
-            h.reboundPickupDelay = 0.32;
-            h.ballPos = { x: devon.x, y: 2.25, z: devon.z };
-            h.ballVel = {
-              x: (Math.random() - 0.5) * 4.5,
-              y: 3.4,
-              z: 4.5
-            };
-            showHoopsFeedback('BLOCKED!', 'REJECTED AT THE APEX — GRAB THE LOOSE BALL!', 'is-green');
-            document.getElementById('hoopsCallout').textContent = 'SWATTED!! CHASE DOWN THE LOOSE BALL!';
-          } else {
-            const arcMetric = Math.hypot((devon.x - c.southHoop.x) / 6.05, (devon.z - c.southHoop.z) / 9.15);
-            const pts = arcMetric >= 1.0 ? 3 : 2;
-            const contestFactor = (h.blockJumpTimer > 0 && defDist < 3.0) ? 0.20 : (defDist < 2.1 ? 0.34 : 0.66);
-            const willMake = Math.random() < contestFactor;
-            const distToSouth = Math.hypot(devon.x - c.southHoop.x, devon.z - c.southHoop.z);
-            h.possession = 'flight';
-            h.shooter = 'npc';
-            h.pendingPts = pts;
-            h.willMake = willMake;
-            h.wasGreen = false;
-            h.flightTime = 0;
-            h.flightDur = clamp(0.58 + distToSouth * 0.045, 0.62, 1.08);
-            h.arcHeight = clamp(1.5 + distToSouth * 0.18, 1.6, 3.3);
-            h.flightStart = { x: devon.x, y: 2.15, z: devon.z };
-            h.flightTarget = {
-              x: c.southHoop.x + (willMake ? 0 : (Math.random() > 0.5 ? 0.36 : -0.36)),
-              y: c.southHoop.y + 0.05,
-              z: c.southHoop.z + (willMake ? 0 : 0.25)
-            };
-            document.getElementById('hoopsCallout').textContent = defDist < 2.2
-              ? 'DEVON SHOOTS OVER YOUR CONTEST!'
-              : 'DEVON PULLS UP FOR THE JUMPER!';
-          }
-        }
-      } else if (h.possession === 'flight') {
-        // True Parabolic Ballistic Arc with Smooth Backspin!
-        h.flightTime += dt;
-        const t = clamp(h.flightTime / h.flightDur, 0, 1);
-        const parabola = 4 * t * (1 - t) * h.arcHeight;
-        h.ballPos.x = lerp(h.flightStart.x, h.flightTarget.x, t);
-        h.ballPos.y = lerp(h.flightStart.y, h.flightTarget.y, t) + parabola;
-        h.ballPos.z = lerp(h.flightStart.z, h.flightTarget.z, t);
-        c.ballMesh.rotation.x -= dt * 11.5;
-
-        if (t >= 1) {
-          if (h.willMake) {
-            // Ball drops cleanly through the orange rim and white nylon net!
-            audio.playBasketScore(true);
-            h.possession = 'swish';
-            h.flightTime = 0;
-            h.ballVel = { x: 0, y: -3.2, z: 0 };
-            if (h.shooter === 'player') {
-              h.playerScore += h.pendingPts;
-              h.streak += 1;
-              h.takeover = Math.min(100, h.takeover + (h.wasGreen ? 38 : 26));
-              document.getElementById('hoopsPlayerScore').textContent = String(h.playerScore);
-              document.getElementById('hoopsCallout').textContent = h.wasGreen
-                ? `SPLASH!! +${h.pendingPts} PTS (${h.streak} IN A ROW!)`
-                : `BUCKET! +${h.pendingPts} PTS — CHECK BALL!`;
-            } else {
-              h.npcScore += h.pendingPts;
-              h.streak = 0;
-              h.takeover = Math.max(0, h.takeover - 25);
-              document.getElementById('hoopsNpcScore').textContent = String(h.npcScore);
-              document.getElementById('hoopsCallout').textContent = `DEVON DRAINS +${h.pendingPts} — YOUR BALL NEXT!`;
-            }
-          } else {
-            // Clank off the rim -> Live physics rebound battle!
-            audio.playBasketScore(false);
-            if (h.shooter === 'player') {
-              h.streak = 0;
-              h.takeover = Math.max(0, h.takeover - 15);
-            }
-            h.possession = 'rebound';
-            h.reboundPickupDelay = 0.36;
-            const outDirZ = h.shooter === 'player' ? -1 : 1;
-            h.ballVel = {
-              x: (Math.random() - 0.5) * 4.4,
-              y: 3.1 + Math.random() * 1.3,
-              z: outDirZ * (2.6 + Math.random() * 2.2)
-            };
-            document.getElementById('hoopsCallout').textContent = 'OFF THE IRON — CRASH THE GLASS FOR THE REBOUND!';
-          }
-        }
-      } else if (h.possession === 'swish') {
-        // Smooth Drop Through Net -> Asphalt Bounce -> Check Ball / Win!
-        h.flightTime += dt;
-        h.ballVel.y -= 13.5 * dt;
-        h.ballPos.y += h.ballVel.y * dt;
-        if (h.ballPos.y <= 0.36) {
-          h.ballPos.y = 0.36;
-          if (Math.abs(h.ballVel.y) > 1.2) {
-            h.ballVel.y = -h.ballVel.y * 0.45;
-            audio.playBallBounce(0.8);
-          } else {
-            h.ballVel.y = 0;
-          }
-        }
-        if (h.flightTime >= 0.92) {
-          if (h.playerScore >= 7) {
-            announcePA(`GAME OVER — YOU WON NOWHERE PARK 2K PICKUP ${h.playerScore}-${h.npcScore}! (+450 CR)`);
-            quests.onWinPickupBasketball();
-            updateQuestTrackerUI();
-            endPickupBasketball(true);
-          } else if (h.npcScore >= 7) {
-            announcePA(`LOCALS TAKE IT ${h.npcScore}-${h.playerScore}! Step back on court anytime for a rematch.`);
-            endPickupBasketball(true);
-          } else {
-            resetHoopsCheckBall(h.shooter === 'player' ? 'npc' : 'player');
-          }
-        }
-      } else if (h.possession === 'rebound') {
-        // Live Physics Loose-Ball Rebound! Both You and Devon Crash the Boards!
-        h.reboundPickupDelay = Math.max(0, h.reboundPickupDelay - dt);
-        h.ballVel.y -= 14.5 * dt;
-        h.ballPos.x = clamp(h.ballPos.x + h.ballVel.x * dt, c.minX + 0.6, c.maxX - 0.6);
-        h.ballPos.z = clamp(h.ballPos.z + h.ballVel.z * dt, c.minZ + 0.6, c.maxZ - 0.6);
-        h.ballPos.y += h.ballVel.y * dt;
-        c.ballMesh.rotation.x += dt * 7;
-
-        if (h.ballPos.y <= 0.36) {
-          h.ballPos.y = 0.36;
-          if (Math.abs(h.ballVel.y) > 1.0) {
-            h.ballVel.y = -h.ballVel.y * 0.56;
-            h.ballVel.x *= 0.82;
-            h.ballVel.z *= 0.82;
-            audio.playBallBounce(0.9);
-          } else {
-            h.ballVel.y = 0;
-            h.ballVel.x *= 0.92;
-            h.ballVel.z *= 0.92;
-          }
-        }
-
-        // Devon hustles toward the live rebound too
-        if (devon) {
-          const rdx = h.ballPos.x - devon.x, rdz = h.ballPos.z - devon.z;
-          const rd = Math.hypot(rdx, rdz);
-          if (rd > 0.25) {
-            const sp = 4.5;
-            devon.x += (rdx / rd) * sp * dt;
-            devon.z += (rdz / rd) * sp * dt;
-            devon.rig.animate(dt, sp, true, false, false);
-            devon.rig.root.setPos(devon.x, 0.22, devon.z).setRot(0, Math.atan2(rdx, rdz), 0);
-          }
-        }
-
-        if (h.reboundPickupDelay <= 0 && h.ballPos.y < 1.85) {
-          const pDist = Math.hypot(state.player.pos.x - h.ballPos.x, state.player.pos.z - h.ballPos.z);
-          const dDist = devon ? Math.hypot(devon.x - h.ballPos.x, devon.z - h.ballPos.z) : 99;
-          if (pDist < 1.45 && pDist <= dDist) {
-            h.possession = 'player';
-            h.shotClock = 24;
-            audio.playBallBounce(1.1);
-            showHoopsFeedback('REBOUND!', h.shooter === 'player' ? 'OFFENSIVE BOARD — PUT IT BACK!' : 'DEFENSIVE BOARD — PUSH NORTH!', 'is-green');
-            document.getElementById('hoopsCallout').textContent = 'YOU SECURED THE BOARD! HOLD SPACE TO SHOOT!';
-          } else if (dDist < 1.35) {
-            h.possession = 'npc';
-            h.shotClock = 24;
-            h.npcShotTimer = 2.4;
-            audio.playBallBounce(1.0);
-            document.getElementById('hoopsCallout').textContent = 'DEVON GRABS THE REBOUND — SPACE TO BLOCK / E TO STEAL!';
-          }
-        }
+        devon.rig.root.setPos(devon.x, 0.22 + contestHop, devon.z).setRot(0, Math.atan2(state.player.pos.x - devon.x, state.player.pos.z - devon.z), 0);
       }
-
-      c.ballMesh.setPos(h.ballPos.x, h.ballPos.y, h.ballPos.z);
-    }
-
-    world.updateEnvironment(dt, focusZ, train.z, renderer.env);
-    // Detect any live car-to-car fender-bender near the player: play crash crunch + horn & announce the info-exchange scene!
-    for (const car of world.trafficCars) {
-      if (car.accidentJustStarted) {
-        const partner = car.accidentPartner;
-        const nearPlayer = !state.activeInterior && Math.hypot(state.player.pos.x - car.x, state.player.pos.z - car.z) < 90;
-        const ridingInvolved = state.carRide.active && (state.carRide.car === car || state.carRide.car === partner);
-        if (ridingInvolved) {
-          exitCarRide(false);
-        }
-        if (nearPlayer || ridingInvolved) {
-          audio.playMetalClank();
-          audio.playHorn();
-          announcePA(`Fender-bender on ${car.city} Avenue! ${car.driver.name} & ${partner?.driver?.name || 'another driver'} are stepping out to exchange insurance info.`);
-        }
+      if (tasha) {
+        const tx = c.centerX + (state.player.pos.x > c.centerX ? -4.2 : 4.2);
+        const tz = c.northHoop.z - 5.0;
+        tasha.x = lerp(tasha.x, tx, dt * 2.4);
+        tasha.z = lerp(tasha.z, tz, dt * 2.4);
+        tasha.rig.root.setPos(tasha.x, 0.22, tasha.z).setRot(0, Math.atan2(state.player.pos.x - tasha.x, state.player.pos.z - tasha.z), 0);
+        tasha.rig.animate(dt, 1.4, false, false, false);
       }
-    }
-    // If the car you're riding in reached the end of the avenue and halted, let you step out cleanly while the driver turns around!
-    if (state.carRide.active && state.carRide.car && state.carRide.car.justHaltedAtEnd) {
-      exitCarRide(true);
-    }
-    if (state.activeInterior) {
-      // Strictly seal interior sky & fog so outdoor sky/void can NEVER bleed into any building!
-      renderer.env.fogDensity = 0.0004;
-      renderer.env.skyTop = [0.06, 0.07, 0.10];
-      renderer.env.skyMid = [0.06, 0.07, 0.10];
-      renderer.env.skyHor = [0.07, 0.08, 0.11];
-      renderer.env.fogColor = [0.06, 0.07, 0.10];
-      const room = world.interiors[state.activeInterior.interiorId];
-      if (room && room.bounds && !state.elevatorRide.active) {
-        const ev = room.elevator;
-        const inCab = Boolean(ev && state.player.pos.x < room.bounds.minX - 0.05);
-        if (inCab) {
-          state.player.pos.x = clamp(state.player.pos.x, ev.cabBounds.minX, ev.cabBounds.maxX);
-          state.player.pos.z = clamp(state.player.pos.z, ev.cabBounds.minZ, ev.cabBounds.maxZ);
+    } else if (h.possession === 'npc' && devon) {
+      document.getElementById('hoopsZoneBadge').textContent = 'DEFENSE';
+      document.getElementById('hoopsZoneBadge').className = 'hoops-zone-badge';
+      const defDist = Math.hypot(state.player.pos.x - devon.x, state.player.pos.z - devon.z);
+      const playerContestPct = Math.round(clamp((1 - defDist / 3.4) * 100, 0, 96));
+      const covEl = document.getElementById('hoopsCoverageBadge');
+      covEl.textContent = h.blockJumpTimer > 0 && defDist < 2.5 ? 'BLOCK CONTEST!' : `${playerContestPct}% D`;
+      covEl.className = `hoops-coverage-badge ${playerContestPct >= 45 ? '' : 'is-contested'}`;
+      document.getElementById('shotMeterLabel').textContent = 'DEFENSE · PRESS SPACE TO BLOCK OR E TO STEAL';
+
+      // Devon weaves smoothly toward the South Hoop (z = 1354.6) with authentic dribbling stroke!
+      const tgtX = c.southHoop.x + Math.sin(now * 0.0022) * 3.9;
+      const tgtZ = c.southHoop.z + 4.4;
+      const ddx = tgtX - devon.x, ddz = tgtZ - devon.z;
+      const dd = Math.hypot(ddx, ddz);
+      let devonSpd = 0;
+      if (dd > 0.35) {
+        devonSpd = 4.35;
+        devon.x += (ddx / dd) * devonSpd * dt;
+        devon.z += (ddz / dd) * devonSpd * dt;
+      }
+      h.bounceTimer += dt * 7.8;
+      devon.rig.animateBasketball(dt, {
+        mode: h.npcShotTimer < 0.35 ? 'shoot' : 'dribble',
+        speed: devonSpd,
+        hand: 1,
+        bouncePhase: h.bounceTimer,
+        meter: h.npcShotTimer < 0.35 ? clamp((0.35 - h.npcShotTimer) / 0.35, 0, 1) : 0
+      });
+      devon.rig.root.setPos(devon.x, 0.22 + h.npcJumpY, devon.z).setRot(0, Math.atan2(c.southHoop.x - devon.x, c.southHoop.z - devon.z), 0);
+      h.ballPos.x = devon.x + 0.38;
+      h.ballPos.y = 0.24 + Math.abs(Math.sin(h.bounceTimer)) * 0.82;
+      h.ballPos.z = devon.z - 0.34;
+
+      h.npcShotTimer -= dt;
+      if (h.npcShotTimer <= 0) {
+        h.npcShotTimer = 2.8;
+        h.npcJumpY = 0.52;
+        h.npcFollowTimer = 0.55;
+        const closeBlock = h.blockJumpTimer > 0 && defDist < 2.55;
+        if (closeBlock && Math.random() < 0.72) {
+          // Swatted into a live rebound!
+          audio.playPunch(true);
+          audio.playBallBounce(1.2);
+          h.takeover = Math.min(100, h.takeover + 25);
+          h.possession = 'rebound';
+          h.reboundPickupDelay = 0.32;
+          h.ballPos = { x: devon.x, y: 2.25, z: devon.z };
+          h.ballVel = {
+            x: (Math.random() - 0.5) * 4.5,
+            y: 3.4,
+            z: 4.5
+          };
+          showHoopsFeedback('BLOCKED!', 'REJECTED AT THE APEX — GRAB THE LOOSE BALL!', 'is-green');
+          document.getElementById('hoopsCallout').textContent = 'SWATTED!! CHASE DOWN THE LOOSE BALL!';
         } else {
-          state.player.pos.x = clamp(state.player.pos.x, room.bounds.minX, room.bounds.maxX);
-          state.player.pos.z = clamp(state.player.pos.z, room.bounds.minZ, room.bounds.maxZ);
+          const arcMetric = Math.hypot((devon.x - c.southHoop.x) / 6.05, (devon.z - c.southHoop.z) / 9.15);
+          const pts = arcMetric >= 1.0 ? 3 : 2;
+          const contestFactor = (h.blockJumpTimer > 0 && defDist < 3.0) ? 0.20 : (defDist < 2.1 ? 0.34 : 0.66);
+          const willMake = Math.random() < contestFactor;
+          const distToSouth = Math.hypot(devon.x - c.southHoop.x, devon.z - c.southHoop.z);
+          h.possession = 'flight';
+          h.shooter = 'npc';
+          h.pendingPts = pts;
+          h.willMake = willMake;
+          h.wasGreen = false;
+          h.flightTime = 0;
+          h.flightDur = clamp(0.58 + distToSouth * 0.045, 0.62, 1.08);
+          h.arcHeight = clamp(1.5 + distToSouth * 0.18, 1.6, 3.3);
+          h.flightStart = { x: devon.x, y: 2.15, z: devon.z };
+          h.flightTarget = {
+            x: c.southHoop.x + (willMake ? 0 : (Math.random() > 0.5 ? 0.36 : -0.36)),
+            y: c.southHoop.y + 0.05,
+            z: c.southHoop.z + (willMake ? 0 : 0.25)
+          };
+          document.getElementById('hoopsCallout').textContent = defDist < 2.2
+            ? 'DEVON SHOOTS OVER YOUR CONTEST!'
+            : 'DEVON PULLS UP FOR THE JUMPER!';
+        }
+      }
+    } else if (h.possession === 'flight') {
+      // True Parabolic Ballistic Arc with Smooth Backspin!
+      h.flightTime += dt;
+      const t = clamp(h.flightTime / h.flightDur, 0, 1);
+      const parabola = 4 * t * (1 - t) * h.arcHeight;
+      h.ballPos.x = lerp(h.flightStart.x, h.flightTarget.x, t);
+      h.ballPos.y = lerp(h.flightStart.y, h.flightTarget.y, t) + parabola;
+      h.ballPos.z = lerp(h.flightStart.z, h.flightTarget.z, t);
+      c.ballMesh.rotation.x -= dt * 11.5;
+
+      if (t >= 1) {
+        if (h.willMake) {
+          // Ball drops cleanly through the orange rim and white nylon net!
+          audio.playBasketScore(true);
+          h.possession = 'swish';
+          h.flightTime = 0;
+          h.ballVel = { x: 0, y: -3.2, z: 0 };
+          if (h.shooter === 'player') {
+            h.playerScore += h.pendingPts;
+            h.streak += 1;
+            h.takeover = Math.min(100, h.takeover + (h.wasGreen ? 38 : 26));
+            document.getElementById('hoopsPlayerScore').textContent = String(h.playerScore);
+            document.getElementById('hoopsCallout').textContent = h.wasGreen
+              ? `SPLASH!! +${h.pendingPts} PTS (${h.streak} IN A ROW!)`
+              : `BUCKET! +${h.pendingPts} PTS — CHECK BALL!`;
+          } else {
+            h.npcScore += h.pendingPts;
+            h.streak = 0;
+            h.takeover = Math.max(0, h.takeover - 25);
+            document.getElementById('hoopsNpcScore').textContent = String(h.npcScore);
+            document.getElementById('hoopsCallout').textContent = `DEVON DRAINS +${h.pendingPts} — YOUR BALL NEXT!`;
+          }
+        } else {
+          // Clank off the rim -> Live physics rebound battle!
+          audio.playBasketScore(false);
+          if (h.shooter === 'player') {
+            h.streak = 0;
+            h.takeover = Math.max(0, h.takeover - 15);
+          }
+          h.possession = 'rebound';
+          h.reboundPickupDelay = 0.36;
+          const outDirZ = h.shooter === 'player' ? -1 : 1;
+          h.ballVel = {
+            x: (Math.random() - 0.5) * 4.4,
+            y: 3.1 + Math.random() * 1.3,
+            z: outDirZ * (2.6 + Math.random() * 2.2)
+          };
+          document.getElementById('hoopsCallout').textContent = 'OFF THE IRON — CRASH THE GLASS FOR THE REBOUND!';
+        }
+      }
+    } else if (h.possession === 'swish') {
+      // Smooth Drop Through Net -> Asphalt Bounce -> Check Ball / Win!
+      h.flightTime += dt;
+      h.ballVel.y -= 13.5 * dt;
+      h.ballPos.y += h.ballVel.y * dt;
+      if (h.ballPos.y <= 0.36) {
+        h.ballPos.y = 0.36;
+        if (Math.abs(h.ballVel.y) > 1.2) {
+          h.ballVel.y = -h.ballVel.y * 0.45;
+          audio.playBallBounce(0.8);
+        } else {
+          h.ballVel.y = 0;
+        }
+      }
+      if (h.flightTime >= 0.92) {
+        if (h.playerScore >= 7) {
+          announcePA(`GAME OVER — YOU WON NOWHERE PARK 2K PICKUP ${h.playerScore}-${h.npcScore}! (+450 CR)`);
+          quests.onWinPickupBasketball();
+          updateQuestTrackerUI();
+          endPickupBasketball(true);
+        } else if (h.npcScore >= 7) {
+          announcePA(`LOCALS TAKE IT ${h.npcScore}-${h.playerScore}! Step back on court anytime for a rematch.`);
+          endPickupBasketball(true);
+        } else {
+          resetHoopsCheckBall(h.shooter === 'player' ? 'npc' : 'player');
+        }
+      }
+    } else if (h.possession === 'rebound') {
+      // Live Physics Loose-Ball Rebound! Both You and Devon Crash the Boards!
+      h.reboundPickupDelay = Math.max(0, h.reboundPickupDelay - dt);
+      h.ballVel.y -= 14.5 * dt;
+      h.ballPos.x = clamp(h.ballPos.x + h.ballVel.x * dt, c.minX + 0.6, c.maxX - 0.6);
+      h.ballPos.z = clamp(h.ballPos.z + h.ballVel.z * dt, c.minZ + 0.6, c.maxZ - 0.6);
+      h.ballPos.y += h.ballVel.y * dt;
+      c.ballMesh.rotation.x += dt * 7;
+
+      if (h.ballPos.y <= 0.36) {
+        h.ballPos.y = 0.36;
+        if (Math.abs(h.ballVel.y) > 1.0) {
+          h.ballVel.y = -h.ballVel.y * 0.56;
+          h.ballVel.x *= 0.82;
+          h.ballVel.z *= 0.82;
+          audio.playBallBounce(0.9);
+        } else {
+          h.ballVel.y = 0;
+          h.ballVel.x *= 0.92;
+          h.ballVel.z *= 0.92;
+        }
+      }
+
+      // Devon hustles toward the live rebound too
+      if (devon) {
+        const rdx = h.ballPos.x - devon.x, rdz = h.ballPos.z - devon.z;
+        const rd = Math.hypot(rdx, rdz);
+        if (rd > 0.25) {
+          const sp = 4.5;
+          devon.x += (rdx / rd) * sp * dt;
+          devon.z += (rdz / rd) * sp * dt;
+          devon.rig.animate(dt, sp, true, false, false);
+          devon.rig.root.setPos(devon.x, 0.22, devon.z).setRot(0, Math.atan2(rdx, rdz), 0);
+        }
+      }
+
+      if (h.reboundPickupDelay <= 0 && h.ballPos.y < 1.85) {
+        const pDist = Math.hypot(state.player.pos.x - h.ballPos.x, state.player.pos.z - h.ballPos.z);
+        const dDist = devon ? Math.hypot(devon.x - h.ballPos.x, devon.z - h.ballPos.z) : 99;
+        if (pDist < 1.45 && pDist <= dDist) {
+          h.possession = 'player';
+          h.shotClock = 24;
+          audio.playBallBounce(1.1);
+          showHoopsFeedback('REBOUND!', h.shooter === 'player' ? 'OFFENSIVE BOARD — PUT IT BACK!' : 'DEFENSIVE BOARD — PUSH NORTH!', 'is-green');
+          document.getElementById('hoopsCallout').textContent = 'YOU SECURED THE BOARD! HOLD SPACE TO SHOOT!';
+        } else if (dDist < 1.35) {
+          h.possession = 'npc';
+          h.shotClock = 24;
+          h.npcShotTimer = 2.4;
+          audio.playBallBounce(1.0);
+          document.getElementById('hoopsCallout').textContent = 'DEVON GRABS THE REBOUND — SPACE TO BLOCK / E TO STEAL!';
         }
       }
     }
-    quests.update(state.player.pos, nearestSt, train, Boolean(state.activeInterior));
-    updateQuestTrackerUI();
 
-    if (document.getElementById('mapDialog').open) drawSystemMapCanvas();
+    c.ballMesh.setPos(h.ballPos.x, h.ballPos.y, h.ballPos.z);
+  }
 
-    // Automatic Perspective: 1st-Person ONLY when driving the train, riding inside a city car, or sitting on the train!
-    // Smoothly returns to 3rd-Person everywhere else!
-    const desiredCamMode = (train.manualDrive || state.carRide.active || state.player.seated) ? 'first' : 'third';
-    if (state.cameraMode !== desiredCamMode) {
-      setCameraMode(desiredCamMode, true);
+  world.updateEnvironment(dt, focusZ, train.z, renderer.env);
+  // Detect any live car-to-car fender-bender near the player: play crash crunch + horn & announce the info-exchange scene!
+  for (const car of world.trafficCars) {
+    if (car.accidentJustStarted) {
+      const partner = car.accidentPartner;
+      const nearPlayer = !state.activeInterior && Math.hypot(state.player.pos.x - car.x, state.player.pos.z - car.z) < 90;
+      const ridingInvolved = state.carRide.active && (state.carRide.car === car || state.carRide.car === partner);
+      if (ridingInvolved) {
+        exitCarRide(false);
+      }
+      if (nearPlayer || ridingInvolved) {
+        audio.playMetalClank();
+        audio.playHorn();
+        announcePA(`Fender-bender on ${car.city} Avenue! ${car.driver.name} & ${partner?.driver?.name || 'another driver'} are stepping out to exchange insurance info.`);
+      }
     }
-
-    // Camera Perspective Calculation (Auto 1st-Person for driving/car/seated, smooth 3rd-Person everywhere else!)
-    const pPos = state.player.pos;
-    const targetH = state.player.seated ? 1.12 : 1.48;
-    let camTarget = { x: pPos.x, y: pPos.y + targetH, z: pPos.z };
-
-    if (state.carRide.active && state.carRide.car) {
-      const car = state.carRide.car;
-      const isInteriorView = state.cameraMode === 'first';
-      // Lock carCabinRig & player position AFTER updateEnvironment() so cabin and camera share the EXACT same car.z (ZERO jitter or lag!)
-      state.player.pos.x = car.x - car.dir * 0.44;
-      state.player.pos.y = 0.25;
-      state.player.pos.z = car.z - car.dir * 0.06;
-      world.carCabinRig.setPos(car.x, 0, car.z);
-      world.carCabinRig.rotation.y = car.dir > 0 ? 0 : Math.PI;
-      world.carCabinRig.visible = isInteriorView;
-      car.node.visible = !isInteriorView;
-
-      if (isInteriorView) {
-        // Rock-solid, completely smooth, un-moving Inside-the-Car Passenger Seat Cockpit View!
-        const eyeX = car.x - car.dir * 0.44;
-        const eyeY = 1.24;
-        const eyeZ = car.z - car.dir * 0.06;
-        const safePitch = clamp(state.cam.pitch, -0.42, 0.34);
-        state.cam.eye = { x: eyeX, y: eyeY, z: eyeZ };
-        camTarget = {
-          x: eyeX + Math.sin(state.cam.yaw) * Math.cos(safePitch) * 14,
-          y: eyeY - Math.sin(safePitch) * 14,
-          z: eyeZ + Math.cos(state.cam.yaw) * Math.cos(safePitch) * 14
-        };
+  }
+  // If the car you're riding in reached the end of the avenue and halted, let you step out cleanly while the driver turns around!
+  if (state.carRide.active && state.carRide.car && state.carRide.car.justHaltedAtEnd) {
+    exitCarRide(true);
+  }
+  if (state.activeInterior) {
+    // Strictly seal interior sky & fog so outdoor sky/void can NEVER bleed into any building!
+    renderer.env.fogDensity = 0.0004;
+    renderer.env.skyTop = [0.06, 0.07, 0.10];
+    renderer.env.skyMid = [0.06, 0.07, 0.10];
+    renderer.env.skyHor = [0.07, 0.08, 0.11];
+    renderer.env.fogColor = [0.06, 0.07, 0.10];
+    const room = world.interiors[state.activeInterior.interiorId];
+    if (room && room.bounds && !state.elevatorRide.active) {
+      const ev = room.elevator;
+      const inCab = Boolean(ev && state.player.pos.x < room.bounds.minX - 0.05);
+      if (inCab) {
+        state.player.pos.x = clamp(state.player.pos.x, ev.cabBounds.minX, ev.cabBounds.maxX);
+        state.player.pos.z = clamp(state.player.pos.z, ev.cabBounds.minZ, ev.cabBounds.maxZ);
       } else {
-        // Rock-solid 3rd-Person Chase Camera locked cleanly behind the City Car (zero rubber-banding!)
-        const dist = 6.2;
-        state.cam.eye = {
-          x: car.x - Math.sin(state.cam.yaw) * Math.cos(state.cam.pitch) * dist,
-          y: clamp(2.1 + Math.sin(state.cam.pitch) * dist, 1.1, 8.0),
-          z: car.z - Math.cos(state.cam.yaw) * Math.cos(state.cam.pitch) * dist
-        };
-        camTarget = { x: car.x, y: 1.2, z: car.z };
+        state.player.pos.x = clamp(state.player.pos.x, room.bounds.minX, room.bounds.maxX);
+        state.player.pos.z = clamp(state.player.pos.z, room.bounds.minZ, room.bounds.maxZ);
       }
-    } else if (world.carCabinRig) {
-      world.carCabinRig.visible = false;
-    }
-
-    if (state.carRide.active && state.carRide.car) {
-      // Camera already computed cleanly above!
-    } else if (train.manualDrive && state.cameraMode === 'first') {
-      // 1st-Person Operator Cab Windshield View when driving 2066A
-      const sway = Math.abs(train.velocity) > 2 ? Math.sin(now * 0.008) * 0.02 : 0;
-      state.cam.eye = { x: sway, y: PLATFORM_Y + 1.56, z: train.z + 11.45 };
-      camTarget = {
-        x: sway + Math.sin(state.cam.yaw) * 18,
-        y: PLATFORM_Y + 1.0 - Math.sin(state.cam.pitch) * 8,
-        z: train.z + 11.45 + Math.cos(state.cam.yaw) * 18
-      };
-    } else if (train.manualDrive && state.cameraMode === 'third') {
-      // 3rd-Person Chase Camera orbiting NJ Transit 2066A (auto-tucks cleanly inside any Mountain Tunnel bore!)
-      const inTunnelChase = isInAnyTunnel(train.z, 18);
-      const dist = inTunnelChase ? 13.5 : Math.max(14, state.cam.dist * 2.4);
-      camTarget = { x: 0, y: PLATFORM_Y + 1.7, z: train.z + 2 };
-      let tx = -Math.sin(state.cam.yaw) * Math.cos(state.cam.pitch) * dist;
-      let ty = Math.max(2.2, PLATFORM_Y + 2.4 + Math.sin(state.cam.pitch) * dist);
-      const tz = train.z - Math.cos(state.cam.yaw) * Math.cos(state.cam.pitch) * dist;
-      if (isInAnyTunnel(tz, 6)) {
-        tx = clamp(tx, -3.4, 3.4);
-        ty = clamp(ty, 2.2, 5.25);
-      }
-      const k = Math.min(1, dt * 8);
-      state.cam.eye.x = lerp(state.cam.eye.x, tx, k);
-      state.cam.eye.y = lerp(state.cam.eye.y, ty, k);
-      state.cam.eye.z = lerp(state.cam.eye.z, tz, k);
-      if (isInAnyTunnel(state.cam.eye.z, 4)) {
-        state.cam.eye.x = clamp(state.cam.eye.x, -3.4, 3.4);
-        state.cam.eye.y = clamp(state.cam.eye.y, 2.2, 5.25);
-      }
-    } else if (state.cameraMode === 'third') {
-      const dist = state.activeInterior ? Math.min(state.cam.dist, 3.3) : (state.player.aboardTrain ? Math.min(state.cam.dist, 2.3) : state.cam.dist);
-      const desiredEye = {
-        x: pPos.x - Math.sin(state.cam.yaw) * Math.cos(state.cam.pitch) * dist,
-        y: clamp(pPos.y + targetH + Math.sin(state.cam.pitch) * dist, 0.5, state.activeInterior ? 4.0 : (state.player.aboardTrain ? 3.1 : 50)),
-        z: pPos.z - Math.cos(state.cam.yaw) * Math.cos(state.cam.pitch) * dist
-      };
-      const resolved = resolveThirdPersonCamera(camTarget, desiredEye);
-      const k = Math.min(1, dt * 8.5);
-      const lerped = {
-        x: lerp(state.cam.eye.x, resolved.x, k),
-        y: lerp(state.cam.eye.y, resolved.y, k),
-        z: lerp(state.cam.eye.z, resolved.z, k)
-      };
-      // Re-clamp final lerped eye so fast camera turns can NEVER swing through a wall or show void!
-      const safeEye = resolveThirdPersonCamera(camTarget, lerped);
-      state.cam.eye.x = safeEye.x;
-      state.cam.eye.y = safeEye.y;
-      state.cam.eye.z = safeEye.z;
-    } else {
-      // 1st-Person Eye-Level POV (platforms, city, interiors & seated/standing inside 2066A!)
-      const bob = (moveSpeed > 0.1 && state.player.onGround && !state.player.seated) ? Math.sin(state.cam.headBob) * (sprinting ? 0.068 : 0.042) : 0;
-      const elevVib = state.elevatorRide.active ? Math.sin(now * 0.045) * 0.012 : 0;
-      const eyeY = pPos.y + (state.player.seated ? 1.24 : 1.66) + bob + elevVib;
-      state.cam.eye = { x: pPos.x, y: eyeY, z: pPos.z };
-      camTarget = {
-        x: pPos.x + Math.sin(state.cam.yaw) * Math.cos(state.cam.pitch) * 10,
-        y: eyeY - Math.sin(state.cam.pitch) * 10,
-        z: pPos.z + Math.cos(state.cam.yaw) * Math.cos(state.cam.pitch) * 10
-      };
-    }
-
-    // Dynamic Biome Accent + Contextual Button Colors!
-    document.documentElement.style.setProperty('--zone-accent', nearestSt.accent);
-
-    // Update Top-Left Plaque & Speedometer (includes all Mountain Tunnels & Northstar City!)
-    const inAlpineTunnel = !state.activeInterior && focusZ >= TUNNEL_Z_START && focusZ <= TUNNEL_Z_END;
-    const inLoopTunnel = !state.activeInterior && ((focusZ >= NORTH_LOOP_TUNNEL_START && focusZ <= NORTH_LOOP_TUNNEL_END) || (focusZ >= SOUTH_LOOP_TUNNEL_START && focusZ <= SOUTH_LOOP_TUNNEL_END));
-    const inMountainTunnel = inAlpineTunnel || inLoopTunnel;
-    const inDowntownCity = !state.activeInterior && state.player.pos.x > 11 && state.player.pos.z >= 1320 && state.player.pos.z <= 1890;
-    const inNorthstarCity = !state.activeInterior && state.player.pos.x > 11 && state.player.pos.z >= 3060 && state.player.pos.z <= 3960;
-    const inCapybaraSanctuary = !state.activeInterior && state.player.pos.x > 11 && state.player.pos.z >= 692 && state.player.pos.z <= 748;
-    document.getElementById('stationName').textContent = state.activeInterior
-      ? state.activeInterior.name
-      : (inCapybaraSanctuary ? 'Capybara Sanctuary' : (inLoopTunnel ? 'Hit Ave Loop Tunnel' : (inAlpineTunnel ? 'Northstar Tunnel' : (inNorthstarCity ? 'Northstar City' : (inDowntownCity ? 'Nowhere City' : nearestSt.name)))));
-    document.getElementById('lineTag').textContent = state.activeInterior
-      ? 'INDOOR BUILDING INTERIOR'
-      : (inCapybaraSanctuary ? 'PETTING ZOO & YUZU HOT SPRING · DREAM ALLEY' : (inLoopTunnel ? 'NORTHERN LOOP BORE · TO HIT AVENUE' : (inAlpineTunnel ? '360M ALPINE BORE · TO NORTHSTAR CITY' : (inNorthstarCity ? 'STARLIGHT AVE · NORTHSTAR CITY' : (inDowntownCity ? 'NOWHERE BLVD · DOWNTOWN' : nearestSt.subtitle.toUpperCase())))));
-    document.getElementById('weatherTag').textContent = state.activeInterior ? 'INDOORS' : (inMountainTunnel ? 'TUNNEL' : nearestSt.weatherLabel);
-    document.getElementById('plaqueStripe').style.backgroundColor = inMountainTunnel ? '#ffcf7a' : nearestSt.accent;
-
-    // Hide bottom-right Train Telemetry & Controls completely while inside Nowhere County Jail!
-    const telemetryEl = document.getElementById('trainTelemetry');
-    if (telemetryEl) telemetryEl.hidden = isInCountyJail();
-
-    const mph = Math.abs(train.getSpeedMph());
-    document.getElementById('speedoVal').textContent = String(Math.round(mph));
-    document.getElementById('speedoBarFill').style.width = `${Math.min(100, (mph / 110) * 100)}%`;
-
-    const doorBadge = document.getElementById('doorBadge');
-    doorBadge.textContent = train.doorsOpen ? 'DOORS OPEN' : 'DOORS SHUT';
-    doorBadge.classList.toggle('is-open', train.doorsOpen);
-
-    // Contextual Cab Buttons: Drive / Sit / Doors / Depart ONLY appear while inside Train 2066A!
-    // When outside the train, the ONLY button shown is Call Train 2066A (G)!
-    const inTrainNow = Boolean(!state.activeInterior && (state.player.aboardTrain || train.manualDrive));
-    const driveBtn = document.getElementById('driveToggleBtn');
-    const doorsBtn = document.getElementById('doorsToggleBtn');
-    const sitBtn = document.getElementById('sitToggleBtn');
-    const departBtn = document.getElementById('departNextBtn');
-
-    driveBtn.hidden = !inTrainNow;
-    doorsBtn.hidden = !inTrainNow;
-
-    const movingFast = Math.abs(train.velocity) > 1.2;
-    if (inTrainNow) {
-      doorsBtn.classList.toggle('is-doors-open', train.doorsOpen);
-      doorsBtn.classList.toggle('is-doors-locked', !train.doorsOpen && movingFast);
-      doorsBtn.classList.toggle('is-doors-closed', !train.doorsOpen && !movingFast);
-      doorsBtn.textContent = train.doorsOpen ? 'Close Doors (O)' : (movingFast ? 'Doors Locked' : 'Open Doors (O)');
-    }
-
-    const canSitNow = inTrainNow && !train.manualDrive;
-    sitBtn.hidden = !canSitNow;
-    if (canSitNow) {
-      sitBtn.classList.toggle('is-seated', state.player.seated);
-      sitBtn.textContent = state.player.seated ? 'Stand Up (C)' : 'Sit Down (C)';
-    }
-
-    if (inTrainNow) {
-      departBtn.textContent = train.autoTargetStation ? 'En Route (G)' : 'Depart Next (G)';
-      departBtn.classList.remove('is-call');
-      departBtn.classList.toggle('is-transit', Boolean(train.autoTargetStation));
-    } else {
-      const trainAtPlatform = Math.abs(train.z - nearestSt.z) < 22 && Math.abs(train.velocity) < 0.8;
-      const callingHere = Boolean(train.autoTargetStation && train.autoTargetStation.id === nearestSt.id);
-      departBtn.textContent = callingHere
-        ? 'Calling 2066A...'
-        : (trainAtPlatform ? 'Call 2066A · Here (G)' : 'Call Train 2066A (G)');
-      departBtn.classList.add('is-call');
-      departBtn.classList.toggle('is-transit', callingHere);
-    }
-
-    const ledEta = document.getElementById('ledEta');
-    const ledDot = document.getElementById('ledDot');
-    if (train.autoTargetStation) {
-      document.getElementById('ledTrainName').textContent = `2066A → ${train.autoTargetStation.name.toUpperCase()}`;
-      ledEta.textContent = `${Math.round(mph)} MPH`;
-      ledDot.classList.remove('is-boarding');
-    } else if (train.manualDrive) {
-      document.getElementById('ledTrainName').textContent = '2066A · MANUAL CAB';
-      ledEta.textContent = `${Math.round(mph)} MPH`;
-      ledDot.classList.remove('is-boarding');
-    } else {
-      document.getElementById('ledTrainName').textContent = `2066A · ${nearestSt.short}`;
-      ledEta.textContent = train.doorsOpen ? 'BOARDING' : 'READY';
-      ledDot.classList.toggle('is-boarding', train.doorsOpen);
-    }
-
-    // Dynamic Music Crossfade: Gray Room (Jail Escape) / Jersey Club (Basketball) / Back At U (Northstar City) / Main World Loop!
-    const inJailEscape = Boolean(state.activeInterior && state.activeInterior.interiorId === 'jail' && state.jail.imprisoned);
-    const inNorthstarRegion = focusZ >= TUNNEL_Z_END - 12 && focusZ <= NORTH_LOOP_TUNNEL_END;
-    const targetTrack = inJailEscape
-      ? 'jail'
-      : (state.hoops.active ? 'hoops' : (inNorthstarRegion ? 'northstar' : 'main'));
-    audio.setMusicTrack(targetTrack);
-    const trackTag = document.getElementById('mixerTrackTag');
-    if (trackTag) {
-      trackTag.textContent = targetTrack === 'jail'
-        ? 'GRAY ROOM · JAIL'
-        : (targetTrack === 'hoops'
-          ? 'JERSEY CLUB · COURT'
-          : (targetTrack === 'northstar' ? 'BACK AT U · NORTHSTAR' : 'MAIN LOOP'));
-      trackTag.classList.toggle('is-jail', targetTrack === 'jail');
-      trackTag.classList.toggle('is-hoops', targetTrack === 'hoops');
-      trackTag.classList.toggle('is-northstar', targetTrack === 'northstar');
-    }
-
-    audio.updateContinuous(
-      dt,
-      train.getSpeedMph(),
-      Math.abs(focusZ - train.z),
-      nearestSt.id,
-      Boolean(state.activeInterior) || state.player.aboardTrain || train.manualDrive
-    );
-
-    // Smooth dynamic FOV kick while sprinting OR cruising at high rail speeds!
-    const trainSpeedFov = train.manualDrive ? clamp((mph / 110) * 11, 0, 11) : 0;
-    const carCockpitFov = (state.carRide.active && state.cameraMode === 'first') ? 73.0 : null;
-    const targetFov = carCockpitFov !== null
-      ? carCockpitFov
-      : (train.manualDrive ? (62 + trainSpeedFov) : (sprinting ? 68.5 : (state.player.seated ? 58.0 : 62.0)));
-    state.sprintFov = lerp(state.sprintFov, targetFov, Math.min(1, dt * 8));
-
-    if (state.started && !state.dead && now - lastAutoSaveAt > 20000) {
-      saveGameProgress(false);
-    }
-
-    detectInteractables();
-    drawRadar();
-    renderer.render(root, state.cam.eye, camTarget, state.sprintFov);
-  }
-
-  /* ============================================================================
-     INPUT & UI EVENT WIRING
-     ============================================================================ */
-  function dispatchOrCallTrain() {
-    if (isInCountyJail()) {
-      announcePA('You cannot call Train 2066A while inside Nowhere County Jail.');
-      return;
-    }
-    const inTrainNow = Boolean(!state.activeInterior && (state.player.aboardTrain || train.manualDrive));
-    if (inTrainNow) {
-      const next = train.departNextStation(audio);
-      updateDriveButtonUI();
-      announcePA(`Nowhere Transportation 2066A departing for ${next.name}.`);
-      return;
-    }
-    // Outside the train: ALWAYS call Train 2066A to your nearest station!
-    const nearest = getNearestStation(state.activeInterior ? state.activeInterior.returnZ : state.player.pos.z);
-    if (Math.abs(train.z - nearest.z) < 22 && Math.abs(train.velocity) < 0.8) {
-      if (!train.doorsOpen) train.setDoors(true, audio);
-      announcePA(`Nowhere Transportation 2066A is already waiting at ${nearest.name} platform — doors open for boarding!`);
-    } else {
-      train.dispatchToStation(nearest.id, audio);
-      updateDriveButtonUI();
-      announcePA(`Called Nowhere Transportation 2066A express to ${nearest.name}.`);
     }
   }
+  quests.update(state.player.pos, nearestSt, train, Boolean(state.activeInterior));
+  updateQuestTrackerUI();
 
-  window.addEventListener('resize', () => renderer.resize(window.innerWidth, window.innerHeight));
-  window.addEventListener('blur', clearHeldKeys);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) clearHeldKeys(); });
+  if (document.getElementById('mapDialog').open) drawSystemMapCanvas();
 
-  window.addEventListener('keydown', (e) => {
-    if ((e.ctrlKey || e.metaKey) && e.code === 'KeyS') {
-      e.preventDefault();
-      if (state.started && !state.dead) saveGameProgress(true);
-      return;
+  // Automatic Perspective: 1st-Person ONLY when driving the train, riding inside a city car, or sitting on the train!
+  // Smoothly returns to 3rd-Person everywhere else!
+  const desiredCamMode = (train.manualDrive || state.carRide.active || state.player.seated) ? 'first' : 'third';
+  if (state.cameraMode !== desiredCamMode) {
+    setCameraMode(desiredCamMode, true);
+  }
+
+  // Camera Perspective Calculation (Auto 1st-Person for driving/car/seated, smooth 3rd-Person everywhere else!)
+  const pPos = state.player.pos;
+  const targetH = state.player.seated ? 1.12 : 1.48;
+  let camTarget = { x: pPos.x, y: pPos.y + targetH, z: pPos.z };
+
+  if (state.carRide.active && state.carRide.car) {
+    const car = state.carRide.car;
+    const isInteriorView = state.cameraMode === 'first';
+    // Lock carCabinRig & player position AFTER updateEnvironment() so cabin and camera share the EXACT same car.z (ZERO jitter or lag!)
+    state.player.pos.x = car.x - car.dir * 0.44;
+    state.player.pos.y = 0.25;
+    state.player.pos.z = car.z - car.dir * 0.06;
+    world.carCabinRig.setPos(car.x, 0, car.z);
+    world.carCabinRig.rotation.y = car.dir > 0 ? 0 : Math.PI;
+    world.carCabinRig.visible = isInteriorView;
+    car.node.visible = !isInteriorView;
+
+    if (isInteriorView) {
+      // Rock-solid, completely smooth, un-moving Inside-the-Car Passenger Seat Cockpit View!
+      const eyeX = car.x - car.dir * 0.44;
+      const eyeY = 1.24;
+      const eyeZ = car.z - car.dir * 0.06;
+      const safePitch = clamp(state.cam.pitch, -0.42, 0.34);
+      state.cam.eye = { x: eyeX, y: eyeY, z: eyeZ };
+      camTarget = {
+        x: eyeX + Math.sin(state.cam.yaw) * Math.cos(safePitch) * 14,
+        y: eyeY - Math.sin(safePitch) * 14,
+        z: eyeZ + Math.cos(state.cam.yaw) * Math.cos(safePitch) * 14
+      };
+    } else {
+      // Rock-solid 3rd-Person Chase Camera locked cleanly behind the City Car (zero rubber-banding!)
+      const dist = 6.2;
+      state.cam.eye = {
+        x: car.x - Math.sin(state.cam.yaw) * Math.cos(state.cam.pitch) * dist,
+        y: clamp(2.1 + Math.sin(state.cam.pitch) * dist, 1.1, 8.0),
+        z: car.z - Math.cos(state.cam.yaw) * Math.cos(state.cam.pitch) * dist
+      };
+      camTarget = { x: car.x, y: 1.2, z: car.z };
     }
-    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
-    state.keys[e.code] = true;
-    if (!state.started) return;
-    if (state.dead) {
-      if (e.code === 'KeyR' || e.code === 'Enter') respawnPlayer(false);
-      return;
+  } else if (world.carCabinRig) {
+    world.carCabinRig.visible = false;
+  }
+
+  if (state.carRide.active && state.carRide.car) {
+    // Camera already computed cleanly above!
+  } else if (train.manualDrive && state.cameraMode === 'first') {
+    // 1st-Person Operator Cab Windshield View when driving 2066A
+    const sway = Math.abs(train.velocity) > 2 ? Math.sin(now * 0.008) * 0.02 : 0;
+    state.cam.eye = { x: sway, y: PLATFORM_Y + 1.56, z: train.z + 11.45 };
+    camTarget = {
+      x: sway + Math.sin(state.cam.yaw) * 18,
+      y: PLATFORM_Y + 1.0 - Math.sin(state.cam.pitch) * 8,
+      z: train.z + 11.45 + Math.cos(state.cam.yaw) * 18
+    };
+  } else if (train.manualDrive && state.cameraMode === 'third') {
+    // 3rd-Person Chase Camera orbiting NJ Transit 2066A (auto-tucks cleanly inside any Mountain Tunnel bore!)
+    const inTunnelChase = isInAnyTunnel(train.z, 18);
+    const dist = inTunnelChase ? 13.5 : Math.max(14, state.cam.dist * 2.4);
+    camTarget = { x: 0, y: PLATFORM_Y + 1.7, z: train.z + 2 };
+    let tx = -Math.sin(state.cam.yaw) * Math.cos(state.cam.pitch) * dist;
+    let ty = Math.max(2.2, PLATFORM_Y + 2.4 + Math.sin(state.cam.pitch) * dist);
+    const tz = train.z - Math.cos(state.cam.yaw) * Math.cos(state.cam.pitch) * dist;
+    if (isInAnyTunnel(tz, 6)) {
+      tx = clamp(tx, -3.4, 3.4);
+      ty = clamp(ty, 2.2, 5.25);
     }
-
-    if (e.code === 'Escape' && state.activityOpen) { closeAllActivities(); return; }
-    if (e.code === 'Escape' && state.elevatorOpen) { closeElevatorPanel(); return; }
-    if (e.code === 'Escape' && state.hoops.active) { endPickupBasketball(); return; }
-    if (e.code === 'Escape' && state.dialogueOpen) { closeDialogue(); return; }
-    if (state.activityOpen === 'arcade') {
-      if (e.code === 'Space' && !e.repeat) hitArcadeReflex();
-      return;
+    const k = Math.min(1, dt * 8);
+    state.cam.eye.x = lerp(state.cam.eye.x, tx, k);
+    state.cam.eye.y = lerp(state.cam.eye.y, ty, k);
+    state.cam.eye.z = lerp(state.cam.eye.z, tz, k);
+    if (isInAnyTunnel(state.cam.eye.z, 4)) {
+      state.cam.eye.x = clamp(state.cam.eye.x, -3.4, 3.4);
+      state.cam.eye.y = clamp(state.cam.eye.y, 2.2, 5.25);
     }
-    if (state.activityOpen === 'beatpad') {
-      const m = /^Digit([1-8])$/.exec(e.code);
-      if (m) triggerBeatPad(parseInt(m[1], 10) - 1);
-      return;
-    }
-    if (state.activityOpen) return;
-    if (state.dialogueOpen) {
-      if (e.code === 'KeyE' || e.code === 'Enter' || e.code === 'Space') {
-        if (finishDialogueTyping()) return;
-        if (state.dialoguePrimaryAction) state.dialoguePrimaryAction();
-        else closeDialogue();
-      }
-      return;
-    }
+  } else if (state.cameraMode === 'third') {
+    const dist = state.activeInterior ? Math.min(state.cam.dist, 3.3) : (state.player.aboardTrain ? Math.min(state.cam.dist, 2.3) : state.cam.dist);
+    const desiredEye = {
+      x: pPos.x - Math.sin(state.cam.yaw) * Math.cos(state.cam.pitch) * dist,
+      y: clamp(pPos.y + targetH + Math.sin(state.cam.pitch) * dist, 0.5, state.activeInterior ? 4.0 : (state.player.aboardTrain ? 3.1 : 50)),
+      z: pPos.z - Math.cos(state.cam.yaw) * Math.cos(state.cam.pitch) * dist
+    };
+    const resolved = resolveThirdPersonCamera(camTarget, desiredEye);
+    const k = Math.min(1, dt * 8.5);
+    const lerped = {
+      x: lerp(state.cam.eye.x, resolved.x, k),
+      y: lerp(state.cam.eye.y, resolved.y, k),
+      z: lerp(state.cam.eye.z, resolved.z, k)
+    };
+    // Re-clamp final lerped eye so fast camera turns can NEVER swing through a wall or show void!
+    const safeEye = resolveThirdPersonCamera(camTarget, lerped);
+    state.cam.eye.x = safeEye.x;
+    state.cam.eye.y = safeEye.y;
+    state.cam.eye.z = safeEye.z;
+  } else {
+    // 1st-Person Eye-Level POV (platforms, city, interiors & seated/standing inside 2066A!)
+    const bob = (moveSpeed > 0.1 && state.player.onGround && !state.player.seated) ? Math.sin(state.cam.headBob) * (sprinting ? 0.068 : 0.042) : 0;
+    const elevVib = state.elevatorRide.active ? Math.sin(now * 0.045) * 0.012 : 0;
+    const eyeY = pPos.y + (state.player.seated ? 1.24 : 1.66) + bob + elevVib;
+    state.cam.eye = { x: pPos.x, y: eyeY, z: pPos.z };
+    camTarget = {
+      x: pPos.x + Math.sin(state.cam.yaw) * Math.cos(state.cam.pitch) * 10,
+      y: eyeY - Math.sin(state.cam.pitch) * 10,
+      z: pPos.z + Math.cos(state.cam.yaw) * Math.cos(state.cam.pitch) * 10
+    };
+  }
 
-    // Riding inside a City Car: E to exit onto sidewalk, T to chat with the driver!
-    if (state.carRide.active) {
-      if (e.code === 'KeyE') { exitCarRide(false); return; }
-      if (e.code === 'KeyT') { chatWithCarDriver(state.carRide.car, true); return; }
-      return;
-    }
+  // Dynamic Biome Accent + Contextual Button Colors!
+  document.documentElement.style.setProperty('--zone-accent', nearestSt.accent);
 
-    // Live 2K26 Pickup Basketball Controls (ONLY Space shoots/blocks, C Crossover, E Steal!)
-    if (state.hoops.active) {
-      if (e.code === 'Space' && !e.repeat) {
-        if (state.hoops.possession === 'player' && !state.hoops.charging) {
-          startBasketballShot();
-        } else if (state.hoops.possession === 'npc') {
-          tryBlockJump();
-        }
-        return;
-      }
-      if (e.code === 'KeyC' && state.hoops.possession === 'player') {
-        triggerCrossoverMove();
-        return;
-      }
-      if (e.code === 'KeyE' && state.hoops.possession === 'npc') {
-        tryStealBasketball();
-        return;
-      }
-    }
+  // Update Top-Left Plaque & Speedometer (includes all Mountain Tunnels & Northstar City!)
+  const inAlpineTunnel = !state.activeInterior && focusZ >= TUNNEL_Z_START && focusZ <= TUNNEL_Z_END;
+  const inLoopTunnel = !state.activeInterior && ((focusZ >= NORTH_LOOP_TUNNEL_START && focusZ <= NORTH_LOOP_TUNNEL_END) || (focusZ >= SOUTH_LOOP_TUNNEL_START && focusZ <= SOUTH_LOOP_TUNNEL_END));
+  const inMountainTunnel = inAlpineTunnel || inLoopTunnel;
+  const inDowntownCity = !state.activeInterior && state.player.pos.x > 11 && state.player.pos.z >= 1320 && state.player.pos.z <= 1890;
+  const inNorthstarCity = !state.activeInterior && state.player.pos.x > 11 && state.player.pos.z >= 3060 && state.player.pos.z <= 3960;
+  const inCapybaraSanctuary = !state.activeInterior && state.player.pos.x > 11 && state.player.pos.z >= 692 && state.player.pos.z <= 748;
+  document.getElementById('stationName').textContent = state.activeInterior
+    ? state.activeInterior.name
+    : (inCapybaraSanctuary ? 'Capybara Sanctuary' : (inLoopTunnel ? 'Hit Ave Loop Tunnel' : (inAlpineTunnel ? 'Northstar Tunnel' : (inNorthstarCity ? 'Northstar City' : (inDowntownCity ? 'Nowhere City' : nearestSt.name)))));
+  document.getElementById('lineTag').textContent = state.activeInterior
+    ? 'INDOOR BUILDING INTERIOR'
+    : (inCapybaraSanctuary ? 'PETTING ZOO & YUZU HOT SPRING · DREAM ALLEY' : (inLoopTunnel ? 'NORTHERN LOOP BORE · TO HIT AVENUE' : (inAlpineTunnel ? '360M ALPINE BORE · TO NORTHSTAR CITY' : (inNorthstarCity ? 'STARLIGHT AVE · NORTHSTAR CITY' : (inDowntownCity ? 'NOWHERE BLVD · DOWNTOWN' : nearestSt.subtitle.toUpperCase())))));
+  document.getElementById('weatherTag').textContent = state.activeInterior ? 'INDOORS' : (inMountainTunnel ? 'TUNNEL' : nearestSt.weatherLabel);
+  document.getElementById('plaqueStripe').style.backgroundColor = inMountainTunnel ? '#ffcf7a' : nearestSt.accent;
 
-    // Riding inside a City Car: E to exit onto sidewalk, T to chat with the driver!
-    if (state.carRide.active) {
-      if (e.code === 'KeyE') { exitCarRide(false); return; }
-      if (e.code === 'KeyT') { chatWithCarDriver(state.carRide.car, true); return; }
-      return;
-    }
+  // Hide bottom-right Train Telemetry & Controls completely while inside Nowhere County Jail!
+  const telemetryEl = document.getElementById('trainTelemetry');
+  if (telemetryEl) telemetryEl.hidden = isInCountyJail();
 
-    if (e.code === 'KeyE') {
-      if (state.activeAction) state.activeAction.action();
-    } else if (e.code === 'KeyC') {
-      toggleSeatInTrain();
-    } else if (e.code === 'KeyU') {
-      const dlg = document.getElementById('wardrobeDialog');
-      if (dlg.open && state.lockerTab === 'wardrobe') dlg.close();
-      else openWardrobe('wardrobe');
-    } else if (e.code === 'KeyB') {
-      const dlg = document.getElementById('wardrobeDialog');
-      if (dlg.open && state.lockerTab === 'shop') dlg.close();
-      else openWardrobe('shop');
-    } else if (e.code === 'KeyT' && !state.carRide.active) {
-      const dlg = document.getElementById('teleportDialog');
-      if (dlg.open) dlg.close();
-      else openTeleportDialog();
-    } else if (e.code === 'KeyF') {
-      toggleManualDrive();
-    } else if (e.code === 'KeyG') {
-      dispatchOrCallTrain();
-    } else if (e.code === 'KeyO') {
-      if (isInCountyJail()) {
-        announcePA('Train door controls are unavailable inside Nowhere County Jail.');
-        return;
-      }
-      if (state.activeInterior || (!state.player.aboardTrain && !train.manualDrive)) {
-        announcePA('Step aboard Nowhere Transportation 2066A to operate the sliding doors.');
-        return;
-      }
-      const ok = train.setDoors(!train.doorsOpen, audio);
-      if (!ok) announcePA('Bring Train 2066A to a stop before opening doors.');
-    } else if (e.code === 'KeyL') {
-      if (isInCountyJail() || state.activeInterior || (!state.player.aboardTrain && !train.manualDrive)) return;
-      train.toggleHeadlights();
-      announcePA(`Train 2066A headlights ${train.headlightsOn ? 'ON' : 'OFF'}.`);
-    } else if (e.code === 'Space' && train.manualDrive) {
-      audio.playHorn();
-    } else if (e.code === 'KeyM') {
-      const dlg = document.getElementById('mapDialog');
-      if (dlg.open) dlg.close();
-      else openSystemMap();
-    } else if (e.code === 'KeyQ') {
-      const dlg = document.getElementById('questDialog');
-      if (dlg.open) dlg.close();
-      else openQuestJournal();
-    } else if (e.code === 'KeyH') {
-      togglePhotoMode();
-    } else if (e.code === 'Digit1') {
-      selectCharacter('noah');
-    } else if (e.code === 'Digit2') {
-      selectCharacter('maya');
-    } else if (e.code === 'Digit3') {
-      selectCharacter('kai');
-    } else if (e.code === 'Digit4') {
-      selectCharacter('zara');
-    } else if (e.code === 'Digit5') {
-      selectCharacter('devon');
-    } else if (e.code === 'Digit6') {
-      selectCharacter('astrid');
-    }
-  });
+  const mph = Math.abs(train.getSpeedMph());
+  document.getElementById('speedoVal').textContent = String(Math.round(mph));
+  document.getElementById('speedoBarFill').style.width = `${Math.min(100, (mph / 110) * 100)}%`;
 
-  window.addEventListener('keyup', (e) => {
-    state.keys[e.code] = false;
-    if (e.code === 'Space' && state.hoops.active && state.hoops.charging) {
-      releaseBasketballShot();
-    }
-  });
+  const doorBadge = document.getElementById('doorBadge');
+  doorBadge.textContent = train.doorsOpen ? 'DOORS OPEN' : 'DOORS SHUT';
+  doorBadge.classList.toggle('is-open', train.doorsOpen);
 
-  let pointerDownAt = 0;
-  let pointerMoved = 0;
-  mountEl.addEventListener('pointerdown', (e) => {
-    if (!state.started) return;
-    state.drag.active = true;
-    state.drag.x = e.clientX;
-    state.drag.y = e.clientY;
-    pointerDownAt = performance.now();
-    pointerMoved = 0;
-  });
+  // Contextual Cab Buttons: Drive / Sit / Doors / Depart ONLY appear while inside Train 2066A!
+  // When outside the train, the ONLY button shown is Call Train 2066A (G)!
+  const inTrainNow = Boolean(!state.activeInterior && (state.player.aboardTrain || train.manualDrive));
+  const driveBtn = document.getElementById('driveToggleBtn');
+  const doorsBtn = document.getElementById('doorsToggleBtn');
+  const sitBtn = document.getElementById('sitToggleBtn');
+  const departBtn = document.getElementById('departNextBtn');
 
-  window.addEventListener('pointermove', (e) => {
-    if (!state.drag.active) return;
-    const dx = e.clientX - state.drag.x;
-    const dy = e.clientY - state.drag.y;
-    pointerMoved += Math.abs(dx) + Math.abs(dy);
-    state.drag.x = e.clientX;
-    state.drag.y = e.clientY;
-    state.cam.yaw -= dx * 0.0055;
-    const pitchMin = state.cameraMode === 'third' ? -0.18 : -0.75;
-    const pitchMax = state.cameraMode === 'third' ? 1.05 : 0.75;
-    state.cam.pitch = clamp(state.cam.pitch + dy * 0.0045, pitchMin, pitchMax);
-  });
+  driveBtn.hidden = !inTrainNow;
+  doorsBtn.hidden = !inTrainNow;
 
-  window.addEventListener('pointerup', () => {
-    state.drag.active = false;
-    const quickClick = pointerMoved < 8 && (performance.now() - pointerDownAt) < 280;
-    if (quickClick) {
-      if (state.hoops.active) return; // Spacebar-only shooting & E to steal; mouse never interferes!
-      if (state.encounter.mode === 'fight' || state.encounter.mode === 'chase' || (state.activeInterior && state.activeInterior.interiorId === 'jail')) {
-        throwPlayerPunch();
-      }
-    }
-  });
+  const movingFast = Math.abs(train.velocity) > 1.2;
+  if (inTrainNow) {
+    doorsBtn.classList.toggle('is-doors-open', train.doorsOpen);
+    doorsBtn.classList.toggle('is-doors-locked', !train.doorsOpen && movingFast);
+    doorsBtn.classList.toggle('is-doors-closed', !train.doorsOpen && !movingFast);
+    doorsBtn.textContent = train.doorsOpen ? 'Close Doors (O)' : (movingFast ? 'Doors Locked' : 'Open Doors (O)');
+  }
 
-  document.getElementById('inspRunBtn').addEventListener('click', startInspectorChase);
-  document.getElementById('inspFightBtn').addEventListener('click', startInspectorFight);
-  document.getElementById('inspBackBtn').addEventListener('click', () => {
-    closeEncounterUI();
-    announcePA('Stepped back from 2066A. Tap the silver Ticket Validator kiosk (E) to stamp your pass.');
-  });
-  document.getElementById('leaveCourtBtn').addEventListener('click', () => endPickupBasketball());
+  const canSitNow = inTrainNow && !train.manualDrive;
+  sitBtn.hidden = !canSitNow;
+  if (canSitNow) {
+    sitBtn.classList.toggle('is-seated', state.player.seated);
+    sitBtn.textContent = state.player.seated ? 'Stand Up (C)' : 'Sit Down (C)';
+  }
 
-  mountEl.addEventListener('wheel', (e) => {
-    if (!state.started || state.cameraMode !== 'third') return;
-    state.cam.dist = clamp(state.cam.dist + e.deltaY * 0.005, 2.4, 14.0);
-  }, { passive: true });
+  if (inTrainNow) {
+    departBtn.textContent = train.autoTargetStation ? 'En Route (G)' : 'Depart Next (G)';
+    departBtn.classList.remove('is-call');
+    departBtn.classList.toggle('is-transit', Boolean(train.autoTargetStation));
+  } else {
+    const trainAtPlatform = Math.abs(train.z - nearestSt.z) < 22 && Math.abs(train.velocity) < 0.8;
+    const callingHere = Boolean(train.autoTargetStation && train.autoTargetStation.id === nearestSt.id);
+    departBtn.textContent = callingHere
+      ? 'Calling 2066A...'
+      : (trainAtPlatform ? 'Call 2066A · Here (G)' : 'Call Train 2066A (G)');
+    departBtn.classList.add('is-call');
+    departBtn.classList.toggle('is-transit', callingHere);
+  }
 
-  sysMapCanvas.addEventListener('click', (e) => {
-    const rect = sysMapCanvas.getBoundingClientRect();
-    const mx = (e.clientX - rect.left) * (sysMapCanvas.width / rect.width);
-    const my = (e.clientY - rect.top) * (sysMapCanvas.height / rect.height);
+  const ledEta = document.getElementById('ledEta');
+  const ledDot = document.getElementById('ledDot');
+  if (train.autoTargetStation) {
+    document.getElementById('ledTrainName').textContent = `2066A → ${train.autoTargetStation.name.toUpperCase()}`;
+    ledEta.textContent = `${Math.round(mph)} MPH`;
+    ledDot.classList.remove('is-boarding');
+  } else if (train.manualDrive) {
+    document.getElementById('ledTrainName').textContent = '2066A · MANUAL CAB';
+    ledEta.textContent = `${Math.round(mph)} MPH`;
+    ledDot.classList.remove('is-boarding');
+  } else {
+    document.getElementById('ledTrainName').textContent = `2066A · ${nearestSt.short}`;
+    ledEta.textContent = train.doorsOpen ? 'BOARDING' : 'READY';
+    ledDot.classList.toggle('is-boarding', train.doorsOpen);
+  }
 
-    // In World Map mode, let players click ANY landmark or building as well as stations!
-    if (state.mapMode === 'world') {
-      let bestLm = null, bestLmD = 15;
-      for (const lm of WORLD_MAP_LANDMARKS) {
-        const pt = worldToMapPoint(lm.x, lm.z);
-        const d = Math.hypot(mx - pt.x, my - pt.y);
-        if (d < bestLmD) { bestLmD = d; bestLm = lm; }
-      }
-      if (bestLm) {
-        updatePoiDossier({ id: bestLm.id, name: bestLm.name, x: bestLm.x, z: bestLm.z, zone: bestLm.zone, badge: 'LANDMARK', desc: bestLm.desc });
-        return;
-      }
+  // Dynamic Music Crossfade: Gray Room (Jail Escape) / Jersey Club (Basketball) / Back At U (Northstar City) / Main World Loop!
+  const inJailEscape = Boolean(state.activeInterior && state.activeInterior.interiorId === 'jail' && state.jail.imprisoned);
+  const inNorthstarRegion = focusZ >= TUNNEL_Z_END - 12 && focusZ <= NORTH_LOOP_TUNNEL_END;
+  const targetTrack = inJailEscape
+    ? 'jail'
+    : (state.hoops.active ? 'hoops' : (inNorthstarRegion ? 'northstar' : 'main'));
+  audio.setMusicTrack(targetTrack);
+  const trackTag = document.getElementById('mixerTrackTag');
+  if (trackTag) {
+    trackTag.textContent = targetTrack === 'jail'
+      ? 'GRAY ROOM · JAIL'
+      : (targetTrack === 'hoops'
+        ? 'JERSEY CLUB · COURT'
+        : (targetTrack === 'northstar' ? 'BACK AT U · NORTHSTAR' : 'MAIN LOOP'));
+    trackTag.classList.toggle('is-jail', targetTrack === 'jail');
+    trackTag.classList.toggle('is-hoops', targetTrack === 'hoops');
+    trackTag.classList.toggle('is-northstar', targetTrack === 'northstar');
+  }
 
-      let bestBld = null, bestBldD = 11;
-      for (const b of world.buildingDoors) {
-        const pt = worldToMapPoint(b.doorX, b.doorZ);
-        const d = Math.hypot(mx - pt.x, my - pt.y);
-        if (d < bestBldD) { bestBldD = d; bestBld = b; }
-      }
-      if (bestBld) {
-        const cat = getBuildingCategory(bestBld.interiorId);
-        const nearSt = getNearestStation(bestBld.doorZ);
-        updatePoiDossier({
-          id: bestBld.id,
-          name: bestBld.name,
-          x: bestBld.doorX,
-          z: bestBld.doorZ,
-          zone: nearSt.name.toUpperCase(),
-          badge: cat.tag,
-          desc: `Enterable building near ${nearSt.name}. Step through the street doors to explore its interior, interact with props & NPCs, or ride the 5-floor elevator.`
-        });
-        return;
-      }
-    }
+  audio.updateContinuous(
+    dt,
+    train.getSpeedMph(),
+    Math.abs(focusZ - train.z),
+    nearestSt.id,
+    Boolean(state.activeInterior) || state.player.aboardTrain || train.manualDrive
+  );
 
-    let best = null, bestD = 34;
-    for (const n of MAP_NODES) {
-      const d = Math.hypot(mx - n.x, my - n.y);
-      if (d < bestD) { bestD = d; best = n; }
-    }
-    if (best) updateStationDossier(best.id);
-  });
+  // Smooth dynamic FOV kick while sprinting OR cruising at high rail speeds!
+  const trainSpeedFov = train.manualDrive ? clamp((mph / 110) * 11, 0, 11) : 0;
+  const carCockpitFov = (state.carRide.active && state.cameraMode === 'first') ? 73.0 : null;
+  const targetFov = carCockpitFov !== null
+    ? carCockpitFov
+    : (train.manualDrive ? (62 + trainSpeedFov) : (sprinting ? 68.5 : (state.player.seated ? 58.0 : 62.0)));
+  state.sprintFov = lerp(state.sprintFov, targetFov, Math.min(1, dt * 8));
 
-  document.getElementById('dossierRideBtn').addEventListener('click', () => {
-    if (isInCountyJail()) {
-      announcePA('Cannot board Train 2066A from inside Nowhere County Jail — escape first!');
-      return;
-    }
-    const st = getStationById(state.selectedMapStationId);
-    document.getElementById('mapDialog').close();
-    if (!boardTrainCabin()) return;
-    train.dispatchToStation(st.id, audio);
+  if (state.started && !state.dead && now - lastAutoSaveAt > 20000) {
+    saveGameProgress(false);
+  }
+
+  detectInteractables();
+  drawRadar();
+  renderer.render(root, state.cam.eye, camTarget, state.sprintFov);
+}
+
+/* ============================================================================
+   INPUT & UI EVENT WIRING
+   ============================================================================ */
+function dispatchOrCallTrain() {
+  if (isInCountyJail()) {
+    announcePA('You cannot call Train 2066A while inside Nowhere County Jail.');
+    return;
+  }
+  const inTrainNow = Boolean(!state.activeInterior && (state.player.aboardTrain || train.manualDrive));
+  if (inTrainNow) {
+    const next = train.departNextStation(audio);
     updateDriveButtonUI();
-    announcePA(`Nowhere Transportation 2066A departing express for ${st.name}.`);
-  });
+    announcePA(`Nowhere Transportation 2066A departing for ${next.name}.`);
+    return;
+  }
+  // Outside the train: ALWAYS call Train 2066A to your nearest station!
+  const nearest = getNearestStation(state.activeInterior ? state.activeInterior.returnZ : state.player.pos.z);
+  if (Math.abs(train.z - nearest.z) < 22 && Math.abs(train.velocity) < 0.8) {
+    if (!train.doorsOpen) train.setDoors(true, audio);
+    announcePA(`Nowhere Transportation 2066A is already waiting at ${nearest.name} platform — doors open for boarding!`);
+  } else {
+    train.dispatchToStation(nearest.id, audio);
+    updateDriveButtonUI();
+    announcePA(`Called Nowhere Transportation 2066A express to ${nearest.name}.`);
+  }
+}
 
-  const initialSave = readSavedGame();
-  if (initialSave) {
-    const doneCount = initialSave.quests && initialSave.quests.state
-      ? Object.values(initialSave.quests.state).filter((q) => q.status === 'completed').length
-      : 0;
-    const cr = initialSave.quests ? (initialSave.quests.credits || 0) : 0;
-    const totalQ = Object.keys(QUEST_DEFS).length;
-    document.getElementById('enterTicketKicker').textContent = `SAVED AT ${(initialSave.locationName || 'HIT AVENUE').toUpperCase()} · ${cr} CR · ${doneCount}/${totalQ} QUESTS`;
-    document.getElementById('enterTicketLabel').textContent = 'Continue Saved Journey';
-    document.getElementById('newGameBtn').hidden = false;
+window.addEventListener('resize', () => renderer.resize(window.innerWidth, window.innerHeight));
+window.addEventListener('blur', clearHeldKeys);
+document.addEventListener('visibilitychange', () => { if (document.hidden) clearHeldKeys(); });
+
+window.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.code === 'KeyS') {
+    e.preventDefault();
+    if (state.started && !state.dead) saveGameProgress(true);
+    return;
+  }
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+  state.keys[e.code] = true;
+  if (!state.started) return;
+  if (state.dead) {
+    if (e.code === 'KeyR' || e.code === 'Enter') respawnPlayer(false);
+    return;
   }
 
-  document.getElementById('enterStationBtn').addEventListener('click', () => {
-    const saved = readSavedGame();
-    if (saved) applySavedGame(saved);
-    state.started = true;
-    document.getElementById('titleOverlay').hidden = true;
-    if (state.activeInterior && state.activeInterior.interiorId === 'jail' && state.jail.imprisoned) {
-      audio.setMusicTrack('jail');
-    } else if ((state.activeInterior ? state.activeInterior.returnZ : state.player.pos.z) >= TUNNEL_Z_END - 12) {
-      audio.setMusicTrack('northstar');
-    } else {
-      audio.setMusicTrack('main');
+  if (e.code === 'Escape' && state.activityOpen) { closeAllActivities(); return; }
+  if (e.code === 'Escape' && state.elevatorOpen) { closeElevatorPanel(); return; }
+  if (e.code === 'Escape' && state.hoops.active) { endPickupBasketball(); return; }
+  if (e.code === 'Escape' && state.dialogueOpen) { closeDialogue(); return; }
+  if (state.activityOpen === 'arcade') {
+    if (e.code === 'Space' && !e.repeat) hitArcadeReflex();
+    return;
+  }
+  if (state.activityOpen === 'beatpad') {
+    const m = /^Digit([1-8])$/.exec(e.code);
+    if (m) triggerBeatPad(parseInt(m[1], 10) - 1);
+    return;
+  }
+  if (state.activityOpen) return;
+  if (state.dialogueOpen) {
+    if (e.code === 'KeyE' || e.code === 'Enter' || e.code === 'Space') {
+      if (finishDialogueTyping()) return;
+      if (state.dialoguePrimaryAction) state.dialoguePrimaryAction();
+      else closeDialogue();
     }
-    audio.start();
-    audio.playDoorChime(true);
-    updateQuestTrackerUI();
-    updateHealthUI();
-    updateEnergyUI();
-    announcePA(saved
-      ? `Welcome back to ${saved.locationName || 'the Nowhere Line'}! Progress restored.`
-      : 'Welcome to Hit Avenue. Talk to Elena (E), customize outfits (U), or press M for the 8-stop Map.');
-  });
+    return;
+  }
 
-  document.getElementById('newGameBtn').addEventListener('click', () => {
-    clearSavedGame();
-    state.started = true;
-    document.getElementById('titleOverlay').hidden = true;
-    audio.start();
-    audio.playDoorChime(true);
-    updateQuestTrackerUI();
-    updateHealthUI();
-    updateEnergyUI();
-    updateSaveStatusUI(null);
-    announcePA('Started a fresh journey at Hit Avenue. Talk to Elena (E) or press M for the Map.');
-  });
+  // Riding inside a City Car: E to exit onto sidewalk, T to chat with the driver!
+  if (state.carRide.active) {
+    if (e.code === 'KeyE') { exitCarRide(false); return; }
+    if (e.code === 'KeyT') { chatWithCarDriver(state.carRide.car, true); return; }
+    return;
+  }
 
-  document.querySelectorAll('.char-btn').forEach((b) => b.addEventListener('click', () => selectCharacter(b.dataset.char)));
-  document.getElementById('interactBtn').addEventListener('click', () => { if (state.activeAction) state.activeAction.action(); });
+  // Live 2K26 Pickup Basketball Controls (ONLY Space shoots/blocks, C Crossover, E Steal!)
+  if (state.hoops.active) {
+    if (e.code === 'Space' && !e.repeat) {
+      if (state.hoops.possession === 'player' && !state.hoops.charging) {
+        startBasketballShot();
+      } else if (state.hoops.possession === 'npc') {
+        tryBlockJump();
+      }
+      return;
+    }
+    if (e.code === 'KeyC' && state.hoops.possession === 'player') {
+      triggerCrossoverMove();
+      return;
+    }
+    if (e.code === 'KeyE' && state.hoops.possession === 'npc') {
+      tryStealBasketball();
+      return;
+    }
+  }
 
-  document.getElementById('dlgTopicBtn').addEventListener('click', () => { if (state.dialogueTopicAction) state.dialogueTopicAction(); });
-  document.getElementById('dlgPrimaryBtn').addEventListener('click', () => { if (state.dialoguePrimaryAction) state.dialoguePrimaryAction(); });
-  document.getElementById('dlgText').addEventListener('click', finishDialogueTyping);
-  document.getElementById('dlgDismissBtn').addEventListener('click', closeDialogue);
-  document.getElementById('dlgCloseBtn').addEventListener('click', closeDialogue);
+  // Riding inside a City Car: E to exit onto sidewalk, T to chat with the driver!
+  if (state.carRide.active) {
+    if (e.code === 'KeyE') { exitCarRide(false); return; }
+    if (e.code === 'KeyT') { chatWithCarDriver(state.carRide.car, true); return; }
+    return;
+  }
 
-  document.querySelectorAll('.cam-btn').forEach((b) => b.addEventListener('click', () => setCameraMode(b.dataset.cam)));
-  document.querySelectorAll('.char-btn').forEach((b) => b.addEventListener('click', () => selectCharacter(b.dataset.char)));
-  document.getElementById('interactBtn').addEventListener('click', () => { if (state.activeAction) state.activeAction.action(); });
-
-  document.getElementById('driveToggleBtn').addEventListener('click', toggleManualDrive);
-  document.getElementById('sitToggleBtn').addEventListener('click', toggleSeatInTrain);
-  document.getElementById('doorsToggleBtn').addEventListener('click', () => {
+  if (e.code === 'KeyE') {
+    if (state.activeAction) state.activeAction.action();
+  } else if (e.code === 'KeyC') {
+    toggleSeatInTrain();
+  } else if (e.code === 'KeyU') {
+    const dlg = document.getElementById('wardrobeDialog');
+    if (dlg.open && state.lockerTab === 'wardrobe') dlg.close();
+    else openWardrobe('wardrobe');
+  } else if (e.code === 'KeyB') {
+    const dlg = document.getElementById('wardrobeDialog');
+    if (dlg.open && state.lockerTab === 'shop') dlg.close();
+    else openWardrobe('shop');
+  } else if (e.code === 'KeyT' && !state.carRide.active) {
+    const dlg = document.getElementById('teleportDialog');
+    if (dlg.open) dlg.close();
+    else openTeleportDialog();
+  } else if (e.code === 'KeyF') {
+    toggleManualDrive();
+  } else if (e.code === 'KeyG') {
+    dispatchOrCallTrain();
+  } else if (e.code === 'KeyO') {
     if (isInCountyJail()) {
       announcePA('Train door controls are unavailable inside Nowhere County Jail.');
       return;
@@ -5861,209 +5646,429 @@ function detectInteractables() {
       return;
     }
     const ok = train.setDoors(!train.doorsOpen, audio);
-    if (!ok) announcePA('Stop Train 2066A before opening the sliding doors.');
-  });
-  document.getElementById('departNextBtn').addEventListener('click', dispatchOrCallTrain);
-
-  document.getElementById('openMapBtn').addEventListener('click', () => openSystemMap());
-  document.getElementById('closeMapBtn').addEventListener('click', () => document.getElementById('mapDialog').close());
-  document.getElementById('mapDialog').addEventListener('click', (e) => {
-    if (e.target === document.getElementById('mapDialog')) document.getElementById('mapDialog').close();
-  });
-
-  document.getElementById('openQuestsBtn').addEventListener('click', openQuestJournal);
-  document.getElementById('questTrackerBtn').addEventListener('click', openQuestJournal);
-  document.getElementById('closeQuestBtn').addEventListener('click', () => document.getElementById('questDialog').close());
-  document.getElementById('questDialog').addEventListener('click', (e) => {
-    if (e.target === document.getElementById('questDialog')) document.getElementById('questDialog').close();
-  });
-
-  document.getElementById('respawnStationBtn').addEventListener('click', () => respawnPlayer(false));
-  document.getElementById('restartFullBtn').addEventListener('click', () => respawnPlayer(true));
-
-  document.getElementById('openWardrobeBtn').addEventListener('click', () => openWardrobe('wardrobe'));
-  document.getElementById('openShopBtn').addEventListener('click', () => openWardrobe('shop'));
-  document.getElementById('closeWardrobeBtn').addEventListener('click', () => document.getElementById('wardrobeDialog').close());
-  document.getElementById('openTeleportBtn').addEventListener('click', openTeleportDialog);
-  document.getElementById('closeTeleportBtn').addEventListener('click', () => document.getElementById('teleportDialog').close());
-  document.getElementById('teleportDialog').addEventListener('click', (e) => {
-    if (e.target === document.getElementById('teleportDialog')) document.getElementById('teleportDialog').close();
-  });
-  document.getElementById('tpBuyMoreBtn').addEventListener('click', () => {
-    document.getElementById('teleportDialog').close();
-    openWardrobe('shop');
-  });
-  document.getElementById('tpSearchInput').addEventListener('input', (e) => {
-    state.tpSearch = e.target.value || '';
-    renderTeleportList();
-  });
-  document.querySelectorAll('.tp-filter-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      state.tpFilter = btn.dataset.tpFilter || 'all';
-      renderTeleportList();
-    });
-  });
-  document.getElementById('wardrobeDialog').addEventListener('click', (e) => {
-    if (e.target === document.getElementById('wardrobeDialog')) document.getElementById('wardrobeDialog').close();
-  });
-
-  function togglePhotoMode() {
-    state.hudHidden = !state.hudHidden;
-    document.getElementById('hudLayer').classList.toggle('is-hidden', state.hudHidden);
-    document.getElementById('restoreHudBtn').hidden = !state.hudHidden;
+    if (!ok) announcePA('Bring Train 2066A to a stop before opening doors.');
+  } else if (e.code === 'KeyL') {
+    if (isInCountyJail() || state.activeInterior || (!state.player.aboardTrain && !train.manualDrive)) return;
+    train.toggleHeadlights();
+    announcePA(`Train 2066A headlights ${train.headlightsOn ? 'ON' : 'OFF'}.`);
+  } else if (e.code === 'Space' && train.manualDrive) {
+    audio.playHorn();
+  } else if (e.code === 'KeyM') {
+    const dlg = document.getElementById('mapDialog');
+    if (dlg.open) dlg.close();
+    else openSystemMap();
+  } else if (e.code === 'KeyQ') {
+    const dlg = document.getElementById('questDialog');
+    if (dlg.open) dlg.close();
+    else openQuestJournal();
+  } else if (e.code === 'KeyH') {
+    togglePhotoMode();
+  } else if (e.code === 'Digit1') {
+    selectCharacter('noah');
+  } else if (e.code === 'Digit2') {
+    selectCharacter('maya');
+  } else if (e.code === 'Digit3') {
+    selectCharacter('kai');
+  } else if (e.code === 'Digit4') {
+    selectCharacter('zara');
+  } else if (e.code === 'Digit5') {
+    selectCharacter('devon');
+  } else if (e.code === 'Digit6') {
+    selectCharacter('astrid');
   }
+});
 
-  document.getElementById('photoModeBtn').addEventListener('click', togglePhotoMode);
-  document.getElementById('restoreHudBtn').addEventListener('click', togglePhotoMode);
-
-  const soundBtn = document.getElementById('soundBtn');
-  const soundOn = document.getElementById('soundOnIcon');
-  const soundOff = document.getElementById('soundOffIcon');
-  const audioMixerPopover = document.getElementById('audioMixerPopover');
-  const musicVolSlider = document.getElementById('musicVolSlider');
-  const sfxVolSlider = document.getElementById('sfxVolSlider');
-  const musicVolVal = document.getElementById('musicVolVal');
-  const sfxVolVal = document.getElementById('sfxVolVal');
-  const muteAllBtn = document.getElementById('muteAllBtn');
-
-  function syncAudioUI() {
-    const mPct = Math.round(audio.musicVolume * 100);
-    const sPct = Math.round(audio.sfxVolume * 100);
-    musicVolSlider.value = String(mPct);
-    sfxVolSlider.value = String(sPct);
-    musicVolVal.textContent = `${mPct}%`;
-    sfxVolVal.textContent = `${sPct}%`;
-
-    const effectivelyMuted = !audio.enabled || (mPct === 0 && sPct === 0);
-    soundBtn.classList.toggle('is-muted', effectivelyMuted);
-    soundOn.hidden = effectivelyMuted;
-    soundOff.hidden = !effectivelyMuted;
-
-    muteAllBtn.textContent = audio.enabled ? 'Audio Active · Click to Mute' : 'Audio Muted · Click to Unmute';
-    muteAllBtn.classList.toggle('is-doors-open', audio.enabled);
-    muteAllBtn.classList.toggle('is-doors-locked', !audio.enabled);
+window.addEventListener('keyup', (e) => {
+  state.keys[e.code] = false;
+  if (e.code === 'Space' && state.hoops.active && state.hoops.charging) {
+    releaseBasketballShot();
   }
+});
 
-  // Restore saved Music & SFX volumes from localStorage
-  try {
-    const savedM = localStorage.getItem('nl_music_vol');
-    const savedS = localStorage.getItem('nl_sfx_vol');
-    if (savedM !== null && Number.isFinite(Number(savedM))) audio.setMusicVolume(Number(savedM));
-    if (savedS !== null && Number.isFinite(Number(savedS))) audio.setSfxVolume(Number(savedS));
-  } catch (_) { }
-  syncAudioUI();
+let pointerDownAt = 0;
+let pointerMoved = 0;
+mountEl.addEventListener('pointerdown', (e) => {
+  if (!state.started) return;
+  state.drag.active = true;
+  state.drag.x = e.clientX;
+  state.drag.y = e.clientY;
+  pointerDownAt = performance.now();
+  pointerMoved = 0;
+});
 
-  const saveProgressBtn = document.getElementById('saveProgressBtn');
-  const saveMenuPopover = document.getElementById('saveMenuPopover');
-  const saveNowBtn = document.getElementById('saveNowBtn');
-  const resetSaveBtn = document.getElementById('resetSaveBtn');
+window.addEventListener('pointermove', (e) => {
+  if (!state.drag.active) return;
+  const dx = e.clientX - state.drag.x;
+  const dy = e.clientY - state.drag.y;
+  pointerMoved += Math.abs(dx) + Math.abs(dy);
+  state.drag.x = e.clientX;
+  state.drag.y = e.clientY;
+  state.cam.yaw -= dx * 0.0055;
+  const pitchMin = state.cameraMode === 'third' ? -0.18 : -0.75;
+  const pitchMax = state.cameraMode === 'third' ? 1.05 : 0.75;
+  state.cam.pitch = clamp(state.cam.pitch + dy * 0.0045, pitchMin, pitchMax);
+});
 
-  saveProgressBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    const nextOpen = saveMenuPopover.hidden;
-    saveMenuPopover.hidden = !nextOpen;
-    saveProgressBtn.setAttribute('aria-expanded', String(nextOpen));
-    if (nextOpen) {
-      audioMixerPopover.hidden = true;
-      soundBtn.setAttribute('aria-expanded', 'false');
-      resetConfirmArmed = false;
-      resetSaveBtn.textContent = 'Reset Saved Progress';
-      updateSaveStatusUI();
+window.addEventListener('pointerup', () => {
+  state.drag.active = false;
+  const quickClick = pointerMoved < 8 && (performance.now() - pointerDownAt) < 280;
+  if (quickClick) {
+    if (state.hoops.active) return; // Spacebar-only shooting & E to steal; mouse never interferes!
+    if (state.encounter.mode === 'fight' || state.encounter.mode === 'chase' || (state.activeInterior && state.activeInterior.interiorId === 'jail')) {
+      throwPlayerPunch();
     }
-  });
+  }
+});
 
-  saveMenuPopover.addEventListener('pointerdown', (e) => e.stopPropagation());
-  saveMenuPopover.addEventListener('click', (e) => e.stopPropagation());
+document.getElementById('inspRunBtn').addEventListener('click', startInspectorChase);
+document.getElementById('inspFightBtn').addEventListener('click', startInspectorFight);
+document.getElementById('inspBackBtn').addEventListener('click', () => {
+  closeEncounterUI();
+  announcePA('Stepped back from 2066A. Tap the silver Ticket Validator kiosk (E) to stamp your pass.');
+});
+document.getElementById('leaveCourtBtn').addEventListener('click', () => endPickupBasketball());
 
-  saveNowBtn.addEventListener('click', () => {
-    saveGameProgress(true);
-    saveMenuPopover.hidden = true;
-    saveProgressBtn.setAttribute('aria-expanded', 'false');
-  });
+mountEl.addEventListener('wheel', (e) => {
+  if (!state.started || state.cameraMode !== 'third') return;
+  state.cam.dist = clamp(state.cam.dist + e.deltaY * 0.005, 2.4, 14.0);
+}, { passive: true });
 
-  resetSaveBtn.addEventListener('click', () => {
-    if (!resetConfirmArmed) {
-      resetConfirmArmed = true;
-      resetSaveBtn.textContent = 'Click Again to Confirm Reset';
+sysMapCanvas.addEventListener('click', (e) => {
+  const rect = sysMapCanvas.getBoundingClientRect();
+  const mx = (e.clientX - rect.left) * (sysMapCanvas.width / rect.width);
+  const my = (e.clientY - rect.top) * (sysMapCanvas.height / rect.height);
+
+  // In World Map mode, let players click ANY landmark or building as well as stations!
+  if (state.mapMode === 'world') {
+    let bestLm = null, bestLmD = 15;
+    for (const lm of WORLD_MAP_LANDMARKS) {
+      const pt = worldToMapPoint(lm.x, lm.z);
+      const d = Math.hypot(mx - pt.x, my - pt.y);
+      if (d < bestLmD) { bestLmD = d; bestLm = lm; }
+    }
+    if (bestLm) {
+      updatePoiDossier({ id: bestLm.id, name: bestLm.name, x: bestLm.x, z: bestLm.z, zone: bestLm.zone, badge: 'LANDMARK', desc: bestLm.desc });
       return;
     }
-    state.started = false;
-    clearSavedGame();
-    window.location.reload();
-  });
 
-  window.addEventListener('beforeunload', () => {
-    if (state.started && !state.dead) saveGameProgress(false);
-  });
-
-  soundBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    const nextOpen = audioMixerPopover.hidden;
-    audioMixerPopover.hidden = !nextOpen;
-    soundBtn.setAttribute('aria-expanded', String(nextOpen));
-    if (nextOpen) {
-      saveMenuPopover.hidden = true;
-      saveProgressBtn.setAttribute('aria-expanded', 'false');
+    let bestBld = null, bestBldD = 11;
+    for (const b of world.buildingDoors) {
+      const pt = worldToMapPoint(b.doorX, b.doorZ);
+      const d = Math.hypot(mx - pt.x, my - pt.y);
+      if (d < bestBldD) { bestBldD = d; bestBld = b; }
     }
-  });
-
-  audioMixerPopover.addEventListener('pointerdown', (e) => e.stopPropagation());
-  audioMixerPopover.addEventListener('click', (e) => e.stopPropagation());
-
-  window.addEventListener('click', () => {
-    if (!audioMixerPopover.hidden) {
-      audioMixerPopover.hidden = true;
-      soundBtn.setAttribute('aria-expanded', 'false');
+    if (bestBld) {
+      const cat = getBuildingCategory(bestBld.interiorId);
+      const nearSt = getNearestStation(bestBld.doorZ);
+      updatePoiDossier({
+        id: bestBld.id,
+        name: bestBld.name,
+        x: bestBld.doorX,
+        z: bestBld.doorZ,
+        zone: nearSt.name.toUpperCase(),
+        badge: cat.tag,
+        desc: `Enterable building near ${nearSt.name}. Step through the street doors to explore its interior, interact with props & NPCs, or ride the 5-floor elevator.`
+      });
+      return;
     }
-    if (!saveMenuPopover.hidden) {
-      saveMenuPopover.hidden = true;
-      saveProgressBtn.setAttribute('aria-expanded', 'false');
-      resetConfirmArmed = false;
-      resetSaveBtn.textContent = 'Reset Saved Progress';
-    }
-  });
+  }
 
-  musicVolSlider.addEventListener('input', () => {
-    const v = Number(musicVolSlider.value) / 100;
-    if (!audio.enabled && v > 0) audio.setEnabled(true);
-    audio.setMusicVolume(v);
-    try { localStorage.setItem('nl_music_vol', String(v)); } catch (_) { }
-    syncAudioUI();
-  });
+  let best = null, bestD = 34;
+  for (const n of MAP_NODES) {
+    const d = Math.hypot(mx - n.x, my - n.y);
+    if (d < bestD) { bestD = d; best = n; }
+  }
+  if (best) updateStationDossier(best.id);
+});
 
-  sfxVolSlider.addEventListener('input', () => {
-    const v = Number(sfxVolSlider.value) / 100;
-    if (!audio.enabled && v > 0) audio.setEnabled(true);
-    audio.setSfxVolume(v);
-    try { localStorage.setItem('nl_sfx_vol', String(v)); } catch (_) { }
-    syncAudioUI();
-  });
+document.getElementById('dossierRideBtn').addEventListener('click', () => {
+  if (isInCountyJail()) {
+    announcePA('Cannot board Train 2066A from inside Nowhere County Jail — escape first!');
+    return;
+  }
+  const st = getStationById(state.selectedMapStationId);
+  document.getElementById('mapDialog').close();
+  if (!boardTrainCabin()) return;
+  train.dispatchToStation(st.id, audio);
+  updateDriveButtonUI();
+  announcePA(`Nowhere Transportation 2066A departing express for ${st.name}.`);
+});
 
-  muteAllBtn.addEventListener('click', () => {
-    audio.setEnabled(!audio.enabled);
-    syncAudioUI();
-  });
+const initialSave = readSavedGame();
+if (initialSave) {
+  const doneCount = initialSave.quests && initialSave.quests.state
+    ? Object.values(initialSave.quests.state).filter((q) => q.status === 'completed').length
+    : 0;
+  const cr = initialSave.quests ? (initialSave.quests.credits || 0) : 0;
+  const totalQ = Object.keys(QUEST_DEFS).length;
+  document.getElementById('enterTicketKicker').textContent = `SAVED AT ${(initialSave.locationName || 'HIT AVENUE').toUpperCase()} · ${cr} CR · ${doneCount}/${totalQ} QUESTS`;
+  document.getElementById('enterTicketLabel').textContent = 'Continue Saved Journey';
+  document.getElementById('newGameBtn').hidden = false;
+}
 
-  const elevCloseBtn = document.getElementById('elevCloseBtn');
-  if (elevCloseBtn) elevCloseBtn.addEventListener('click', closeElevatorPanel);
-
-  const carChatBtn = document.getElementById('carChatBtn');
-  if (carChatBtn) carChatBtn.addEventListener('click', () => { if (state.carRide.active) chatWithCarDriver(state.carRide.car, true); });
-  const carExitBtn = document.getElementById('carExitBtn');
-  if (carExitBtn) carExitBtn.addEventListener('click', () => exitCarRide(false));
-
-  const closeStockBtn = document.getElementById('closeStockBtn');
-  if (closeStockBtn) closeStockBtn.addEventListener('click', closeAllActivities);
-  const closeBeatPadBtn = document.getElementById('closeBeatPadBtn');
-  if (closeBeatPadBtn) closeBeatPadBtn.addEventListener('click', closeAllActivities);
-  const closeArcadeBtn = document.getElementById('closeArcadeBtn');
-  if (closeArcadeBtn) closeArcadeBtn.addEventListener('click', closeAllActivities);
-  const arcadeHitBtn = document.getElementById('arcadeHitBtn');
-  if (arcadeHitBtn) arcadeHitBtn.addEventListener('click', hitArcadeReflex);
-
-  initWardrobeUI();
+document.getElementById('enterStationBtn').addEventListener('click', () => {
+  const saved = readSavedGame();
+  if (saved) applySavedGame(saved);
+  state.started = true;
+  document.getElementById('titleOverlay').hidden = true;
+  if (state.activeInterior && state.activeInterior.interiorId === 'jail' && state.jail.imprisoned) {
+    audio.setMusicTrack('jail');
+  } else if ((state.activeInterior ? state.activeInterior.returnZ : state.player.pos.z) >= TUNNEL_Z_END - 12) {
+    audio.setMusicTrack('northstar');
+  } else {
+    audio.setMusicTrack('main');
+  }
+  audio.start();
+  audio.playDoorChime(true);
   updateQuestTrackerUI();
   updateHealthUI();
   updateEnergyUI();
-  updateSaveStatusUI();
-  requestAnimationFrame(animate);
+  announcePA(saved
+    ? `Welcome back to ${saved.locationName || 'the Nowhere Line'}! Progress restored.`
+    : 'Welcome to Hit Avenue. Talk to Elena (E), customize outfits (U), or press M for the 8-stop Map.');
+});
+
+document.getElementById('newGameBtn').addEventListener('click', () => {
+  clearSavedGame();
+  state.started = true;
+  document.getElementById('titleOverlay').hidden = true;
+  audio.start();
+  audio.playDoorChime(true);
+  updateQuestTrackerUI();
+  updateHealthUI();
+  updateEnergyUI();
+  updateSaveStatusUI(null);
+  announcePA('Started a fresh journey at Hit Avenue. Talk to Elena (E) or press M for the Map.');
+});
+
+document.querySelectorAll('.char-btn').forEach((b) => b.addEventListener('click', () => selectCharacter(b.dataset.char)));
+document.getElementById('interactBtn').addEventListener('click', () => { if (state.activeAction) state.activeAction.action(); });
+
+document.getElementById('dlgTopicBtn').addEventListener('click', () => { if (state.dialogueTopicAction) state.dialogueTopicAction(); });
+document.getElementById('dlgPrimaryBtn').addEventListener('click', () => { if (state.dialoguePrimaryAction) state.dialoguePrimaryAction(); });
+document.getElementById('dlgText').addEventListener('click', finishDialogueTyping);
+document.getElementById('dlgDismissBtn').addEventListener('click', closeDialogue);
+document.getElementById('dlgCloseBtn').addEventListener('click', closeDialogue);
+
+document.querySelectorAll('.cam-btn').forEach((b) => b.addEventListener('click', () => setCameraMode(b.dataset.cam)));
+document.querySelectorAll('.char-btn').forEach((b) => b.addEventListener('click', () => selectCharacter(b.dataset.char)));
+document.getElementById('interactBtn').addEventListener('click', () => { if (state.activeAction) state.activeAction.action(); });
+
+document.getElementById('driveToggleBtn').addEventListener('click', toggleManualDrive);
+document.getElementById('sitToggleBtn').addEventListener('click', toggleSeatInTrain);
+document.getElementById('doorsToggleBtn').addEventListener('click', () => {
+  if (isInCountyJail()) {
+    announcePA('Train door controls are unavailable inside Nowhere County Jail.');
+    return;
+  }
+  if (state.activeInterior || (!state.player.aboardTrain && !train.manualDrive)) {
+    announcePA('Step aboard Nowhere Transportation 2066A to operate the sliding doors.');
+    return;
+  }
+  const ok = train.setDoors(!train.doorsOpen, audio);
+  if (!ok) announcePA('Stop Train 2066A before opening the sliding doors.');
+});
+document.getElementById('departNextBtn').addEventListener('click', dispatchOrCallTrain);
+
+document.getElementById('respawnStationBtn').addEventListener('click', () => respawnPlayer(false));
+document.getElementById('restartFullBtn').addEventListener('click', () => respawnPlayer(true));
+
+document.getElementById('openMapBtn').addEventListener('click', () => openSystemMap());
+document.getElementById('closeMapBtn').addEventListener('click', () => document.getElementById('mapDialog').close());
+document.getElementById('mapDialog').addEventListener('click', (e) => {
+  if (e.target === document.getElementById('mapDialog')) document.getElementById('mapDialog').close();
+});
+
+document.getElementById('openQuestsBtn').addEventListener('click', openQuestJournal);
+document.getElementById('questTrackerBtn').addEventListener('click', openQuestJournal);
+document.getElementById('closeQuestBtn').addEventListener('click', () => document.getElementById('questDialog').close());
+document.getElementById('questDialog').addEventListener('click', (e) => {
+  if (e.target === document.getElementById('questDialog')) document.getElementById('questDialog').close();
+});
+
+document.getElementById('openWardrobeBtn').addEventListener('click', () => openWardrobe('wardrobe'));
+document.getElementById('openShopBtn').addEventListener('click', () => openWardrobe('shop'));
+document.getElementById('closeWardrobeBtn').addEventListener('click', () => document.getElementById('wardrobeDialog').close());
+document.getElementById('openTeleportBtn').addEventListener('click', openTeleportDialog);
+document.getElementById('closeTeleportBtn').addEventListener('click', () => document.getElementById('teleportDialog').close());
+document.getElementById('teleportDialog').addEventListener('click', (e) => {
+  if (e.target === document.getElementById('teleportDialog')) document.getElementById('teleportDialog').close();
+});
+document.getElementById('tpBuyMoreBtn').addEventListener('click', () => {
+  document.getElementById('teleportDialog').close();
+  openWardrobe('shop');
+});
+document.getElementById('tpSearchInput').addEventListener('input', (e) => {
+  state.tpSearch = e.target.value || '';
+  renderTeleportList();
+});
+document.querySelectorAll('.tp-filter-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    state.tpFilter = btn.dataset.tpFilter || 'all';
+    renderTeleportList();
+  });
+});
+document.getElementById('wardrobeDialog').addEventListener('click', (e) => {
+  if (e.target === document.getElementById('wardrobeDialog')) document.getElementById('wardrobeDialog').close();
+});
+
+function togglePhotoMode() {
+  state.hudHidden = !state.hudHidden;
+  document.getElementById('hudLayer').classList.toggle('is-hidden', state.hudHidden);
+  document.getElementById('restoreHudBtn').hidden = !state.hudHidden;
+}
+
+document.getElementById('photoModeBtn').addEventListener('click', togglePhotoMode);
+document.getElementById('restoreHudBtn').addEventListener('click', togglePhotoMode);
+
+const soundBtn = document.getElementById('soundBtn');
+const soundOn = document.getElementById('soundOnIcon');
+const soundOff = document.getElementById('soundOffIcon');
+const audioMixerPopover = document.getElementById('audioMixerPopover');
+const musicVolSlider = document.getElementById('musicVolSlider');
+const sfxVolSlider = document.getElementById('sfxVolSlider');
+const musicVolVal = document.getElementById('musicVolVal');
+const sfxVolVal = document.getElementById('sfxVolVal');
+const muteAllBtn = document.getElementById('muteAllBtn');
+
+function syncAudioUI() {
+  const mPct = Math.round(audio.musicVolume * 100);
+  const sPct = Math.round(audio.sfxVolume * 100);
+  musicVolSlider.value = String(mPct);
+  sfxVolSlider.value = String(sPct);
+  musicVolVal.textContent = `${mPct}%`;
+  sfxVolVal.textContent = `${sPct}%`;
+
+  const effectivelyMuted = !audio.enabled || (mPct === 0 && sPct === 0);
+  soundBtn.classList.toggle('is-muted', effectivelyMuted);
+  soundOn.hidden = effectivelyMuted;
+  soundOff.hidden = !effectivelyMuted;
+
+  muteAllBtn.textContent = audio.enabled ? 'Audio Active · Click to Mute' : 'Audio Muted · Click to Unmute';
+  muteAllBtn.classList.toggle('is-doors-open', audio.enabled);
+  muteAllBtn.classList.toggle('is-doors-locked', !audio.enabled);
+}
+
+// Restore saved Music & SFX volumes from localStorage
+try {
+  const savedM = localStorage.getItem('nl_music_vol');
+  const savedS = localStorage.getItem('nl_sfx_vol');
+  if (savedM !== null && Number.isFinite(Number(savedM))) audio.setMusicVolume(Number(savedM));
+  if (savedS !== null && Number.isFinite(Number(savedS))) audio.setSfxVolume(Number(savedS));
+} catch (_) { }
+syncAudioUI();
+
+const saveProgressBtn = document.getElementById('saveProgressBtn');
+const saveMenuPopover = document.getElementById('saveMenuPopover');
+const saveNowBtn = document.getElementById('saveNowBtn');
+const resetSaveBtn = document.getElementById('resetSaveBtn');
+
+saveProgressBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  const nextOpen = saveMenuPopover.hidden;
+  saveMenuPopover.hidden = !nextOpen;
+  saveProgressBtn.setAttribute('aria-expanded', String(nextOpen));
+  if (nextOpen) {
+    audioMixerPopover.hidden = true;
+    soundBtn.setAttribute('aria-expanded', 'false');
+    resetConfirmArmed = false;
+    resetSaveBtn.textContent = 'Reset Saved Progress';
+    updateSaveStatusUI();
+  }
+});
+
+saveMenuPopover.addEventListener('pointerdown', (e) => e.stopPropagation());
+saveMenuPopover.addEventListener('click', (e) => e.stopPropagation());
+
+saveNowBtn.addEventListener('click', () => {
+  saveGameProgress(true);
+  saveMenuPopover.hidden = true;
+  saveProgressBtn.setAttribute('aria-expanded', 'false');
+});
+
+resetSaveBtn.addEventListener('click', () => {
+  if (!resetConfirmArmed) {
+    resetConfirmArmed = true;
+    resetSaveBtn.textContent = 'Click Again to Confirm Reset';
+    return;
+  }
+  state.started = false;
+  clearSavedGame();
+  window.location.reload();
+});
+
+window.addEventListener('beforeunload', () => {
+  if (state.started && !state.dead) saveGameProgress(false);
+});
+
+soundBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  const nextOpen = audioMixerPopover.hidden;
+  audioMixerPopover.hidden = !nextOpen;
+  soundBtn.setAttribute('aria-expanded', String(nextOpen));
+  if (nextOpen) {
+    saveMenuPopover.hidden = true;
+    saveProgressBtn.setAttribute('aria-expanded', 'false');
+  }
+});
+
+audioMixerPopover.addEventListener('pointerdown', (e) => e.stopPropagation());
+audioMixerPopover.addEventListener('click', (e) => e.stopPropagation());
+
+window.addEventListener('click', () => {
+  if (!audioMixerPopover.hidden) {
+    audioMixerPopover.hidden = true;
+    soundBtn.setAttribute('aria-expanded', 'false');
+  }
+  if (!saveMenuPopover.hidden) {
+    saveMenuPopover.hidden = true;
+    saveProgressBtn.setAttribute('aria-expanded', 'false');
+    resetConfirmArmed = false;
+    resetSaveBtn.textContent = 'Reset Saved Progress';
+  }
+});
+
+musicVolSlider.addEventListener('input', () => {
+  const v = Number(musicVolSlider.value) / 100;
+  if (!audio.enabled && v > 0) audio.setEnabled(true);
+  audio.setMusicVolume(v);
+  try { localStorage.setItem('nl_music_vol', String(v)); } catch (_) { }
+  syncAudioUI();
+});
+
+sfxVolSlider.addEventListener('input', () => {
+  const v = Number(sfxVolSlider.value) / 100;
+  if (!audio.enabled && v > 0) audio.setEnabled(true);
+  audio.setSfxVolume(v);
+  try { localStorage.setItem('nl_sfx_vol', String(v)); } catch (_) { }
+  syncAudioUI();
+});
+
+muteAllBtn.addEventListener('click', () => {
+  audio.setEnabled(!audio.enabled);
+  syncAudioUI();
+});
+
+const elevCloseBtn = document.getElementById('elevCloseBtn');
+if (elevCloseBtn) elevCloseBtn.addEventListener('click', closeElevatorPanel);
+
+const carChatBtn = document.getElementById('carChatBtn');
+if (carChatBtn) carChatBtn.addEventListener('click', () => { if (state.carRide.active) chatWithCarDriver(state.carRide.car, true); });
+const carExitBtn = document.getElementById('carExitBtn');
+if (carExitBtn) carExitBtn.addEventListener('click', () => exitCarRide(false));
+
+const closeStockBtn = document.getElementById('closeStockBtn');
+if (closeStockBtn) closeStockBtn.addEventListener('click', closeAllActivities);
+const closeBeatPadBtn = document.getElementById('closeBeatPadBtn');
+if (closeBeatPadBtn) closeBeatPadBtn.addEventListener('click', closeAllActivities);
+const closeArcadeBtn = document.getElementById('closeArcadeBtn');
+if (closeArcadeBtn) closeArcadeBtn.addEventListener('click', closeAllActivities);
+const arcadeHitBtn = document.getElementById('arcadeHitBtn');
+if (arcadeHitBtn) arcadeHitBtn.addEventListener('click', hitArcadeReflex);
+
+initWardrobeUI();
+updateQuestTrackerUI();
+updateHealthUI();
+updateEnergyUI();
+updateSaveStatusUI();
+requestAnimationFrame(animate);
