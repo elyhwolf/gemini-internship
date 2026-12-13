@@ -10,7 +10,7 @@
   <meta name="description"
     content="Explore a 12-station 3D light-rail open world with two walkable cities, interactive people, story quests, a live schematic train map, and drivable Nowhere Transportation 2066A.">
   <link rel="icon" type="image/svg+xml" href="/nowhere-line/assets/favicon.svg">
-  <link rel="stylesheet" href="/nowhere-line/style.css?v=20261212-v60">
+  <link rel="stylesheet" href="/nowhere-line/style.css?v=20261212-v62">
 </head>
 
 <body>
@@ -822,24 +822,30 @@
     </div>
   </div>
 
-  <!-- Live 3D Interactive Activity HUD (Archery, Bowling, Swimming, Fishing, Axe, Snowball, Drone, Snowman, Coin, Foghorn) -->
+  <!-- Diegetic In-World Activity Overlay (Frameless Game-Native Meter & Minimal Score Strip) -->
   <div id="liveActivityHud" class="live-act-hud" hidden>
-    <div class="live-act-top">
-      <div>
-        <div class="live-act-kicker" id="liveActKicker">LIVE 3D ACTIVITY</div>
-        <div class="live-act-title" id="liveActTitle">Orchard Archery</div>
-      </div>
-      <div class="live-act-score" id="liveActScore">SCORE 0</div>
-      <button type="button" class="live-act-exit" id="exitLiveActBtn">EXIT (ESC)</button>
+    <div class="live-act-bar">
+      <span class="live-act-stripe" aria-hidden="true"></span>
+      <span class="live-act-title" id="liveActTitle">Orchard Archery</span>
+      <span class="live-act-sep" aria-hidden="true"></span>
+      <span class="live-act-score" id="liveActScore">0 PTS</span>
+      <button type="button" class="live-act-exit" id="exitLiveActBtn">ESC</button>
     </div>
-    <div class="live-act-meter-wrap" id="liveActMeterWrap">
-      <div class="live-act-meter-track">
-        <div class="live-act-sweet" id="liveActSweet"></div>
-        <div class="live-act-meter-fill" id="liveActMeterFill"></div>
+
+    <div class="live-act-gauge-dock">
+      <div class="live-act-callout" id="liveActStatus"></div>
+      <div class="live-act-meter-wrap" id="liveActMeterWrap">
+        <div class="live-act-meter-track">
+          <div class="live-act-ticks" aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span>
+          </div>
+          <div class="live-act-sweet" id="liveActSweet"></div>
+          <div class="live-act-meter-fill" id="liveActMeterFill"></div>
+          <div class="live-act-needle" id="liveActNeedle"></div>
+        </div>
       </div>
-      <div class="live-act-status" id="liveActStatus">Hold SPACE to draw bow, release to fire!</div>
+      <div class="live-act-controls" id="liveActControls">A/D Aim &middot; Hold SPACE &middot; ESC Leave</div>
     </div>
-    <div class="live-act-controls" id="liveActControls">A/D Aim &middot; Hold SPACE Shoot &middot; ESC Exit</div>
   </div>
 
   <!-- Dream Alley Interactive Watercolor Easel -->
@@ -919,7 +925,7 @@
     <div class="vinyl-body" id="vinylList"></div>
   </dialog>
 
-  <script type="module" src="/nowhere-line/js/main.js?v=20261212-v61"></script>
+  <script type="module" src="/nowhere-line/js/main.js?v=20261212-v62"></script>
 </body>
 
 </html>

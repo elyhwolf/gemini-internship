@@ -2325,19 +2325,33 @@ function triggerInteriorProp(prop) {
    ============================================================================ */
 const playableModals = initPlayableActivityModals({ audio, announcePA });
 
-function syncLiveActHud({ kicker, title, scoreText, status, controls, showMeter = true, meter = 0, sweetLeft = 72, sweetWidth = 16 }) {
+function setLiveMeterVisual(val) {
+  const pct = `${Math.round(clamp(val, 0, 1) * 100)}%`;
+  const fill = document.getElementById('liveActMeterFill');
+  if (fill) fill.style.width = pct;
+  const needle = document.getElementById('liveActNeedle');
+  if (needle) needle.style.left = pct;
+}
+
+function syncLiveActHud({ theme, title, scoreText, status, controls, showMeter = true, meter = 0, sweetLeft = 72, sweetWidth = 16 }) {
   const hud = document.getElementById('liveActivityHud');
   if (!hud) return;
   hud.hidden = false;
-  if (kicker !== undefined) document.getElementById('liveActKicker').textContent = kicker;
-  if (title !== undefined) document.getElementById('liveActTitle').textContent = title;
-  if (scoreText !== undefined) document.getElementById('liveActScore').textContent = scoreText;
-  if (status !== undefined) document.getElementById('liveActStatus').textContent = status;
-  if (controls !== undefined) document.getElementById('liveActControls').textContent = controls;
+  if (theme) {
+    hud.classList.remove('theme-archery', 'theme-bowling', 'theme-range', 'theme-water');
+    hud.classList.add(theme);
+  }
+  const titleEl = document.getElementById('liveActTitle');
+  const scoreEl = document.getElementById('liveActScore');
+  const statusEl = document.getElementById('liveActStatus');
+  const controlsEl = document.getElementById('liveActControls');
+  if (title !== undefined && titleEl) titleEl.textContent = title;
+  if (scoreText !== undefined && scoreEl) scoreEl.textContent = scoreText;
+  if (status !== undefined && statusEl) statusEl.textContent = status;
+  if (controls !== undefined && controlsEl) controlsEl.textContent = controls;
   const wrap = document.getElementById('liveActMeterWrap');
   if (wrap) wrap.hidden = !showMeter;
-  const fill = document.getElementById('liveActMeterFill');
-  if (fill) fill.style.width = `${Math.round(clamp(meter, 0, 1) * 100)}%`;
+  setLiveMeterVisual(meter);
   const sweet = document.getElementById('liveActSweet');
   if (sweet) {
     sweet.style.left = `${sweetLeft}%`;
@@ -2376,11 +2390,11 @@ function startLiveActivity(kind, opts = {}) {
     audio.playWaterSplash();
     world.spawnWaterRipple(state.player.pos.x, p.waterY + 0.08, state.player.pos.z, p.color || '#2dd4bf');
     syncLiveActHud({
-      kicker: 'INTERACTIVE SWIMMING',
+      theme: 'theme-water',
       title: p.name || 'Rooftop Pool',
-      scoreText: 'HP & ENERGY 100%',
-      status: 'Swimming! Move freely around the pool or press SPACE to splash.',
-      controls: 'WASD Swim · SPACE Splash Stroke · E / ESC Climb Out',
+      scoreText: 'SWIMMING',
+      status: '',
+      controls: 'WASD Swim · SPACE Splash · E / ESC Out',
       showMeter: false
     });
   } else if (kind === 'archery') {
@@ -2391,11 +2405,11 @@ function startLiveActivity(kind, opts = {}) {
     rig.setActivityProp('bow');
     world.setRangeGuide(true, 29.42, 1.15, -14.0, 0);
     syncLiveActHud({
-      kicker: 'HIT AVENUE · LIVE 3D ARCHERY',
-      title: 'Orchard Archery Range',
-      scoreText: 'SCORE 0',
-      status: 'Aim left/right across the 3 targets, hold SPACE to draw bow, release in the gold zone!',
-      controls: 'A/D Aim Targets · Hold SPACE Draw & Release Shoot · ESC Exit',
+      theme: 'theme-archery',
+      title: 'Orchard Archery',
+      scoreText: '0 PTS',
+      status: '',
+      controls: 'A/D Aim · Hold SPACE Draw · ESC Leave',
       showMeter: true, meter: 0, sweetLeft: 74, sweetWidth: 16
     });
   } else if (kind === 'axe-throw') {
@@ -2406,11 +2420,11 @@ function startLiveActivity(kind, opts = {}) {
     rig.setActivityProp('axe');
     world.setRangeGuide(true, 25.86, 1.25, 2146, 0);
     syncLiveActHud({
-      kicker: 'PINECREST RIDGE · LIVE 3D AXE THROW',
+      theme: 'theme-range',
       title: 'Timber Axe Range',
-      scoreText: 'SCORE 0',
-      status: 'Hold SPACE to wind up the timber axe, release in the gold zone for a dead-center stick!',
-      controls: 'A/D Aim · Hold SPACE Wind Up & Release Throw · ESC Exit',
+      scoreText: '0 PTS',
+      status: '',
+      controls: 'A/D Aim · Hold SPACE Throw · ESC Leave',
       showMeter: true, meter: 0, sweetLeft: 72, sweetWidth: 16
     });
   } else if (kind === 'snowball') {
@@ -2421,11 +2435,11 @@ function startLiveActivity(kind, opts = {}) {
     rig.setActivityProp('snowball');
     world.setRangeGuide(true, -19.2, 1.25, 2504, 0);
     syncLiveActHud({
-      kicker: 'MOUNTAIN TERRAIN · LIVE 3D TARGETS',
-      title: 'Alpine Snowball Range',
-      scoreText: 'SCORE 0',
-      status: 'Aim with A/D, hold SPACE to pack & wind up a snowball, release to pitch!',
-      controls: 'A/D Aim · Hold SPACE Wind Up & Release Throw · ESC Exit',
+      theme: 'theme-range',
+      title: 'Alpine Targets',
+      scoreText: '0 PTS',
+      status: '',
+      controls: 'A/D Aim · Hold SPACE Pitch · ESC Leave',
       showMeter: true, meter: 0, sweetLeft: 70, sweetWidth: 18
     });
   } else if (kind === 'bowling') {
@@ -2436,11 +2450,11 @@ function startLiveActivity(kind, opts = {}) {
     rig.setActivityProp('bowling');
     world.setBowlingGuide(true, 0);
     syncLiveActHud({
-      kicker: 'NOWHERE STRIKE · LANE 1',
-      title: 'Interactive 3D Bowling',
-      scoreText: 'PINS 0 · ROLL 1',
-      status: 'Line up on Lane 1 with A/D, hold SPACE to swing back, release in gold for a Strike!',
-      controls: 'A/D Position & Aim · Hold SPACE Backswing & Release Roll · ESC Exit',
+      theme: 'theme-bowling',
+      title: 'Lane 1 Bowling',
+      scoreText: '0 PINS',
+      status: '',
+      controls: 'A/D Line Up · Hold SPACE Roll · ESC Leave',
       showMeter: true, meter: 0, sweetLeft: 74, sweetWidth: 16
     });
   } else if (kind === 'fish-harbor' || kind === 'fish-aurora') {
@@ -2457,11 +2471,11 @@ function startLiveActivity(kind, opts = {}) {
     world.spawnWaterRipple(bx, by + 0.04, bz, '#38bdf8');
     audio.playWaterSplash();
     syncLiveActHud({
-      kicker: isAurora ? 'AURORA OVERLOOK · MYTHIC FISHING' : 'HARBOR PIER · LIVE FISHING',
-      title: isAurora ? 'Luminous Aurora Trout Fishing' : 'Harbor Bay Fishing',
-      scoreText: 'CATCHES 0',
-      status: 'Line cast! Watch the red bobber on the water and wait for a bite...',
-      controls: 'Tap SPACE Quickly When Fish Bites · ESC Pack Rod',
+      theme: 'theme-water',
+      title: isAurora ? 'Aurora Pier Fishing' : 'Harbor Fishing',
+      scoreText: '0 CAUGHT',
+      status: 'LINE CAST',
+      controls: 'Tap SPACE on Bite · ESC Pack Rod',
       showMeter: true, meter: 0, sweetLeft: 0, sweetWidth: 0
     });
   } else if (kind === 'cyber-drone') {
@@ -2757,8 +2771,7 @@ function updateLiveActivity(dt) {
     la.meter += la.meterDir * dt * 1.18;
     if (la.meter >= 1) { la.meter = 1; la.meterDir = -1; }
     if (la.meter <= 0.08) { la.meter = 0.08; la.meterDir = 1; }
-    const fill = document.getElementById('liveActMeterFill');
-    if (fill) fill.style.width = `${Math.round(la.meter * 100)}%`;
+    setLiveMeterVisual(la.meter);
   }
 
   if (la.kind === 'archery') {
@@ -2801,8 +2814,7 @@ function updateLiveActivity(dt) {
     } else {
       la.fishTimer -= dt;
       la.fishProgress = Math.max(0, la.fishProgress - dt * 0.24);
-      const fill = document.getElementById('liveActMeterFill');
-      if (fill) fill.style.width = `${Math.round(la.fishProgress * 100)}%`;
+      setLiveMeterVisual(la.fishProgress);
       if (la.fishTimer <= 0 || la.fishProgress <= 0) {
         la.fishPhase = 'wait';
         la.fishTimer = 2.4 + Math.random() * 2.2;

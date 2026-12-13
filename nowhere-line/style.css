@@ -4220,127 +4220,211 @@ button {
 
 
 /* ============================================================================
-   LIVE 3D INTERACTIVE ACTIVITY HUD & PLAYABLE MINIGAME DIALOGS (v59)
+   DIEGETIC IN-WORLD ACTIVITY OVERLAY & THEMED METERS (v62)
+   Matches Nowhere Line's sharp 2px architectural plaques & 2K26 frameless gauge
    ============================================================================ */
 .live-act-hud {
   position: fixed;
-  left: 50%;
-  bottom: 24px;
-  transform: translateX(-50%);
-  width: min(560px, 92vw);
-  background: rgba(10, 15, 26, 0.92);
-  border: 1px solid rgba(56, 189, 248, 0.45);
-  border-radius: 12px;
-  padding: 14px 18px;
-  color: #f8fafc;
-  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.62);
-  backdrop-filter: blur(10px);
+  inset: 0;
+  pointer-events: none;
   z-index: 48;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  --act-accent: #ffae34;
+  --act-fill-a: #d97706;
+  --act-fill-b: #facc15;
 }
 
 .live-act-hud[hidden] {
   display: none !important;
 }
 
-.live-act-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+/* Activity-Native Palettes (Zero Generic AI Cyan Cards!) */
+.live-act-hud.theme-archery {
+  --act-accent: #d97706;
+  --act-fill-a: #92400e;
+  --act-fill-b: #f59e0b;
 }
 
-.live-act-kicker {
-  font-family: var(--font-mono);
-  font-size: 0.62rem;
-  letter-spacing: 0.14em;
-  color: #38bdf8;
-  text-transform: uppercase;
+.live-act-hud.theme-bowling {
+  --act-accent: #ec4899;
+  --act-fill-a: #be185d;
+  --act-fill-b: #fbbf24;
+}
+
+.live-act-hud.theme-range {
+  --act-accent: #ef4444;
+  --act-fill-a: #991b1b;
+  --act-fill-b: #f97316;
+}
+
+.live-act-hud.theme-water {
+  --act-accent: #2dd4bf;
+  --act-fill-a: #0f766e;
+  --act-fill-b: #34d399;
+}
+
+/* Minimal Architectural Top Score Strip (matches .station-plaque) */
+.live-act-bar {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  height: 36px;
+  padding: 0 10px 0 0;
+  background: linear-gradient(180deg, rgba(13, 16, 22, 0.94) 0%, rgba(8, 10, 14, 0.96) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 2px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.65);
+}
+
+.live-act-stripe {
+  width: 4px;
+  height: 100%;
+  background: var(--act-accent);
+  flex-shrink: 0;
 }
 
 .live-act-title {
   font-family: var(--font-display);
-  font-size: 1.15rem;
+  font-size: 0.96rem;
   font-weight: 700;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #f8fafc;
+}
+
+.live-act-sep {
+  width: 1px;
+  height: 16px;
+  background: rgba(255, 255, 255, 0.16);
 }
 
 .live-act-score {
-  margin-left: auto;
   font-family: var(--font-mono);
   font-size: 0.78rem;
   font-weight: 700;
-  color: #fbbf24;
-  background: rgba(251, 191, 36, 0.14);
-  border: 1px solid rgba(251, 191, 36, 0.42);
-  padding: 5px 11px;
-  border-radius: 6px;
+  letter-spacing: 0.08em;
+  color: var(--act-accent);
 }
 
 .live-act-exit {
+  margin-left: 4px;
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: 0.66rem;
   font-weight: 700;
-  color: #e2e8f0;
-  background: rgba(30, 41, 59, 0.9);
-  border: 1px solid rgba(148, 163, 184, 0.35);
-  padding: 6px 11px;
-  border-radius: 6px;
+  letter-spacing: 0.08em;
+  color: #cbd5e1;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 2px;
+  padding: 3px 8px;
   cursor: pointer;
 }
 
 .live-act-exit:hover {
-  background: rgba(239, 68, 68, 0.25);
-  border-color: rgba(248, 113, 113, 0.65);
+  background: rgba(239, 68, 68, 0.28);
+  border-color: rgba(248, 113, 113, 0.7);
+  color: #fff;
+}
+
+/* Frameless Bottom-Center Diegetic Meter (Zero Card Box!) */
+.live-act-gauge-dock {
+  position: absolute;
+  left: 50%;
+  bottom: 34px;
+  transform: translateX(-50%);
+  width: min(360px, 84vw);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+}
+
+.live-act-callout {
+  font-family: var(--font-display);
+  font-size: 0.94rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: #fefce8;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.92), 0 0 2px rgba(0, 0, 0, 0.95);
+  text-align: center;
+  min-height: 1.2em;
 }
 
 .live-act-meter-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+  width: 100%;
 }
 
 .live-act-meter-track {
   position: relative;
-  height: 14px;
-  background: rgba(15, 23, 42, 0.95);
-  border: 1px solid rgba(148, 163, 184, 0.3);
-  border-radius: 999px;
-  overflow: hidden;
+  height: 11px;
+  background: rgba(8, 10, 14, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 1px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.75);
+  overflow: visible;
+}
+
+.live-act-ticks {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: space-between;
+  padding: 0 18%;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.live-act-ticks span {
+  width: 1px;
+  height: 100%;
+  background: rgba(255, 255, 255, 0.2);
 }
 
 .live-act-sweet {
   position: absolute;
-  top: 0;
-  bottom: 0;
+  top: -2px;
+  bottom: -2px;
   left: 72%;
   width: 16%;
-  background: rgba(250, 204, 21, 0.34);
+  background: rgba(250, 204, 21, 0.32);
   border-left: 2px solid #facc15;
   border-right: 2px solid #facc15;
+  box-shadow: 0 0 10px rgba(250, 204, 21, 0.45);
   z-index: 2;
 }
 
 .live-act-meter-fill {
   height: 100%;
   width: 0%;
-  background: linear-gradient(90deg, #38bdf8, #34d399, #facc15, #f97316);
-  transition: width 0.03s linear;
+  background: linear-gradient(90deg, var(--act-fill-a), var(--act-fill-b));
+  transition: width 0.025s linear;
 }
 
-.live-act-status {
-  font-size: 0.84rem;
-  color: #cbd5e1;
+.live-act-needle {
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  left: 0%;
+  width: 3px;
+  transform: translateX(-50%);
+  background: #ffffff;
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.9), 0 0 3px #000;
+  z-index: 4;
 }
 
 .live-act-controls {
   font-family: var(--font-mono);
-  font-size: 0.68rem;
-  letter-spacing: 0.06em;
-  color: #94a3b8;
+  font-size: 0.64rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: rgba(241, 245, 249, 0.86);
   text-transform: uppercase;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.95);
 }
 
 .easel-dialog, .claw-dialog, .lens-dialog, .vinyl-dialog {
