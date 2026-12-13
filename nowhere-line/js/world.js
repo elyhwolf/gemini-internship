@@ -1830,7 +1830,7 @@ export function buildWorld(root) {
   landmarksGroup.add(new Mesh3D(geoCylinder(0.45, 0.48, 0.88, 12), actWoodMat).setPos(20.1, 0.70, 5.4));
   landmarksGroup.add(new Mesh3D(geoSphere(0.18, 8, 6), actAmberGlow).setPos(18.5, 2.88, 6.5));
 
-  // b) Hit Avenue Speed Chess & Checkers Park Tables (x=16.5, z=-10.5)
+  // b) Hit Avenue Speed Chess & Checkers Park Tables (x=16.5, z=-10.5) + 3D Chess Opponent Arthur (~1000 ELO)!
   [-1.6, 1.6].forEach((oz) => {
     landmarksGroup.add(new Mesh3D(geoCylinder(0.22, 0.28, 0.82, 10), actStoneMat).setPos(16.5, 0.42, -10.5 + oz));
     landmarksGroup.add(new Mesh3D(geoBox(1.35, 0.12, 1.35), actStoneMat).setPos(16.5, 0.86, -10.5 + oz));
@@ -1838,6 +1838,11 @@ export function buildWorld(root) {
     landmarksGroup.add(new Mesh3D(geoBox(0.42, 0.05, 0.42), actWhiteMat).setPos(16.3, 0.95, -10.7 + oz));
     landmarksGroup.add(new Mesh3D(geoBox(0.42, 0.05, 0.42), actWhiteMat).setPos(16.7, 0.95, -10.3 + oz));
   });
+  // Seated 3D Park Chess Opponent (Arthur) waiting at the stone table
+  const chessNpc = makeCarExitDriver('#92400e');
+  chessNpc.root.visible = true;
+  chessNpc.root.setPos(17.65, -0.18, -12.1).setRot(0, -Math.PI * 0.5, 0);
+  landmarksGroup.add(chessNpc.root);
 
   // c) Orchard Archery Target Range (x=27.5, z=-14.0)
   [-2.2, 0, 2.2].forEach((oz) => {
@@ -1911,43 +1916,43 @@ export function buildWorld(root) {
 
   const outdoorActivities = [
     // Hit Avenue (right past the east brick ramp!)
-    { id: 'act-hit-cider', x: 18.5, z: 6.5, radius: 3.4, mood: 'is-seat', kind: 'cider-press', label: 'Press Fresh Autumn Cider (+100% HP/Energy & +25 CR)' },
-    { id: 'act-hit-chess', x: 16.5, z: -10.5, radius: 3.4, mood: 'is-quest', kind: 'speed-chess', label: 'Play Park Speed Chess Match (+CR)' },
-    { id: 'act-hit-archery', x: 27.0, z: -14.0, radius: 3.6, mood: 'is-quest', kind: 'archery', label: 'Shoot Autumn Orchard Archery Range (+CR)' },
-    { id: 'act-hit-busker', x: 19.0, z: -22.0, radius: 3.5, mood: 'is-kiosk', kind: 'busker-stage', label: 'Perform Acoustic Busker Set (+CR Tips)' },
+    { id: 'act-hit-cider', x: 18.5, z: 6.5, radius: 3.4, mood: 'is-seat', kind: 'cider-press', label: 'Press Fresh Autumn Cider (+100% HP/Energy)' },
+    { id: 'act-hit-chess', x: 16.5, z: -10.5, radius: 3.6, mood: 'is-quest', kind: 'speed-chess', label: 'Play Park Chess vs. Arthur (~1000 ELO)' },
+    { id: 'act-hit-archery', x: 27.0, z: -14.0, radius: 3.6, mood: 'is-quest', kind: 'archery', label: 'Shoot Autumn Orchard Archery Range' },
+    { id: 'act-hit-busker', x: 19.0, z: -22.0, radius: 3.5, mood: 'is-kiosk', kind: 'busker-stage', label: 'Perform Acoustic Busker Set' },
     // Amber Crossing
-    { id: 'act-amber-scope', x: 18.5, z: 348, radius: 3.2, mood: 'is-kiosk', kind: 'telescope', label: 'Gaze Through Brass Valley Telescope (+35 CR)' },
-    { id: 'act-amber-vinyl', x: 18.5, z: 372, radius: 3.2, mood: 'is-quest', kind: 'vinyl-dig', label: 'Crate-Dig for Rare Vintage Vinyl (+CR)' },
+    { id: 'act-amber-scope', x: 18.5, z: 348, radius: 3.2, mood: 'is-kiosk', kind: 'telescope', label: 'Gaze Through Brass Valley Telescope' },
+    { id: 'act-amber-vinyl', x: 18.5, z: 372, radius: 3.2, mood: 'is-quest', kind: 'vinyl-dig', label: 'Crate-Dig for Rare Vintage Vinyl' },
     // Dream Alley
-    { id: 'act-dream-yuzu', x: 14.5, z: 706, radius: 3.2, mood: 'is-seat', kind: 'yuzu-stand', label: 'Drink Fresh Yuzu Lemonade (+100% Energy & +25 CR)' },
-    { id: 'act-dream-paint', x: 18.5, z: 736, radius: 3.2, mood: 'is-quest', kind: 'easel-paint', label: 'Paint Valley Landscape on Easel (+45 CR)' },
+    { id: 'act-dream-yuzu', x: 14.5, z: 706, radius: 3.2, mood: 'is-seat', kind: 'yuzu-stand', label: 'Drink Fresh Yuzu Lemonade (+100% Energy)' },
+    { id: 'act-dream-paint', x: 18.5, z: 736, radius: 3.2, mood: 'is-quest', kind: 'easel-paint', label: 'Paint Valley Landscape on Easel' },
     // Harbor Pier
-    { id: 'act-harbor-horn', x: 22.0, z: 1094, radius: 3.2, mood: 'is-train', kind: 'foghorn', label: 'Sound Harbor Foghorn & Spot Ferries (+35 CR)' },
+    { id: 'act-harbor-horn', x: 22.0, z: 1094, radius: 3.2, mood: 'is-train', kind: 'foghorn', label: 'Sound Harbor Foghorn & Spot Ferries' },
     { id: 'act-harbor-roll', x: 16.5, z: 1068, radius: 3.2, mood: 'is-seat', kind: 'lobster-roll', label: 'Order Fresh Pier Lobster Roll (+100% HP/Energy)' },
     // Downtown Central
-    { id: 'act-dt-fountain', x: 42.0, z: 1485, radius: 3.8, mood: 'is-quest', kind: 'fountain-wish', label: 'Toss Lucky Coin into Central Fountain (+CR)' },
+    { id: 'act-dt-fountain', x: 42.0, z: 1485, radius: 3.8, mood: 'is-quest', kind: 'fountain-wish', label: 'Toss Lucky Coin into Central Fountain' },
     { id: 'act-dt-taco', x: 30.5, z: 1435, radius: 3.4, mood: 'is-seat', kind: 'street-food', label: 'Grab Hot Pretzel & Street Tacos (+100% HP/Energy)' },
     // Midtown Plaza
-    { id: 'act-mid-piano', x: 31.5, z: 1794, radius: 3.2, mood: 'is-kiosk', kind: 'street-piano', label: 'Play Midtown Street Piano (+CR Tips)' },
+    { id: 'act-mid-piano', x: 31.5, z: 1794, radius: 3.2, mood: 'is-kiosk', kind: 'street-piano', label: 'Play Midtown Street Piano' },
     { id: 'act-mid-gelato', x: 31.5, z: 1814, radius: 3.2, mood: 'is-seat', kind: 'gelato', label: 'Order Double Espresso Gelato (+100% Energy)' },
     // Pinecrest Ridge
-    { id: 'act-pine-axe', x: 24.8, z: 2146, radius: 3.5, mood: 'is-quest', kind: 'axe-throw', label: 'Throw Timber Axe at Pine Target (+CR)' },
+    { id: 'act-pine-axe', x: 24.8, z: 2146, radius: 3.5, mood: 'is-quest', kind: 'axe-throw', label: 'Throw Timber Axe at Pine Target' },
     { id: 'act-pine-camp', x: 24, z: 2162, radius: 3.2, mood: 'is-seat', kind: 'campfire', label: 'Strum Acoustic Guitar by Campfire (+100% Energy)' },
     // Mountain Terrain
-    { id: 'act-mtn-snowman', x: -16.5, z: 2518, radius: 3.2, mood: 'is-quest', kind: 'snowman', label: 'Sculpt Giant Alpine Snowman (+45 CR)' },
+    { id: 'act-mtn-snowman', x: -16.5, z: 2518, radius: 3.2, mood: 'is-quest', kind: 'snowman', label: 'Sculpt Giant Alpine Snowman' },
     { id: 'act-mtn-bonfire', x: -15, z: 2532, radius: 3.1, mood: 'is-seat', kind: 'bonfire', label: 'Warm Up & Roast Marshmallows (+100% HP/Energy)' },
-    { id: 'act-mtn-targets', x: -15, z: 2504, radius: 3.4, mood: 'is-quest', kind: 'snowball', label: 'Throw Snowball at Alpine Target Range (+30 CR)' },
+    { id: 'act-mtn-targets', x: -15, z: 2504, radius: 3.4, mood: 'is-quest', kind: 'snowball', label: 'Throw Snowball at Alpine Target Range' },
     // Northstar Gateway, Skybridge Plaza, Starlight Ave & Aurora Terminus
-    { id: 'act-ns-drone', x: 14.5, z: 3112, radius: 3.5, mood: 'is-quest', kind: 'cyber-drone', label: 'Fly Cyber-Drone Through Neon Gate (+CR)' },
-    { id: 'act-sky-dj', x: 14.5, z: 3356, radius: 3.4, mood: 'is-kiosk', kind: 'street-dj', label: 'Drop Live Skybridge Synth Set (+CR Tips)' },
-    { id: 'act-star-claw', x: 30.5, z: 3516, radius: 3.3, mood: 'is-quest', kind: 'cyber-claw', label: 'Play Starlight Cyber-Claw Capsule (+CR Prize)' },
-    { id: 'act-aurora-obs', x: 18.5, z: 4194, radius: 3.4, mood: 'is-kiosk', kind: 'aurora-obs', label: 'Log Aurora Borealis Spectrum (+85 CR)' }
+    { id: 'act-ns-drone', x: 14.5, z: 3112, radius: 3.5, mood: 'is-quest', kind: 'cyber-drone', label: 'Fly Cyber-Drone Through Neon Gate' },
+    { id: 'act-sky-dj', x: 14.5, z: 3356, radius: 3.4, mood: 'is-kiosk', kind: 'street-dj', label: 'Drop Live Skybridge Synth Set' },
+    { id: 'act-star-claw', x: 30.5, z: 3516, radius: 3.3, mood: 'is-quest', kind: 'cyber-claw', label: 'Play Starlight Cyber-Claw Capsule' },
+    { id: 'act-aurora-obs', x: 18.5, z: 4194, radius: 3.4, mood: 'is-kiosk', kind: 'aurora-obs', label: 'Log Aurora Borealis Spectrum' }
   ];
   if (harborFishingSpawned) {
-    outdoorActivities.push({ id: 'act-harbor-fish', x: 28.0, z: 1080, radius: 3.2, mood: 'is-kiosk', kind: 'fish-harbor', label: 'Cast Fishing Line into Harbor Bay (+CR)' });
+    outdoorActivities.push({ id: 'act-harbor-fish', x: 28.0, z: 1080, radius: 3.2, mood: 'is-kiosk', kind: 'fish-harbor', label: 'Cast Fishing Line into Harbor Bay' });
   }
   if (auroraFishingSpawned) {
-    outdoorActivities.push({ id: 'act-aurora-fish', x: 31.5, z: 4200, radius: 3.2, mood: 'is-kiosk', kind: 'fish-aurora', label: 'MYTHIC: Fish for Luminous Aurora Trout (+CR)' });
+    outdoorActivities.push({ id: 'act-aurora-fish', x: 31.5, z: 4200, radius: 3.2, mood: 'is-kiosk', kind: 'fish-aurora', label: 'MYTHIC: Fish for Luminous Aurora Trout' });
   }
 
   root.add(landmarksGroup);

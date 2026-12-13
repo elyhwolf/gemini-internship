@@ -3863,6 +3863,198 @@ button {
   font-size: 11px;
   color: #94a3b8;
 }
+
+/* =========================================================================
+   PLAYABLE HIT AVENUE PARK CHESS BOARD (~1000 ELO NPC)
+   ========================================================================= */
+.chess-dialog-wide {
+  max-width: 860px;
+  width: min(94vw, 860px);
+}
+.chess-sheet {
+  padding: 0;
+  overflow: hidden;
+  background: linear-gradient(155deg, #111827 0%, #090d16 100%);
+  border: 1px solid rgba(217, 119, 6, 0.36);
+}
+.chess-turn-pill {
+  padding: 6px 12px;
+  border-radius: 3px;
+  background: rgba(245, 158, 11, 0.16);
+  border: 1px solid rgba(245, 158, 11, 0.48);
+  color: #fef3c7;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+.chess-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 470px) minmax(240px, 1fr);
+  gap: 20px;
+  padding: 20px;
+  align-items: start;
+}
+.chess-board-wrap {
+  padding: 10px;
+  border-radius: 6px;
+  background: linear-gradient(145deg, #3b2618, #24160e);
+  border: 2px solid rgba(217, 119, 6, 0.45);
+  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.55);
+}
+.chess-board {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  aspect-ratio: 1 / 1;
+  width: 100%;
+  border-radius: 2px;
+  overflow: hidden;
+}
+.chess-sq {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  user-select: none;
+}
+.chess-sq.is-light { background: #e8d5b7; }
+.chess-sq.is-dark { background: #8f603f; }
+.chess-sq.is-last { box-shadow: inset 0 0 0 3px rgba(250, 204, 21, 0.72); }
+.chess-sq.is-selected { background: #d97706 !important; }
+.chess-sq.is-check { background: #dc2626 !important; }
+.chess-sq.is-legal::after {
+  content: '';
+  position: absolute;
+  width: 28%;
+  height: 28%;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.38);
+  pointer-events: none;
+}
+.chess-sq.is-legal-capture::after {
+  content: '';
+  position: absolute;
+  inset: 6%;
+  border-radius: 50%;
+  border: 4px solid rgba(220, 38, 38, 0.78);
+  background: transparent;
+  pointer-events: none;
+}
+.chess-piece {
+  width: 84%;
+  height: 84%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.chess-piece svg {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
+}
+.chess-piece.is-w svg {
+  fill: #f8fafc;
+  stroke: #1e293b;
+  color: #1e293b;
+}
+.chess-piece.is-b svg {
+  fill: #18181b;
+  stroke: #e2e8f0;
+  color: #f8fafc;
+}
+.chess-side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.chess-npc-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 5px;
+  background: rgba(15, 23, 42, 0.78);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+}
+.chess-npc-badge {
+  width: 38px;
+  height: 38px;
+  border-radius: 4px;
+  background: linear-gradient(135deg, #d97706, #92400e);
+  color: #fff;
+  font-family: var(--font-mono);
+  font-weight: 800;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.chess-npc-card strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 15px;
+  color: #f8fafc;
+}
+.chess-npc-card span {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: #94a3b8;
+}
+.chess-banter {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 4px;
+  background: rgba(245, 158, 11, 0.1);
+  border-left: 3px solid #f59e0b;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #fef3c7;
+}
+.chess-cap-box, .chess-moves-box {
+  padding: 9px 11px;
+  border-radius: 4px;
+  background: rgba(2, 6, 23, 0.6);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+}
+.chess-cap-box > span, .chess-moves-box > span {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  color: #94a3b8;
+  margin-bottom: 5px;
+}
+.chess-cap-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  min-height: 22px;
+}
+.chess-cap-row .chess-piece {
+  width: 20px;
+  height: 20px;
+}
+.chess-moves-list {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: #cbd5e1;
+  max-height: 92px;
+  overflow-y: auto;
+  line-height: 1.5;
+}
+.chess-actions {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 10px;
+  margin-top: 2px;
+}
+@media (max-width: 780px) {
+  .chess-layout { grid-template-columns: 1fr; }
+}
 .locker-subhead {
   display: flex;
   align-items: baseline;

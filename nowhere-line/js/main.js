@@ -1,5 +1,6 @@
 import { TransitAudio } from './audio.js?v=48';
 import { OUTFIT_PRESETS, PLAYER_PROFILES, createCommuterCrowd, createHumanRig } from './characters.js?v=54';
+import { PIECE_SVGS, ParkChessGame } from './chess.js?v=56';
 import { Node3D, Renderer3D, clamp, lerp } from './gl.js?v=48';
 import { QUEST_DEFS, QuestManager } from './quests.js?v=48';
 import { LightRail2066A } from './train.js?v=48';
@@ -21,7 +22,7 @@ import {
   getNearestStation,
   getStationById,
   isInAnyTunnel
-} from './world.js?v=55';
+} from './world.js?v=56';
 
 const CAM_MODES = ['third', 'first'];
 
@@ -3240,6 +3241,154 @@ function openTeleportDialog() {
 }
 
 /* ============================================================================
+   PLAYABLE HIT AVENUE PARK CHESS (~1000 ELO NPC — ARTHUR)
+   ============================================================================ */
+const parkChess = new ParkChessGame();
+let chessSelected = null;
+let chessLegalMoves = [];
+let chessAiTimer = null;
+
+function setChessBanter(msg) {
+  const el = document.getElementById('chessBanter');
+  if (el) el.textContent = msg;
+}
+
+function renderParkChessBoard() {
+  const boardEl = document.getElementById('chessBoard');
+  const turnEl = document.getElementById('chessTurnPill');
+  const capW = document.getElementById('chessCapWhite');
+  const capB = document.getElementById('chessCapBlack');
+  const movesEl = document.getElementById('chessMovesList');
+  if (!boardEl) return;
+
+  if (turnEl) {
+    if (parkChess.status === 'checkmate-w') turnEl.textContent = 'CHECKMATE · YOU WIN!';
+    else if (parkChess.status === 'checkmate-b') turnEl.textContent = 'CHECKMATE · ARTHUR WINS';
+    else if (parkChess.status === 'stalemate') turnEl.textContent = 'STALEMATE · DRAW';
+    else if (parkChess.turn === 'w') turnEl.textContent = parkChess.isInCheck(parkChess.board, 'w') ? 'CHECK! YOUR MOVE' : 'YOUR MOVE (WHITE)';
+    else turnEl.textContent = 'ARTHUR IS THINKING...';
+  }
+
+  const inCheckKing = parkChess.isInCheck(parkChess.board, parkChess.turn)
+    ? parkChess.findKing(parkChess.board, parkChess.turn)
+    : null;
+
+  boardEl.innerHTML = '';
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const sq = document.createElement('button');
+      sq.type = 'button';
+      const isLight = (r + c) % 2 === 0;
+      let cls = `chess-sq ${isLight ? 'is-light' : 'is-dark'}`;
+      if (parkChess.lastMove && ((parkChess.lastMove.fr === r && parkChess.lastMove.fc === c) || (parkChess.lastMove.tr === r && parkChess.lastMove.tc === c))) {
+        cls += ' is-last';
+      }
+      if (chessSelected && chessSelected.r === r && chessSelected.c === c) cls += ' is-selected';
+      if (inCheckKing && inCheckKing.r === r && inCheckKing.c === c) cls += ' is-check';
+      const legalTarget = chessLegalMoves.find((m) => m.tr === r && m.tc === c);
+      if (legalTarget) {
+        cls += parkChess.board[r][c] ? ' is-legal-capture' : ' is-legal';
+      }
+      sq.className = cls;
+
+      const piece = parkChess.board[r][c];
+      if (piece) {
+        sq.innerHTML = `<span class="chess-piece is-${piece[0]}">${PIECE_SVGS[piece[1]]}</span>`;
+      }
+
+      sq.addEventListener('click', () => onChessSquareClick(r, c));
+      boardEl.appendChild(sq);
+    }
+  }
+
+  if (capW) capW.innerHTML = parkChess.capturedByWhite.map((p) => `<span class="chess-piece is-${p[0]}">${PIECE_SVGS[p[1]]}</span>`).join('');
+  if (capB) capB.innerHTML = parkChess.capturedByBlack.map((p) => `<span class="chess-piece is-${p[0]}">${PIECE_SVGS[p[1]]}</span>`).join('');
+  if (movesEl) {
+    const pairs = [];
+    for (let i = 0; i < parkChess.history.length; i += 2) {
+      pairs.push(`${Math.floor(i / 2) + 1}. ${parkChess.history[i]}${parkChess.history[i + 1] ? '  ' + parkChess.history[i + 1] : ''}`);
+    }
+    movesEl.textContent = pairs.length ? pairs.join('   ') : 'No moves yet — White moves first.';
+  }
+}
+
+function onChessSquareClick(r, c) {
+  if (parkChess.status !== 'playing' || parkChess.turn !== 'w') return;
+
+  const move = chessLegalMoves.find((m) => m.tr === r && m.tc === c);
+  if (move) {
+    parkChess.makeMove(move);
+    chessSelected = null;
+    chessLegalMoves = [];
+    audio.playValidatorBeep();
+    renderParkChessBoard();
+
+    if (parkChess.status === 'checkmate-w') {
+      audio.playServiceBell();
+      setChessBanter('"Checkmate! Tip of the cap — you outplayed me cleanly!"');
+      announcePA('Checkmate! You defeated Park Regular Arthur (~1000 ELO) at Hit Avenue Chess!');
+      return;
+    }
+    if (parkChess.status === 'stalemate') {
+      setChessBanter('"Stalemate! A fair draw under the autumn maples."');
+      return;
+    }
+
+    setChessBanter('"Hmm, interesting line... let me see..."');
+    if (chessAiTimer) clearTimeout(chessAiTimer);
+    chessAiTimer = setTimeout(() => {
+      const npcMove = parkChess.chooseNpcMove();
+      if (npcMove) {
+        parkChess.makeMove(npcMove);
+        audio.playValidatorBeep();
+      }
+      renderParkChessBoard();
+      if (parkChess.status === 'checkmate-b') {
+        setChessBanter('"Checkmate! Good game — fancy a rematch?"');
+      } else if (parkChess.status === 'stalemate') {
+        setChessBanter('"Stalemate! Tough battle."');
+      } else if (parkChess.isInCheck(parkChess.board, 'w')) {
+        setChessBanter('"Check! Watch your King."');
+      } else {
+        const quips = [
+          '"Your turn! Careful with that diagonal."',
+          '"Solid move — let’s see how you handle this."',
+          '"I’ve been playing at Hit Avenue tables for ten years. Your move!"',
+          '"Not bad! What’s your plan now?"'
+        ];
+        setChessBanter(quips[parkChess.history.length % quips.length]);
+      }
+    }, 420);
+    return;
+  }
+
+  const piece = parkChess.board[r][c];
+  if (piece && piece[0] === 'w') {
+    chessSelected = { r, c };
+    chessLegalMoves = parkChess.getLegalMovesForSquare(r, c);
+  } else {
+    chessSelected = null;
+    chessLegalMoves = [];
+  }
+  renderParkChessBoard();
+}
+
+function openParkChess(resetMatch = false) {
+  if (state.dead) return;
+  clearHeldKeys();
+  if (chessAiTimer) { clearTimeout(chessAiTimer); chessAiTimer = null; }
+  if (resetMatch || parkChess.status !== 'playing') {
+    parkChess.reset();
+    chessSelected = null;
+    chessLegalMoves = [];
+    setChessBanter('"Grab a seat by the maples! You play White — make your opening move."');
+  }
+  renderParkChessBoard();
+  const dlg = document.getElementById('chessDialog');
+  if (dlg && !dlg.open) dlg.showModal();
+}
+
+/* ============================================================================
    HUD, DIALOGUE, QUESTS & INTERACTIVE SCHEMATIC MAP
    ============================================================================ */
 function announcePA(text) {
@@ -4141,121 +4290,71 @@ function detectInteractables() {
                 : 'Toasted marshmallows by the Alpine Bonfire! Health & Sprint Energy 100% restored.');
             } else if (act.kind === 'snowball') {
               const bullseye = Math.random() > 0.35;
-              const reward = bullseye ? 35 : 15;
-              quests.credits += reward;
-              updateQuestTrackerUI();
               audio.playBowlingStrike();
               announcePA(bullseye
-                ? `BULLSEYE!! Smashed the center alpine target with a snowball! (+${reward} CR)`
-                : `Nice throw! Clipped the outer ring at Mountain Target Range (+${reward} CR)`);
+                ? 'BULLSEYE!! Smashed the center alpine target with a snowball!'
+                : 'Nice throw! Clipped the outer ring at the Mountain Target Range.');
             } else if (act.kind === 'fish-harbor' || act.kind === 'fish-aurora') {
               const catches = act.kind === 'fish-aurora'
-                ? [
-                  { name: 'Luminous Aurora Trout', cr: 75 },
-                  { name: 'Arctic Silver Salmon', cr: 55 },
-                  { name: 'Iridescent Glacial Koi', cr: 110 },
-                  { name: 'Sunken Compass Relic', cr: 140 }
-                ]
-                : [
-                  { name: 'Harbor Striped Bass', cr: 45 },
-                  { name: 'Atlantic Silver Salmon', cr: 60 },
-                  { name: 'Golden Pier Snapper', cr: 85 },
-                  { name: 'Antique Sea-Glass Bottle', cr: 115 }
-                ];
+                ? ['Luminous Aurora Trout', 'Arctic Silver Salmon', 'Iridescent Glacial Koi', 'Sunken Compass Relic']
+                : ['Harbor Striped Bass', 'Atlantic Silver Salmon', 'Golden Pier Snapper', 'Antique Sea-Glass Bottle'];
               const caught = catches[Math.floor(Math.random() * catches.length)];
-              quests.credits += caught.cr;
-              updateQuestTrackerUI();
               audio.playWaterSplash();
               audio.playServiceBell();
-              announcePA(`Reeled in a ${caught.name}! (+${caught.cr} CR)`);
+              announcePA(`Reeled in a ${caught} and released it back into the bay!`);
             } else if (act.kind === 'cider-press' || act.kind === 'yuzu-stand' || act.kind === 'lobster-roll' || act.kind === 'street-food' || act.kind === 'gelato') {
               state.hp = 100;
               state.energy = 100;
               state.exhausted = false;
               updateHealthUI();
               updateEnergyUI();
-              const bonusCr = (act.kind === 'cider-press' || act.kind === 'yuzu-stand') ? 25 : 0;
-              if (bonusCr > 0) {
-                quests.credits += bonusCr;
-                updateQuestTrackerUI();
-              }
               audio.playServiceBell();
               const msgs = {
-                'cider-press': 'Pressed a mug of warm spiced Hit Avenue apple cider! HP & Energy 100% restored (+25 CR).',
-                'yuzu-stand': 'Sipped fresh Dream Alley yuzu lemonade beside the sanctuary! Energy 100% restored (+25 CR).',
+                'cider-press': 'Pressed a mug of warm spiced Hit Avenue apple cider! HP & Energy 100% restored.',
+                'yuzu-stand': 'Sipped fresh Dream Alley yuzu lemonade beside the sanctuary! Energy 100% restored.',
                 'lobster-roll': 'Enjoyed a buttered Harbor Pier lobster roll! Health & Sprint Energy 100% restored.',
                 'street-food': 'Grabbed hot street tacos & a salted pretzel on Nowhere Blvd! HP & Energy 100% restored.',
                 'gelato': 'Double espresso gelato at Midtown Plaza! Sprint Energy 100% supercharged.'
               };
               announcePA(msgs[act.kind]);
             } else if (act.kind === 'speed-chess') {
-              const win = Math.random() > 0.3;
-              const cr = win ? 45 : 20;
-              quests.credits += cr;
-              updateQuestTrackerUI();
-              audio.playValidatorBeep();
-              announcePA(win ? `CHECKMATE in 18 moves at Hit Avenue Park! (+${cr} CR)` : `Hard-fought speed chess draw! (+${cr} CR)`);
+              openParkChess(false);
             } else if (act.kind === 'archery' || act.kind === 'axe-throw') {
               const bull = Math.random() > 0.35;
-              const cr = act.kind === 'axe-throw' ? (bull ? 55 : 25) : (bull ? 45 : 20);
-              quests.credits += cr;
-              updateQuestTrackerUI();
               audio.playBowlingStrike();
               announcePA(act.kind === 'axe-throw'
-                ? (bull ? `DEAD-CENTER BULLSEYE! Split the Pinecrest log target! (+${cr} CR)` : `Solid timber axe stick in the outer ring! (+${cr} CR)`)
-                : (bull ? `GOLD-RING BULLSEYE at the Hit Avenue Orchard Archery Range! (+${cr} CR)` : `Clean arrow shot on the orchard target! (+${cr} CR)`));
+                ? (bull ? 'DEAD-CENTER BULLSEYE! Split the Pinecrest log target!' : 'Solid timber axe stick in the outer ring!')
+                : (bull ? 'GOLD-RING BULLSEYE at the Hit Avenue Orchard Archery Range!' : 'Clean arrow shot on the orchard target!'));
             } else if (act.kind === 'busker-stage' || act.kind === 'street-piano' || act.kind === 'street-dj') {
-              const cr = act.kind === 'street-dj' ? (60 + Math.floor(Math.random() * 35)) : (40 + Math.floor(Math.random() * 25));
-              quests.credits += cr;
-              updateQuestTrackerUI();
               audio.playSynthChord(act.kind === 'street-dj' ? 'dj' : 'jazz');
               const msgs = {
-                'busker-stage': `Commuters cheered for your Hit Avenue acoustic set! Collected +${cr} CR in tips.`,
-                'street-piano': `Played a showstopping jazz riff on the Midtown Street Piano! Earned +${cr} CR in tips.`,
-                'street-dj': `Dropped a live holographic synth mix at Skybridge Plaza! Crowd tipped +${cr} CR!`
+                'busker-stage': 'Commuters stopped and cheered for your Hit Avenue acoustic set!',
+                'street-piano': 'Played a showstopping jazz riff on the Midtown Street Piano!',
+                'street-dj': 'Dropped a live holographic synth mix at Skybridge Plaza!'
               };
               announcePA(msgs[act.kind]);
             } else if (act.kind === 'telescope' || act.kind === 'foghorn' || act.kind === 'easel-paint' || act.kind === 'snowman' || act.kind === 'aurora-obs') {
               const table = {
-                'telescope': { cr: 35, sfx: 'bell', msg: 'Spotted Train 2066A gliding across the valley through the Amber Brass Telescope! (+35 CR)' },
-                'foghorn': { cr: 35, sfx: 'horn', msg: 'Sounded the Harbor Pier foghorn — three passing ferries answered back! (+35 CR)' },
-                'easel-paint': { cr: 45, sfx: 'bell', msg: 'Painted a bright summer watercolor of Dream Alley Valley! Sold to a commuter (+45 CR).' },
-                'snowman': { cr: 45, sfx: 'bell', msg: 'Sculpted a giant scarf-wearing Alpine Snowman at Mountain Terrain! (+45 CR)' },
-                'aurora-obs': { cr: 85, sfx: 'dj', msg: 'Logged a rare emerald-violet Aurora Borealis solar wave at Aurora Terminus! (+85 CR)' }
+                'telescope': { sfx: 'bell', msg: 'Spotted Train 2066A gliding across the valley through the Amber Brass Telescope!' },
+                'foghorn': { sfx: 'horn', msg: 'Sounded the Harbor Pier foghorn — three passing ferries answered back!' },
+                'easel-paint': { sfx: 'bell', msg: 'Painted a bright summer watercolor of Dream Alley Valley on the park easel!' },
+                'snowman': { sfx: 'bell', msg: 'Sculpted a giant scarf-wearing Alpine Snowman at Mountain Terrain!' },
+                'aurora-obs': { sfx: 'dj', msg: 'Logged a rare emerald-violet Aurora Borealis solar wave at Aurora Terminus!' }
               }[act.kind];
-              quests.credits += table.cr;
-              updateQuestTrackerUI();
               if (table.sfx === 'horn') audio.playHorn();
               else if (table.sfx === 'dj') audio.playSynthChord('dj');
               else audio.playServiceBell();
               announcePA(table.msg);
             } else if (act.kind === 'vinyl-dig' || act.kind === 'fountain-wish' || act.kind === 'cyber-drone' || act.kind === 'cyber-claw') {
               const pools = {
-                'vinyl-dig': [
-                  { label: 'Original 1978 Nowhere Jazz LP', cr: 45 },
-                  { label: 'Mint First-Pressing Midnight Synth Vinyl', cr: 85 },
-                  { label: 'Signed Hit Avenue Acoustic 7-Inch', cr: 60 }
-                ],
-                'fountain-wish': [
-                  { label: 'Lucky Fountain Wish Sparkle', cr: 35 },
-                  { label: 'Golden Transit Token Refund', cr: 95 },
-                  { label: 'Downtown Jackpot Ripple', cr: 120 }
-                ],
-                'cyber-drone': [
-                  { label: 'Clean Neon Ring Pass', cr: 55 },
-                  { label: 'Supersonic Barrel-Roll Run', cr: 90 }
-                ],
-                'cyber-claw': [
-                  { label: 'Mini Neon Train 2066A Capsule', cr: 50 },
-                  { label: 'Golden Capybara Plush Capsule', cr: 110 },
-                  { label: 'Ultra-Rare Holographic Starlight Figure', cr: 150 }
-                ]
+                'vinyl-dig': ['Found an Original 1978 Nowhere Jazz LP in the crate!', 'Spotted a Mint First-Pressing Midnight Synth Vinyl!', 'Flipped past a Signed Hit Avenue Acoustic 7-Inch!'],
+                'fountain-wish': ['Your coin sparkled down into the Central Fountain!', 'A bright golden ripple shimmered across the fountain!', 'Made a wish at the Downtown Central Fountain!'],
+                'cyber-drone': ['Flew a clean neon ring pass through the Northstar Gate!', 'Pulled off a supersonic barrel-roll through the Cyber-Drone Gate!'],
+                'cyber-claw': ['Grabbed a Mini Neon Train 2066A Capsule from the claw!', 'Won a Golden Capybara Plush Capsule!', 'Snagged an Ultra-Rare Holographic Starlight Figure!']
               }[act.kind];
               const pick = pools[Math.floor(Math.random() * pools.length)];
-              quests.credits += pick.cr;
-              updateQuestTrackerUI();
               audio.playSynthChord('dj');
-              announcePA(`${pick.label}! (+${pick.cr} CR)`);
+              announcePA(pick);
             }
           }
         };
@@ -4520,6 +4619,7 @@ function animate(now) {
     || document.getElementById('questDialog').open
     || document.getElementById('wardrobeDialog').open
     || document.getElementById('teleportDialog').open
+    || document.getElementById('chessDialog').open
     || state.elevatorOpen
     || state.elevatorRide.active
     || Boolean(state.activityOpen)
@@ -6058,6 +6158,12 @@ document.getElementById('openShopBtn').addEventListener('click', () => openWardr
 document.getElementById('closeWardrobeBtn').addEventListener('click', () => document.getElementById('wardrobeDialog').close());
 document.getElementById('openTeleportBtn').addEventListener('click', openTeleportDialog);
 document.getElementById('closeTeleportBtn').addEventListener('click', () => document.getElementById('teleportDialog').close());
+document.getElementById('closeChessBtn').addEventListener('click', () => document.getElementById('chessDialog').close());
+document.getElementById('chessLeaveBtn').addEventListener('click', () => document.getElementById('chessDialog').close());
+document.getElementById('chessNewGameBtn').addEventListener('click', () => openParkChess(true));
+document.getElementById('chessDialog').addEventListener('click', (e) => {
+  if (e.target === document.getElementById('chessDialog')) document.getElementById('chessDialog').close();
+});
 document.getElementById('teleportDialog').addEventListener('click', (e) => {
   if (e.target === document.getElementById('teleportDialog')) document.getElementById('teleportDialog').close();
 });
