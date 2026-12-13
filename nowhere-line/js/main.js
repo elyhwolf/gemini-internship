@@ -1,8 +1,8 @@
-import { TransitAudio } from './audio.js?v=36';
-import { OUTFIT_PRESETS, PLAYER_PROFILES, createCommuterCrowd, createHumanRig } from './characters.js?v=36';
-import { Node3D, Renderer3D, clamp, lerp } from './gl.js?v=36';
-import { QUEST_DEFS, QuestManager } from './quests.js?v=36';
-import { LightRail2066A } from './train.js?v=36';
+import { TransitAudio } from './audio.js?v=37';
+import { OUTFIT_PRESETS, PLAYER_PROFILES, createCommuterCrowd, createHumanRig } from './characters.js?v=37';
+import { Node3D, Renderer3D, clamp, lerp } from './gl.js?v=37';
+import { QUEST_DEFS, QuestManager } from './quests.js?v=37';
+import { LightRail2066A } from './train.js?v=37';
 import {
   LOOP_SHIFT_Z,
   LOOP_WRAP_NORTH_Z,
@@ -21,7 +21,7 @@ import {
   getNearestStation,
   getStationById,
   isInAnyTunnel
-} from './world.js?v=36';
+} from './world.js?v=37';
 
 const CAM_MODES = ['third', 'first'];
 
@@ -1053,20 +1053,29 @@ function getSurfaceHeight(x, z, curY, currentlyAboard) {
     h = Math.max(h, PLATFORM_Y);
   }
 
-  // Off-Station East Landmarks & Walkable Ramps (Hit Ave Orchard, Amber Gazebo, Dream Alley Capybara Zoo, Pinecrest Lookout!)
+  // Universal Smooth Walkable Ramps for ALL Stations with openEast or openWest (Hit Ave, Amber, Dream Alley, Harbor, Downtown, Midtown, Pinecrest, Mountain Terrain, Northstar, Aurora!)
+  for (const st of STATION_SPECS) {
+    if (Math.abs(z - st.z) > 13.5) continue;
+    if (st.openEast && x >= 6.8 && x <= 10.8) {
+      const targetBase = (st.id === 'harbor-pier' || st.id === 'aurora-terminus') ? 0.42 : 0.16;
+      h = Math.max(h, lerp(PLATFORM_Y, targetBase, clamp((x - 6.8) / 4.0, 0, 1)));
+    }
+    if (st.openWest && x <= -6.8 && x >= -10.8) {
+      h = Math.max(h, lerp(PLATFORM_Y, 0.16, clamp((-6.8 - x) / 4.0, 0, 1)));
+    }
+  }
+
+  // Off-Station East & West Landmarks (Hit Ave Orchard, Amber Gazebo, Dream Alley Capybara Zoo, Pinecrest Cabin & Store, Mountain Ski Lodge & Observatory, Aurora Boathouse!)
   const inHitOrchard = x >= 6.8 && x <= 42 && z >= -24 && z <= 24;
   const inAmberCourtyard = x >= 6.8 && x <= 40 && z >= 338 && z <= 386;
   const inCapybaraZoo = x >= 6.8 && x <= 44.5 && z >= 694 && z <= 746;
   const inPinecrestLookout = x >= 6.8 && x <= 42 && z >= 2138 && z <= 2186;
-  if (inHitOrchard || inAmberCourtyard || inCapybaraZoo || inPinecrestLookout) {
-    const atOffRamp =
-      Math.abs(z - 0) < 13.5 ||
-      Math.abs(z - 360) < 13.5 ||
-      Math.abs(z - 720) < 13.5 ||
-      Math.abs(z - 2160) < 13.5;
+  const inPinecrestWest = x <= -6.8 && x >= -34 && z >= 2124 && z <= 2196;
+  const inMountainPlazas = Math.abs(x) >= 6.8 && Math.abs(x) <= 34 && z >= 2484 && z <= 2558;
+  const inAuroraWest = x <= -6.8 && x >= -34 && z >= 4160 && z <= 4240;
+  if (inHitOrchard || inAmberCourtyard || inCapybaraZoo || inPinecrestLookout || inPinecrestWest || inMountainPlazas || inAuroraWest) {
     const baseY = (inAmberCourtyard && Math.hypot(x - 25, z - 360) < 4.1) ? 0.42 : 0.16;
-    const offH = (x <= 10.8 && atOffRamp) ? lerp(PLATFORM_Y, baseY, clamp((x - 6.8) / 4.0, 0, 1)) : baseY;
-    h = Math.max(h, offH);
+    h = Math.max(h, baseY);
   }
 
   // Harbor Pier wooden boardwalk + Timber Lighthouse Footbridge + Lighthouse Breakwater Deck!
@@ -4493,6 +4502,7 @@ function dispatchOrCallTrain() {
 
 window.addEventListener('resize', () => renderer.resize(window.innerWidth, window.innerHeight));
 window.addEventListener('blur', clearHeldKeys);
+document.addEventListener('visibilitychange', () => { if (document.hidden) clearHeldKeys(); });
 
 window.addEventListener('keydown', (e) => {
   if ((e.ctrlKey || e.metaKey) && e.code === 'KeyS') {
@@ -4531,15 +4541,10 @@ window.addEventListener('keydown', (e) => {
     return;
   }
 
-  // Riding inside a City Car: E to exit onto sidewalk, T to chat with the driver, V to toggle Inside/Chase camera!
+  // Riding inside a City Car: E to exit onto sidewalk, T to chat with the driver!
   if (state.carRide.active) {
-    if (e.code === 'KeyE') { exitCarRide(); return; }
+    if (e.code === 'KeyE') { exitCarRide(false); return; }
     if (e.code === 'KeyT') { chatWithCarDriver(state.carRide.car, true); return; }
-    if (e.code === 'KeyV') {
-      const idx = CAM_MODES.indexOf(state.cameraMode);
-      setCameraMode(CAM_MODES[(idx + 1) % CAM_MODES.length]);
-      return;
-    }
     return;
   }
 

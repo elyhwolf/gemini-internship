@@ -1,4 +1,4 @@
-import { Texture2D } from './gl.js?v=36';
+import { Texture2D } from './gl.js?v=37';
 
 function makeCanvas(w, h) {
   const c = document.createElement('canvas');
