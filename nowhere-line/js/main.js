@@ -21,7 +21,7 @@ import {
   getNearestStation,
   getStationById,
   isInAnyTunnel
-} from './world.js?v=48';
+} from './world.js?v=49';
 
 const CAM_MODES = ['third', 'first'];
 

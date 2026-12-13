@@ -3102,10 +3102,9 @@ export function buildWorld(root) {
       room.add(sculp);
       interiorAnims.museumSculpture = sculp;
       cols.push({ minX: cx - 1.35, maxX: cx + 1.35, minZ: cz - 2.35, maxZ: cz + 0.35 });
-      // Large Framed Modern Art Canvases along West & East Gallery Walls!
+      // Large Framed Modern Art Canvases along West & East Gallery Walls (keeping the West elevator bay completely clear!)
       const artSpecs = [
-        { x: -7.7, z: -2.4, ry: Math.PI * 0.5, col: '#e11d48', sub: '#facc15' },
-        { x: -7.7, z: 2.2, ry: Math.PI * 0.5, col: '#2563eb', sub: '#38bdf8' },
+        { x: -7.7, z: -3.2, ry: Math.PI * 0.5, col: '#e11d48', sub: '#facc15' },
         { x: 7.7, z: -2.4, ry: -Math.PI * 0.5, col: '#059669', sub: '#a7f3d0' },
         { x: 7.7, z: 2.2, ry: -Math.PI * 0.5, col: '#7c3aed', sub: '#f472b6' }
       ];
