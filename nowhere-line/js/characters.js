@@ -1,6 +1,6 @@
-import { Mesh3D, Node3D, createMaterial, geoBox, geoCone, geoCylinder, geoPlane, geoSphere, parseRGB } from './gl.js?v=31';
-import { createContactShadowTexture, createDenimTexture, createFabricWeaveTexture, createHumanFaceTexture } from './textures.js?v=31';
-import { PLATFORM_Y, STATION_SPECS } from './world.js?v=31';
+import { Mesh3D, Node3D, createMaterial, geoBox, geoCone, geoCylinder, geoPlane, geoSphere, parseRGB } from './gl.js?v=32';
+import { createContactShadowTexture, createDenimTexture, createFabricWeaveTexture, createHumanFaceTexture } from './textures.js?v=32';
+import { PLATFORM_Y, STATION_SPECS } from './world.js?v=32';
 
 export const PLAYER_PROFILES = {
   noah: {
@@ -527,7 +527,7 @@ export const NAMED_NPCS = [
     profile: { coat: '#1e2430', shirt: '#cbd5e1', pants: '#151820', scarf: '#a855f7', skin: '#dcb496', hair: '#5a5f69', shoes: '#14161a', bag: 'none', height: 1.84, isQuestNpc: true },
     questId: 'express-operator',
     topicLabel: 'Ask about car 2066A',
-    topicText: 'She is a classic articulated Hudson-Bergen light-rail workhorse. Smooth regenerative brakes, crisp traction whine, and she can cruise past sixty on the mountain grade without breaking a sweat.',
+    topicText: 'She is a classic articulated Nowhere Transportation light-rail workhorse. Smooth regenerative brakes, crisp traction whine, and she can cruise past sixty on the mountain grade without breaking a sweat.',
     lines: {
       offer: 'My relief motorman got stuck in Midtown traffic and Pinecrest Ridge is waiting on an express run. Think you can step into 2066A’s front cab, open her up past fifty miles an hour on the climb north, and dock cleanly at Pinecrest Ridge?',
       active: 'Take the front cab of 2066A, push past 50 MPH climbing north toward Pinecrest Ridge, bring her to a full stop at the platform, and open the sliding doors.',

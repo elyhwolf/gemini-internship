@@ -14,7 +14,7 @@ import {
   lerp,
   lerpRGB,
   parseRGB
-} from './gl.js?v=31';
+} from './gl.js?v=32';
 import {
   createAlloyWheelTexture,
   createBallastTexture,
@@ -49,7 +49,7 @@ import {
   createTerrainTexture,
   createWaterTexture,
   createWoodPlankTexture
-} from './textures.js?v=31';
+} from './textures.js?v=32';
 
 export const STATION_SPECS = [
   {
@@ -105,7 +105,7 @@ export const STATION_SPECS = [
     id: 'dream-alley',
     name: 'Dream Alley',
     short: 'DREAM ALLEY',
-    subtitle: 'Hudson Bergen Light Rail',
+    subtitle: 'Nowhere Transportation',
     weatherLabel: 'CLEAR SUMMER',
     zoneTag: 'PALISADES VALLEY',
     accent: '#38bdf8',

@@ -96,7 +96,7 @@
     'dream-alley': {
       id: 'dream-alley',
       name: 'Dream Alley',
-      lineTag: 'HUDSON BERGEN LIGHT RAIL',
+      lineTag: 'NOWHERE TRANSPORTATION',
       weatherLabel: 'CLEAR SUMMER',
       accent: '#38bdf8',
       image: '/nowhere-line/assets/dream-alley.jpg',
