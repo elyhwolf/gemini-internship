@@ -36,7 +36,8 @@ export class TransitAudio {
     this.tracks = {
       main: this._createTrackSlot('/nowhere-line/assets/bgm.m4a?v=3', 1.0),
       jail: this._createTrackSlot('/nowhere-line/assets/gray-room.m4a?v=3', 0.0),
-      hoops: this._createTrackSlot('/nowhere-line/assets/hoops-bgm.m4a?v=1', 0.0)
+      hoops: this._createTrackSlot('/nowhere-line/assets/hoops-bgm.m4a?v=1', 0.0),
+      northstar: this._createTrackSlot('/nowhere-line/assets/northstar-bgm.m4a?v=1', 0.0)
     };
 
     this.lastStepAt = 0;

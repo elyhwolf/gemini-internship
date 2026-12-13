@@ -2623,6 +2623,12 @@ button {
   color: #7dd3fc;
 }
 
+.mixer-track-tag.is-northstar {
+  border-color: rgba(236, 72, 153, 0.65);
+  background: rgba(131, 24, 67, 0.34);
+  color: #f9a8d4;
+}
+
 /* ==========================================================================
    CLEAN 3D ARCHITECTURAL DOUBLE-DOOR BUILDING TRANSITION OVERLAY
    ========================================================================== */

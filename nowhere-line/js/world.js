@@ -328,8 +328,8 @@ export const STATION_SPECS = [
     openEast: true,
     paverStyle: 'rain',
     image: 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#041219"/><stop offset="55%" stop-color="#0a2d36"/><stop offset="100%" stop-color="#0f3d42"/></linearGradient></defs><rect width="320" height="180" fill="url(#g)"/><path d="M0 58 Q80 20 160 52 T320 42 L320 74 Q240 88 160 66 T0 84 Z" fill="#34d399" opacity="0.38"/><path d="M0 80 Q95 44 190 72 T320 60 L320 88 Q210 100 130 82 T0 98 Z" fill="#a855f7" opacity="0.28"/><rect x="0" y="138" width="320" height="42" fill="#082430"/><line x1="0" y1="138" x2="320" y2="138" stroke="#34d399" stroke-width="2"/><text x="16" y="24" fill="#6ee7b7" font-family="monospace" font-size="11" font-weight="700">AURORA TERMINUS · 4200M</text></svg>'),
-    description: 'Northernmost coastal terminus beneath shimmering emerald-violet Aurora Borealis ribbons and the illuminated Aurora Overlook Pier.',
-    led: ['Skybridge Central', '3 Min', 'Hit Ave Express', '14 Min'],
+    description: 'Northernmost coastal terminus beneath shimmering emerald-violet Aurora Borealis ribbons — keep driving north into the Loop Mountain Tunnel back to Hit Avenue!',
+    led: ['Hit Ave Loop Tunnel', 'AHEAD', 'Hit Avenue', '3 Min'],
     skyTop: parseRGB('#040e18'), skyMid: parseRGB('#0b2d38'), skyHor: parseRGB('#18555c'),
     cloudCol: parseRGB('#34d399'), cloudDensity: 0.34,
     fogColor: parseRGB('#0c2934'), fogDensity: 0.0020,
@@ -339,11 +339,26 @@ export const STATION_SPECS = [
   }
 ];
 
-export const WORLD_Z_MIN = -65;
-export const WORLD_Z_MAX = 4320;
+export const WORLD_Z_MIN = -280;
+export const WORLD_Z_MAX = 4520;
 export const TUNNEL_Z_START = 2600;
 export const TUNNEL_Z_END = 2960;
+export const NORTH_LOOP_TUNNEL_START = 4280;
+export const NORTH_LOOP_TUNNEL_END = 4480;
+export const SOUTH_LOOP_TUNNEL_START = -260;
+export const SOUTH_LOOP_TUNNEL_END = -60;
+export const LOOP_WRAP_NORTH_Z = 4420;
+export const LOOP_WRAP_SOUTH_Z = -200;
+export const LOOP_SHIFT_Z = LOOP_WRAP_NORTH_Z - LOOP_WRAP_SOUTH_Z; // 4620m (exact 231 * 20m tunnel rib alignment!)
 export const PLATFORM_Y = 0.95;
+
+export function isInAnyTunnel(z, pad = 0) {
+  return (
+    (z >= TUNNEL_Z_START - pad && z <= TUNNEL_Z_END + pad) ||
+    (z >= NORTH_LOOP_TUNNEL_START - pad && z <= NORTH_LOOP_TUNNEL_END + pad) ||
+    (z >= SOUTH_LOOP_TUNNEL_START - pad && z <= SOUTH_LOOP_TUNNEL_END + pad)
+  );
+}
 
 export function getStationById(id) {
   return STATION_SPECS.find((s) => s.id === id) || STATION_SPECS[0];
@@ -406,7 +421,7 @@ export function buildWorld(root) {
   const mastMat = createMaterial({ map: createBrushedSteelTexture(1, 3), color: '#6b7582', metalness: 0.75, roughness: 0.34, bumpScale: 0.25 });
   const mastGeo = geoCylinder(0.09, 0.12, 6.8, 7);
   for (let z = WORLD_Z_MIN; z <= WORLD_Z_MAX; z += 42) {
-    if (z >= TUNNEL_Z_START - 8 && z <= TUNNEL_Z_END + 8) continue;
+    if (isInAnyTunnel(z, 10)) continue;
     const inStation = STATION_SPECS.some((s) => z >= s.zMin - 4 && z <= s.zMax + 4);
     const side = inStation ? -4.8 : -3.2;
     root.add(new Mesh3D(mastGeo, mastMat).setPos(side, 3.4, z));
@@ -1670,9 +1685,68 @@ export function buildWorld(root) {
     auroraRibbons.push({ mesh: rb, baseX: -25 + i * 22, phase: i * 1.1 });
   }
 
-  // Heavy End-of-Line Steel Rail Buffer Stop at z = 4285
-  northCity.add(new Mesh3D(geoBox(3.4, 1.5, 1.4), createMaterial({ color: '#dc2626', emissive: '#ef4444', emissiveIntensity: 0.9, roughness: 0.45 })).setPos(0, 0.85, 4285));
-  buildingColliders.push({ minX: -2.0, maxX: 2.0, minZ: 4284.0, maxZ: 4286.2 });
+  // NORTHERN & SOUTHERN LOOP MOUNTAIN TUNNELS (Aurora Terminus 4280m <-> Hit Avenue -60m!)
+  // Driving north past Aurora Terminus enters a lit mountain tunnel and seamlessly emerges right at Hit Avenue!
+  function buildLoopMountainTunnel(zStart, zEnd, portalZ, portalDir, portalTitle, portalSub, accentHex) {
+    const len = zEnd - zStart;
+    const midZ = (zStart + zEnd) * 0.5;
+    tunnelGroup.add(new Mesh3D(geoBox(0.95, 6.8, len), tunnelWallMat).setPos(-4.6, 3.4, midZ));
+    tunnelGroup.add(new Mesh3D(geoBox(0.95, 6.8, len), tunnelWallMat).setPos(4.6, 3.4, midZ));
+    tunnelGroup.add(new Mesh3D(geoBox(10.4, 1.1, len), tunnelRoofMat).setPos(0, 6.75, midZ));
+    [-3.25, 3.25].forEach((wx) => {
+      tunnelGroup.add(new Mesh3D(geoBox(1.75, 0.72, len), tunnelArchMat).setPos(wx, 0.36, midZ));
+    });
+    buildingColliders.push({ minX: -14.0, maxX: -4.1, minZ: zStart - 2, maxZ: zEnd + 2 });
+    buildingColliders.push({ minX: 4.1, maxX: 14.0, minZ: zStart - 2, maxZ: zEnd + 2 });
+
+    // Exact 20m-aligned structural ribs + overhead lights + cyan/amber wall sconces (matches wrap shift 4620m!)
+    const firstRib = Math.ceil((zStart + 5 - 10) / 20) * 20 + 10;
+    for (let tz = firstRib; tz <= zEnd - 5; tz += 20) {
+      tunnelGroup.add(new Mesh3D(geoBox(0.45, 6.4, 0.55), tunnelArchMat).setPos(-4.05, 3.2, tz));
+      tunnelGroup.add(new Mesh3D(geoBox(0.45, 6.4, 0.55), tunnelArchMat).setPos(4.05, 3.2, tz));
+      tunnelGroup.add(new Mesh3D(geoBox(8.6, 0.45, 0.55), tunnelArchMat).setPos(0, 6.1, tz));
+      tunnelGroup.add(new Mesh3D(geoBox(2.8, 0.14, 0.9), tunnelLampMat).setPos(0, 5.82, tz));
+      tunnelGroup.add(new Mesh3D(geoBox(0.14, 0.24, 1.4), tunnelStripMat).setPos(-4.02, 2.35, tz));
+      tunnelGroup.add(new Mesh3D(geoBox(0.14, 0.24, 1.4), tunnelStripMat).setPos(4.02, 2.35, tz));
+      if ((((tz - 10) % 40) + 40) % 40 === 0) {
+        const tLight = new PointLight3D('#ffd58c', 15, 42).setPos(0, 5.3, tz);
+        tunnelGroup.add(tLight);
+        lampLights.push({ light: tLight, stationZ: tz, baseIntensity: 15, range: 85 });
+      }
+    }
+
+    // Grand Concrete Tunnel Portal + Illuminated Sign
+    tunnelGroup.add(new Mesh3D(geoBox(7.5, 11.5, 2.8), tunnelArchMat).setPos(-8.0, 5.75, portalZ));
+    tunnelGroup.add(new Mesh3D(geoBox(7.5, 11.5, 2.8), tunnelArchMat).setPos(8.0, 5.75, portalZ));
+    tunnelGroup.add(new Mesh3D(geoBox(23.5, 4.8, 3.0), tunnelArchMat).setPos(0, 8.9, portalZ));
+    buildingColliders.push({ minX: -12.0, maxX: -4.1, minZ: portalZ - 1.6, maxZ: portalZ + 1.6 });
+    buildingColliders.push({ minX: 4.1, maxX: 12.0, minZ: portalZ - 1.6, maxZ: portalZ + 1.6 });
+
+    const pSignTex = createStorefrontSignTexture(portalTitle, portalSub, '#0b1019', accentHex);
+    const signMesh = new Mesh3D(
+      geoPlane(8.8, 1.85),
+      createMaterial({ map: pSignTex, emissiveMap: pSignTex, emissive: '#ffffff', emissiveIntensity: 1.05, doubleSided: true })
+    ).setPos(0, 8.2, portalZ + portalDir * 1.56);
+    if (portalDir === -1) signMesh.setRot(0, Math.PI, 0);
+    tunnelGroup.add(signMesh);
+
+    [-3.6, 3.6].forEach((bx) => {
+      tunnelGroup.add(new Mesh3D(geoSphere(0.28, 8, 6), tunnelLampMat).setPos(bx, 6.45, portalZ + portalDir * 1.55));
+    });
+    const pLight = new PointLight3D(accentHex, 14, 34).setPos(0, 6.8, portalZ + portalDir * 3.5);
+    tunnelGroup.add(pLight);
+    lampLights.push({ light: pLight, stationZ: portalZ, baseIntensity: 14, range: 95 });
+  }
+
+  // North Loop Portal past Aurora Terminus (z = 4280 -> 4480) + South Loop Portal south of Hit Avenue (z = -260 -> -60)
+  buildLoopMountainTunnel(
+    NORTH_LOOP_TUNNEL_START, NORTH_LOOP_TUNNEL_END, NORTH_LOOP_TUNNEL_START, -1,
+    'HIT AVENUE LOOP TUNNEL', 'NORTHSTAR EXPRESS · BACK TO HIT AVENUE', '#ffae34'
+  );
+  buildLoopMountainTunnel(
+    SOUTH_LOOP_TUNNEL_START, SOUTH_LOOP_TUNNEL_END, SOUTH_LOOP_TUNNEL_END, 1,
+    'AURORA LOOP TUNNEL', 'TO NORTHSTAR CITY · AURORA TERMINUS', '#34d399'
+  );
 
   root.add(northCity);
 
@@ -1721,7 +1795,7 @@ export function buildWorld(root) {
     root.add(trunks, crowns);
   }
 
-  addTreeCluster(-65, 560, 320, ['#b8321c', '#d8691e', '#e39a2b', '#8d2417', '#c94c1d'], 'deciduous', false);
+  addTreeCluster(-52, 560, 320, ['#b8321c', '#d8691e', '#e39a2b', '#8d2417', '#c94c1d'], 'deciduous', false);
   addTreeCluster(540, 960, 220, ['#2e6930', '#3d7d34', '#4d8e3b', '#235427', '#569942'], 'deciduous', false);
   addTreeCluster(960, 1280, 110, ['#2e6930', '#3d7d34', '#4d8e3b'], 'deciduous', true); // Keep Harbor bay clear on East!
   addTreeCluster(1920, 2580, 340, ['#1b3329', '#213d32', '#26453a', '#162922'], 'pine', false);
@@ -1754,6 +1828,20 @@ export function buildWorld(root) {
   root.add(new Mesh3D(geoBox(128, 22, 340), rockMat).setPos(0, 18.4, tunMidZ));
   root.add(new Mesh3D(geoCone(78, 125, 7), rockMat).setPos(0, 84, tunMidZ).setRot(0, 0.4, 0));
   root.add(new Mesh3D(geoCone(36, 56, 7), snowMat).setPos(0, 128, tunMidZ).setRot(0, 0.4, 0));
+
+  // Flanking Mountain Massifs & Elevated Saddles ABOVE the Northern Loop Tunnel (z = 4280..4480) & Southern Loop Tunnel (z = -260..-60)!
+  [
+    { midZ: (NORTH_LOOP_TUNNEL_START + NORTH_LOOP_TUNNEL_END) * 0.5, snowy: true },
+    { midZ: (SOUTH_LOOP_TUNNEL_START + SOUTH_LOOP_TUNNEL_END) * 0.5, snowy: false }
+  ].forEach(({ midZ, snowy }) => {
+    root.add(new Mesh3D(geoBox(120, 20, 192), rockMat).setPos(0, 17.6, midZ));
+    root.add(new Mesh3D(geoCone(66, 112, 7), rockMat).setPos(-78, 50, midZ).setRot(0, 0.6, 0));
+    root.add(new Mesh3D(geoCone(66, 116, 7), rockMat).setPos(80, 52, midZ).setRot(0, 1.1, 0));
+    root.add(new Mesh3D(geoCone(64, 98, 7), rockMat).setPos(0, 74, midZ).setRot(0, 0.2, 0));
+    if (snowy) {
+      root.add(new Mesh3D(geoCone(30, 44, 7), snowMat).setPos(0, 110, midZ).setRot(0, 0.2, 0));
+    }
+  });
 
   const mistMat = createMaterial({ color: '#c9d6e4', transparent: true, opacity: 0.16, unlit: true, doubleSided: true, depthWrite: false });
   for (let i = 0; i < 8; i++) {
@@ -1821,8 +1909,13 @@ export function buildWorld(root) {
     env.hemiIntensity = lerp(stA.hemiIntensity, stB.hemiIntensity, st);
     env.sunStrength = focusZ > 2280 && focusZ < 2960 ? lerp(1.0, 0.15, clamp((focusZ - 2280) / 240, 0, 1)) : (focusZ >= 2960 ? 0.35 : 1.0);
 
-    // Dramatic enclosed lighting inside the 360m Alpine Mountain Tunnel (z ∈ [2596, 2964])!
-    const tunIn = clamp((focusZ - (TUNNEL_Z_START - 10)) / 24, 0, 1) * clamp(((TUNNEL_Z_END + 10) - focusZ) / 24, 0, 1);
+    // Dramatic enclosed lighting inside ALL 3 lit Mountain Tunnels (Alpine 2600..2960, North Loop 4280..4480, South Loop -260..-60)!
+    const calcTunFactor = (zA, zB) => clamp((focusZ - (zA - 10)) / 24, 0, 1) * clamp(((zB + 10) - focusZ) / 24, 0, 1);
+    const tunIn = Math.max(
+      calcTunFactor(TUNNEL_Z_START, TUNNEL_Z_END),
+      calcTunFactor(NORTH_LOOP_TUNNEL_START, NORTH_LOOP_TUNNEL_END),
+      calcTunFactor(SOUTH_LOOP_TUNNEL_START, SOUTH_LOOP_TUNNEL_END)
+    );
     if (tunIn > 0.01) {
       env.sunIntensity = lerp(env.sunIntensity, 0.05, tunIn);
       env.hemiIntensity = lerp(env.hemiIntensity, 0.22, tunIn);

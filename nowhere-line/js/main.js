@@ -1,10 +1,17 @@
-import { TransitAudio } from './audio.js?v=bgm8';
+import { TransitAudio } from './audio.js?v=bgm9';
 import { OUTFIT_PRESETS, PLAYER_PROFILES, createCommuterCrowd, createHumanRig } from './characters.js?v=20';
 import { Node3D, Renderer3D, clamp, lerp } from './gl.js?v=20';
 import { QUEST_DEFS, QuestManager } from './quests.js?v=20';
 import { LightRail2066A } from './train.js?v=20';
 import {
+  LOOP_SHIFT_Z,
+  LOOP_WRAP_NORTH_Z,
+  LOOP_WRAP_SOUTH_Z,
+  NORTH_LOOP_TUNNEL_END,
+  NORTH_LOOP_TUNNEL_START,
   PLATFORM_Y,
+  SOUTH_LOOP_TUNNEL_END,
+  SOUTH_LOOP_TUNNEL_START,
   STATION_SPECS,
   TUNNEL_Z_END,
   TUNNEL_Z_START,
@@ -12,7 +19,8 @@ import {
   WORLD_Z_MIN,
   buildWorld,
   getNearestStation,
-  getStationById
+  getStationById,
+  isInAnyTunnel
 } from './world.js?v=20';
 
 const CAM_MODES = ['third', 'first'];
@@ -1041,8 +1049,8 @@ function getSurfaceHeight(x, z, curY, currentlyAboard) {
     h = Math.max(h, cityH);
   }
 
-  // Alpine Mountain Tunnel raised emergency side catwalks (z ∈ [2600, 2960])
-  if (z >= TUNNEL_Z_START && z <= TUNNEL_Z_END && Math.abs(x) >= 2.38 && Math.abs(x) <= 4.15 && curY >= 0.42) {
+  // Alpine & Loop Mountain Tunnel raised emergency side catwalks
+  if (isInAnyTunnel(z) && Math.abs(x) >= 2.38 && Math.abs(x) <= 4.15 && curY >= 0.42) {
     h = Math.max(h, 0.72);
   }
 
@@ -1132,7 +1140,7 @@ function solveHorizontalCollision(prevX, prevZ, nextX, nextZ, curY) {
   const inCityZ = inDowntownZ || inNorthCityZ;
   const inHarborZ = nextZ >= 1030 && nextZ <= 1130;
   const inAuroraPierZ = nextZ >= 4160 && nextZ <= 4240;
-  const inTunnelZ = nextZ >= TUNNEL_Z_START - 2 && nextZ <= TUNNEL_Z_END + 2;
+  const inTunnelZ = isInAnyTunnel(nextZ, 2);
 
   const minXBound = inTunnelZ ? -3.75 : -22;
   const maxXBound = inTunnelZ ? 3.75 : (inCityZ ? 128 : ((inHarborZ || inAuroraPierZ) ? 34 : 22));
@@ -1252,7 +1260,7 @@ function solveHorizontalCollision(prevX, prevZ, nextX, nextZ, curY) {
     x = nRes.x; z = nRes.z;
 
     // Re-enforce tunnel corridor wall bounds cleanly every pass
-    if (z >= TUNNEL_Z_START - 2 && z <= TUNNEL_Z_END + 2) {
+    if (isInAnyTunnel(z, 2)) {
       x = clamp(x, -3.75, 3.75);
     }
   }
@@ -1412,8 +1420,8 @@ function resolveThirdPersonCamera(camTarget, desiredEye) {
     ex = ox + dx * t;
     ey = Math.max(0.45, oy + dy * t);
     ez = oz + dz * t;
-    // Keep 3rd-person walking camera cleanly inside the lit Alpine Mountain Tunnel bore!
-    if ((oz >= TUNNEL_Z_START - 3 && oz <= TUNNEL_Z_END + 3) || (ez >= TUNNEL_Z_START - 2 && ez <= TUNNEL_Z_END + 2)) {
+    // Keep 3rd-person walking camera cleanly inside any lit Mountain Tunnel bore!
+    if (isInAnyTunnel(oz, 3) || isInAnyTunnel(ez, 2)) {
       ex = clamp(ex, -3.55, 3.55);
       ey = clamp(ey, 0.55, 5.45);
     }
@@ -1860,6 +1868,20 @@ function drawSystemMapCanvas() {
   c.beginPath();
   for (let i = 8; i < MAP_NODES.length; i++) (i === 8 ? c.moveTo(MAP_NODES[i].x, MAP_NODES[i].y) : c.lineTo(MAP_NODES[i].x, MAP_NODES[i].y));
   c.stroke();
+
+  // Dashed Glowing Loop Mountain Tunnel curving from Aurora Terminus (11) all the way back to Hit Avenue (0)!
+  c.save();
+  c.strokeStyle = 'rgba(255, 196, 108, 0.72)';
+  c.lineWidth = 3.2;
+  c.setLineDash([6, 5]);
+  c.beginPath();
+  c.moveTo(MAP_NODES[11].x, MAP_NODES[11].y);
+  c.bezierCurveTo(320, 8, 48, 86, MAP_NODES[0].x, MAP_NODES[0].y);
+  c.stroke();
+  c.fillStyle = 'rgba(255, 212, 138, 0.78)';
+  c.font = '700 8.5px ui-monospace, Menlo, monospace';
+  c.fillText('HIT AVE LOOP TUNNEL', 142, 46);
+  c.restore();
 
   const wp = quests.getActiveWaypoint();
   MAP_NODES.forEach((n, idx) => {
@@ -2398,6 +2420,20 @@ function drawRadar() {
     c.beginPath(); c.arc(pt.x, pt.y, npc.isNamed ? 3 : 1.5, 0, Math.PI * 2); c.fill();
   }
 
+  // Dashed Glowing Loop Mountain Tunnel curving from Aurora Terminus (11) all the way back to Hit Avenue (0)!
+  c.save();
+  c.strokeStyle = 'rgba(255, 196, 108, 0.72)';
+  c.lineWidth = 3.2;
+  c.setLineDash([6, 5]);
+  c.beginPath();
+  c.moveTo(MAP_NODES[11].x, MAP_NODES[11].y);
+  c.bezierCurveTo(320, 8, 48, 86, MAP_NODES[0].x, MAP_NODES[0].y);
+  c.stroke();
+  c.fillStyle = 'rgba(255, 212, 138, 0.78)';
+  c.font = '700 8.5px ui-monospace, Menlo, monospace';
+  c.fillText('HIT AVE LOOP TUNNEL', 142, 46);
+  c.restore();
+
   const wp = quests.getActiveWaypoint();
   if (wp) {
     const raw = toRadar(wp.x, wp.z);
@@ -2462,10 +2498,31 @@ function animate(now) {
 
   if (state.player.aboardTrain) {
     state.player.pos.z += trainDeltaZ;
+    if (train.lastWrapDeltaZ !== 0) {
+      state.cam.eye.z += train.lastWrapDeltaZ;
+      announcePA(train.lastWrapDeltaZ < 0
+        ? 'Hit Avenue Loop Tunnel — emerging back into Autumn Woods!'
+        : 'Aurora Loop Tunnel — approaching Aurora Terminus & Northstar City!');
+    }
     if (state.player.seated) {
       state.player.pos.x = state.player.seatLocalX;
       state.player.pos.y = PLATFORM_Y;
       state.player.pos.z = train.z + state.player.seatLocalZ;
+    }
+  } else if (train.manualDrive && train.lastWrapDeltaZ !== 0) {
+    state.cam.eye.z += train.lastWrapDeltaZ;
+  }
+
+  // Seamless on-foot loop wrap if walking straight through the Northern or Southern Loop Mountain Tunnel!
+  if (!state.activeInterior && !state.player.aboardTrain && !train.manualDrive) {
+    if (state.player.pos.z >= LOOP_WRAP_NORTH_Z) {
+      state.player.pos.z -= LOOP_SHIFT_Z;
+      state.cam.eye.z -= LOOP_SHIFT_Z;
+      announcePA('Loop Mountain Tunnel — emerging south toward Hit Avenue!');
+    } else if (state.player.pos.z <= LOOP_WRAP_SOUTH_Z) {
+      state.player.pos.z += LOOP_SHIFT_Z;
+      state.cam.eye.z += LOOP_SHIFT_Z;
+      announcePA('Loop Mountain Tunnel — emerging north toward Aurora Terminus!');
     }
   }
 
@@ -3181,14 +3238,14 @@ function animate(now) {
       z: train.z + 11.45 + Math.cos(state.cam.yaw) * 18
     };
   } else if (train.manualDrive && state.cameraMode === 'third') {
-    // 3rd-Person Chase Camera orbiting NJ Transit 2066A (auto-tucks cleanly inside the Mountain Tunnel bore!)
-    const inTunnelChase = train.z >= TUNNEL_Z_START - 18 && train.z <= TUNNEL_Z_END + 18;
+    // 3rd-Person Chase Camera orbiting NJ Transit 2066A (auto-tucks cleanly inside any Mountain Tunnel bore!)
+    const inTunnelChase = isInAnyTunnel(train.z, 18);
     const dist = inTunnelChase ? 13.5 : Math.max(14, state.cam.dist * 2.4);
     camTarget = { x: 0, y: PLATFORM_Y + 1.7, z: train.z + 2 };
     let tx = -Math.sin(state.cam.yaw) * Math.cos(state.cam.pitch) * dist;
     let ty = Math.max(2.2, PLATFORM_Y + 2.4 + Math.sin(state.cam.pitch) * dist);
     const tz = train.z - Math.cos(state.cam.yaw) * Math.cos(state.cam.pitch) * dist;
-    if (tz >= TUNNEL_Z_START - 6 && tz <= TUNNEL_Z_END + 6) {
+    if (isInAnyTunnel(tz, 6)) {
       tx = clamp(tx, -3.4, 3.4);
       ty = clamp(ty, 2.2, 5.25);
     }
@@ -3196,7 +3253,7 @@ function animate(now) {
     state.cam.eye.x = lerp(state.cam.eye.x, tx, k);
     state.cam.eye.y = lerp(state.cam.eye.y, ty, k);
     state.cam.eye.z = lerp(state.cam.eye.z, tz, k);
-    if (state.cam.eye.z >= TUNNEL_Z_START - 4 && state.cam.eye.z <= TUNNEL_Z_END + 4) {
+    if (isInAnyTunnel(state.cam.eye.z, 4)) {
       state.cam.eye.x = clamp(state.cam.eye.x, -3.4, 3.4);
       state.cam.eye.y = clamp(state.cam.eye.y, 2.2, 5.25);
     }
@@ -3234,16 +3291,18 @@ function animate(now) {
   // Dynamic Biome Accent + Contextual Button Colors!
   document.documentElement.style.setProperty('--zone-accent', nearestSt.accent);
 
-  // Update Top-Left Plaque & Speedometer (includes Alpine Mountain Tunnel & Northstar City!)
-  const inMountainTunnel = !state.activeInterior && focusZ >= TUNNEL_Z_START && focusZ <= TUNNEL_Z_END;
+  // Update Top-Left Plaque & Speedometer (includes all Mountain Tunnels & Northstar City!)
+  const inAlpineTunnel = !state.activeInterior && focusZ >= TUNNEL_Z_START && focusZ <= TUNNEL_Z_END;
+  const inLoopTunnel = !state.activeInterior && ((focusZ >= NORTH_LOOP_TUNNEL_START && focusZ <= NORTH_LOOP_TUNNEL_END) || (focusZ >= SOUTH_LOOP_TUNNEL_START && focusZ <= SOUTH_LOOP_TUNNEL_END));
+  const inMountainTunnel = inAlpineTunnel || inLoopTunnel;
   const inDowntownCity = !state.activeInterior && state.player.pos.x > 11 && state.player.pos.z >= 1320 && state.player.pos.z <= 1890;
   const inNorthstarCity = !state.activeInterior && state.player.pos.x > 11 && state.player.pos.z >= 3060 && state.player.pos.z <= 3960;
   document.getElementById('stationName').textContent = state.activeInterior
     ? state.activeInterior.name
-    : (inMountainTunnel ? 'Northstar Tunnel' : (inNorthstarCity ? 'Northstar City' : (inDowntownCity ? 'Nowhere City' : nearestSt.name)));
+    : (inLoopTunnel ? 'Hit Ave Loop Tunnel' : (inAlpineTunnel ? 'Northstar Tunnel' : (inNorthstarCity ? 'Northstar City' : (inDowntownCity ? 'Nowhere City' : nearestSt.name))));
   document.getElementById('lineTag').textContent = state.activeInterior
     ? 'INDOOR BUILDING INTERIOR'
-    : (inMountainTunnel ? '360M ALPINE BORE · LIT TUNNEL' : (inNorthstarCity ? 'STARLIGHT AVE · NORTHSTAR CITY' : (inDowntownCity ? 'NOWHERE BLVD · DOWNTOWN' : nearestSt.subtitle.toUpperCase())));
+    : (inLoopTunnel ? 'NORTHERN LOOP BORE · TO HIT AVENUE' : (inAlpineTunnel ? '360M ALPINE BORE · TO NORTHSTAR CITY' : (inNorthstarCity ? 'STARLIGHT AVE · NORTHSTAR CITY' : (inDowntownCity ? 'NOWHERE BLVD · DOWNTOWN' : nearestSt.subtitle.toUpperCase()))));
   document.getElementById('weatherTag').textContent = state.activeInterior ? 'INDOORS' : (inMountainTunnel ? 'TUNNEL' : nearestSt.weatherLabel);
   document.getElementById('plaqueStripe').style.backgroundColor = inMountainTunnel ? '#ffcf7a' : nearestSt.accent;
 
@@ -3315,17 +3374,23 @@ function animate(now) {
     ledDot.classList.toggle('is-boarding', train.doorsOpen);
   }
 
-  // Dynamic Music Crossfade: Gray Room (Jail Escape) / Jersey Club (Basketball) / Main World Loop!
+  // Dynamic Music Crossfade: Gray Room (Jail Escape) / Jersey Club (Basketball) / Back At U (Northstar City) / Main World Loop!
   const inJailEscape = Boolean(state.activeInterior && state.activeInterior.interiorId === 'jail' && state.jail.imprisoned);
-  const targetTrack = inJailEscape ? 'jail' : (state.hoops.active ? 'hoops' : 'main');
+  const inNorthstarRegion = focusZ >= TUNNEL_Z_END - 12 && focusZ <= NORTH_LOOP_TUNNEL_END;
+  const targetTrack = inJailEscape
+    ? 'jail'
+    : (state.hoops.active ? 'hoops' : (inNorthstarRegion ? 'northstar' : 'main'));
   audio.setMusicTrack(targetTrack);
   const trackTag = document.getElementById('mixerTrackTag');
   if (trackTag) {
     trackTag.textContent = targetTrack === 'jail'
       ? 'GRAY ROOM · JAIL'
-      : (targetTrack === 'hoops' ? 'JERSEY CLUB · COURT' : 'MAIN LOOP');
+      : (targetTrack === 'hoops'
+        ? 'JERSEY CLUB · COURT'
+        : (targetTrack === 'northstar' ? 'BACK AT U · NORTHSTAR' : 'MAIN LOOP'));
     trackTag.classList.toggle('is-jail', targetTrack === 'jail');
     trackTag.classList.toggle('is-hoops', targetTrack === 'hoops');
+    trackTag.classList.toggle('is-northstar', targetTrack === 'northstar');
   }
 
   audio.updateContinuous(
@@ -3584,6 +3649,8 @@ document.getElementById('enterStationBtn').addEventListener('click', () => {
   document.getElementById('titleOverlay').hidden = true;
   if (state.activeInterior && state.activeInterior.interiorId === 'jail' && state.jail.imprisoned) {
     audio.setMusicTrack('jail');
+  } else if ((state.activeInterior ? state.activeInterior.returnZ : state.player.pos.z) >= TUNNEL_Z_END - 12) {
+    audio.setMusicTrack('northstar');
   } else {
     audio.setMusicTrack('main');
   }

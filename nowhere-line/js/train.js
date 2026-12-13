@@ -20,7 +20,16 @@ import {
   createTrainFrontFasciaTexture,
   createTrainSidePanelTexture
 } from './textures.js?v=20';
-import { PLATFORM_Y, STATION_SPECS, WORLD_Z_MAX, WORLD_Z_MIN, getNearestStation } from './world.js?v=20';
+import {
+  LOOP_SHIFT_Z,
+  LOOP_WRAP_NORTH_Z,
+  LOOP_WRAP_SOUTH_Z,
+  PLATFORM_Y,
+  STATION_SPECS,
+  WORLD_Z_MAX,
+  WORLD_Z_MIN,
+  getNearestStation
+} from './world.js?v=20';
 
 export class LightRail2066A {
   constructor(root) {
@@ -34,6 +43,7 @@ export class LightRail2066A {
     this.manualDrive = false;
     this.autoTargetStation = null;
     this.routeDir = 1;
+    this.lastWrapDeltaZ = 0;
     this.lastMonitorTick = 0;
 
     this.doorPanels = [];
@@ -309,11 +319,8 @@ export class LightRail2066A {
   departNextStation(audio) {
     const current = getNearestStation(this.z);
     const idx = STATION_SPECS.findIndex((s) => s.id === current.id);
-    let nextIdx = idx + this.routeDir;
-    if (nextIdx >= STATION_SPECS.length || nextIdx < 0) {
-      this.routeDir *= -1;
-      nextIdx = idx + this.routeDir;
-    }
+    // Continuous 12-station loop: Aurora Terminus drives straight north through the Loop Tunnel back to Hit Avenue!
+    const nextIdx = (idx + 1) % STATION_SPECS.length;
     this.dispatchToStation(STATION_SPECS[nextIdx].id, audio);
     return STATION_SPECS[nextIdx];
   }
@@ -368,7 +375,10 @@ export class LightRail2066A {
       if (this.doorProgress > 0.15) {
         this.velocity *= Math.max(0, 1 - dt * 4);
       } else {
-        const dist = this.autoTargetStation.z - this.z;
+        // Shortest distance around the 4620m continuous Mountain Tunnel loop (Aurora <-> Hit Avenue is only 420m north!)
+        let dist = this.autoTargetStation.z - this.z;
+        if (dist > LOOP_SHIFT_Z * 0.5) dist -= LOOP_SHIFT_Z;
+        else if (dist < -LOOP_SHIFT_Z * 0.5) dist += LOOP_SHIFT_Z;
         const dir = Math.sign(dist);
         const absD = Math.abs(dist);
         if (absD < 0.45 && Math.abs(this.velocity) < 1.0) {
@@ -391,15 +401,23 @@ export class LightRail2066A {
       if (Math.abs(this.velocity) < 0.05) this.velocity = 0;
     }
 
-    const prevZ = this.z;
-    this.z += this.velocity * dt;
-    if (this.z < WORLD_Z_MIN + 18) { this.z = WORLD_Z_MIN + 18; this.velocity = Math.max(0, this.velocity); }
-    else if (this.z > WORLD_Z_MAX - 18) { this.z = WORLD_Z_MAX - 18; this.velocity = Math.min(0, this.velocity); }
+    const stepZ = this.velocity * dt;
+    this.z += stepZ;
+    this.lastWrapDeltaZ = 0;
+    // Seamless invisible loop wrap deep inside the identical 20m-ribbed Loop Mountain Tunnel!
+    if (this.z >= LOOP_WRAP_NORTH_Z) {
+      this.z -= LOOP_SHIFT_Z;
+      this.lastWrapDeltaZ = -LOOP_SHIFT_Z;
+    } else if (this.z <= LOOP_WRAP_SOUTH_Z) {
+      this.z += LOOP_SHIFT_Z;
+      this.lastWrapDeltaZ = LOOP_SHIFT_Z;
+    }
+    this.z = clamp(this.z, WORLD_Z_MIN + 10, WORLD_Z_MAX - 10);
 
-    const deltaZ = this.z - prevZ;
+    const deltaZ = stepZ + this.lastWrapDeltaZ;
     this.group.position.z = this.z;
 
-    const wheelRot = deltaZ / 0.36;
+    const wheelRot = stepZ / 0.36;
     for (const w of this.wheels) w.rotation.x += wheelRot;
 
     if (this.sparkLight) {
