@@ -1,8 +1,8 @@
-import { TransitAudio } from './audio.js?v=29';
-import { OUTFIT_PRESETS, PLAYER_PROFILES, createCommuterCrowd, createHumanRig } from './characters.js?v=29';
-import { Node3D, Renderer3D, clamp, lerp } from './gl.js?v=29';
-import { QUEST_DEFS, QuestManager } from './quests.js?v=29';
-import { LightRail2066A } from './train.js?v=29';
+import { TransitAudio } from './audio.js?v=30';
+import { OUTFIT_PRESETS, PLAYER_PROFILES, createCommuterCrowd, createHumanRig } from './characters.js?v=30';
+import { Node3D, Renderer3D, clamp, lerp } from './gl.js?v=30';
+import { QUEST_DEFS, QuestManager } from './quests.js?v=30';
+import { LightRail2066A } from './train.js?v=30';
 import {
   LOOP_SHIFT_Z,
   LOOP_WRAP_NORTH_Z,
@@ -21,7 +21,7 @@ import {
   getNearestStation,
   getStationById,
   isInAnyTunnel
-} from './world.js?v=29';
+} from './world.js?v=30';
 
 const CAM_MODES = ['third', 'first'];
 
@@ -3448,21 +3448,13 @@ function animate(now) {
     }
   }
 
-  // Sync Rideable City Car Passenger Position & 3D Car Cockpit Interior Rig!
+  // Hide exterior player rig while riding inside a car; sync carCabinRig AFTER updateEnvironment() so camera & cabin share exact car.z!
   if (state.carRide.active && state.carRide.car) {
     const car = state.carRide.car;
-    const isInteriorView = state.cameraMode === 'first';
     state.player.pos.x = car.x - car.dir * 0.44;
     state.player.pos.y = 0.25;
     state.player.pos.z = car.z - car.dir * 0.06;
     state.player.yaw = car.dir > 0 ? 0 : Math.PI;
-    world.carCabinRig.setPos(car.x, 0, car.z);
-    world.carCabinRig.rotation.y = car.dir > 0 ? 0 : Math.PI;
-    world.carCabinRig.visible = isInteriorView;
-    // Hide the exterior solid car shell while inside the 3D interior cabin so roof/body NEVER clip into the camera!
-    car.node.visible = !isInteriorView;
-  } else if (world.carCabinRig) {
-    world.carCabinRig.visible = false;
   }
 
   activeRig.root.setPos(state.player.pos.x, state.player.pos.y, state.player.pos.z);
@@ -3975,30 +3967,44 @@ function animate(now) {
 
   if (state.carRide.active && state.carRide.car) {
     const car = state.carRide.car;
-    if (state.cameraMode === 'first') {
-      // Realistic Inside-the-Car Passenger Seat Cockpit View (Right seat: -0.44 local X, looking forward over dash & hood!)
-      const vib = Math.sin(now * 0.018) * (car.curSpeed > 1 ? 0.005 : 0.0015);
+    const isInteriorView = state.cameraMode === 'first';
+    // Lock carCabinRig & player position AFTER updateEnvironment() so cabin and camera share the EXACT same car.z (ZERO jitter or lag!)
+    state.player.pos.x = car.x - car.dir * 0.44;
+    state.player.pos.y = 0.25;
+    state.player.pos.z = car.z - car.dir * 0.06;
+    world.carCabinRig.setPos(car.x, 0, car.z);
+    world.carCabinRig.rotation.y = car.dir > 0 ? 0 : Math.PI;
+    world.carCabinRig.visible = isInteriorView;
+    car.node.visible = !isInteriorView;
+
+    if (isInteriorView) {
+      // Rock-solid, completely smooth, un-moving Inside-the-Car Passenger Seat Cockpit View!
       const eyeX = car.x - car.dir * 0.44;
-      const eyeY = 1.24 + vib;
-      const eyeZ = car.z - car.dir * 0.08;
+      const eyeY = 1.24;
+      const eyeZ = car.z - car.dir * 0.06;
+      const safePitch = clamp(state.cam.pitch, -0.42, 0.34);
       state.cam.eye = { x: eyeX, y: eyeY, z: eyeZ };
       camTarget = {
-        x: eyeX + Math.sin(state.cam.yaw) * Math.cos(state.cam.pitch) * 14,
-        y: eyeY - Math.sin(state.cam.pitch) * 14,
-        z: eyeZ + Math.cos(state.cam.yaw) * Math.cos(state.cam.pitch) * 14
+        x: eyeX + Math.sin(state.cam.yaw) * Math.cos(safePitch) * 14,
+        y: eyeY - Math.sin(safePitch) * 14,
+        z: eyeZ + Math.cos(state.cam.yaw) * Math.cos(safePitch) * 14
       };
     } else {
-      // Smooth 3rd-Person Chase Camera behind the City Car
+      // Rock-solid 3rd-Person Chase Camera locked cleanly behind the City Car (zero rubber-banding!)
       const dist = 6.2;
-      const tx = car.x - Math.sin(state.cam.yaw) * Math.cos(state.cam.pitch) * dist;
-      const ty = clamp(2.1 + Math.sin(state.cam.pitch) * dist, 1.1, 8.0);
-      const tz = car.z - Math.cos(state.cam.yaw) * Math.cos(state.cam.pitch) * dist;
-      const k = Math.min(1, dt * 10);
-      state.cam.eye.x = lerp(state.cam.eye.x, tx, k);
-      state.cam.eye.y = lerp(state.cam.eye.y, ty, k);
-      state.cam.eye.z = lerp(state.cam.eye.z, tz, k);
+      state.cam.eye = {
+        x: car.x - Math.sin(state.cam.yaw) * Math.cos(state.cam.pitch) * dist,
+        y: clamp(2.1 + Math.sin(state.cam.pitch) * dist, 1.1, 8.0),
+        z: car.z - Math.cos(state.cam.yaw) * Math.cos(state.cam.pitch) * dist
+      };
       camTarget = { x: car.x, y: 1.2, z: car.z };
     }
+  } else if (world.carCabinRig) {
+    world.carCabinRig.visible = false;
+  }
+
+  if (state.carRide.active && state.carRide.car) {
+    // Camera already computed cleanly above!
   } else if (train.manualDrive && state.cameraMode === 'first') {
     // 1st-Person Operator Cab Windshield View when driving 2066A
     const sway = Math.abs(train.velocity) > 2 ? Math.sin(now * 0.008) * 0.02 : 0;

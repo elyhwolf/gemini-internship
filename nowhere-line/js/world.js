@@ -14,7 +14,7 @@ import {
   lerp,
   lerpRGB,
   parseRGB
-} from './gl.js?v=29';
+} from './gl.js?v=30';
 import {
   createAlloyWheelTexture,
   createBallastTexture,
@@ -49,7 +49,7 @@ import {
   createTerrainTexture,
   createWaterTexture,
   createWoodPlankTexture
-} from './textures.js?v=29';
+} from './textures.js?v=30';
 
 export const STATION_SPECS = [
   {
@@ -1267,11 +1267,11 @@ export function buildWorld(root) {
     carCabinRig.add(new Mesh3D(geoSphere(0.042, 8, 8), cabDriverSkinMat).setPos(0.44 + side * 0.16, 1.04, 0.31));
   });
 
-  // 7. Leather Bucket Seats (Driver + Passenger + Rear Bench if you look behind you!)
+  // 7. Leather Bucket Seats (Driver + Passenger + Rear Bench if you look behind you — cleanly behind passenger eye!)
   [0.44, -0.44].forEach((sx) => {
-    carCabinRig.add(new Mesh3D(geoBox(0.50, 0.14, 0.54), cabLeatherMat).setPos(sx, 0.56, -0.02));
-    carCabinRig.add(new Mesh3D(geoBox(0.48, 0.62, 0.14), cabLeatherMat).setPos(sx, 0.92, -0.28).setRot(-0.16, 0, 0));
-    carCabinRig.add(new Mesh3D(geoBox(0.24, 0.18, 0.10), cabStitchMat).setPos(sx, 1.30, -0.34));
+    carCabinRig.add(new Mesh3D(geoBox(0.50, 0.14, 0.54), cabLeatherMat).setPos(sx, 0.56, -0.04));
+    carCabinRig.add(new Mesh3D(geoBox(0.48, 0.62, 0.14), cabLeatherMat).setPos(sx, 0.92, -0.36).setRot(-0.14, 0, 0));
+    carCabinRig.add(new Mesh3D(geoBox(0.24, 0.18, 0.10), cabStitchMat).setPos(sx, 1.30, -0.42));
   });
   // Rear bench seat & rear shelf behind front seats
   carCabinRig.add(new Mesh3D(geoBox(1.56, 0.22, 0.54), cabLeatherMat).setPos(0, 0.56, -0.82));
@@ -1299,12 +1299,10 @@ export function buildWorld(root) {
   carCabinRig.add(new Mesh3D(geoBox(1.68, 0.07, 1.72), cabHeadlinerMat).setPos(0, 1.64, -0.28));
   carCabinRig.add(new Mesh3D(geoBox(1.68, 0.08, 0.14), cabHeadlinerMat).setPos(0, 1.60, 0.56));
   carCabinRig.add(new Mesh3D(geoBox(0.20, 0.03, 0.10), createMaterial({ color: '#fef3c7', emissive: '#fde68a', emissiveIntensity: 1.6 })).setPos(0, 1.60, 0.24));
-  // Rear-view mirror stalk + housing + reflective glass
+  // Rear-view mirror stalk + housing + reflective glass (crystal-clear windshield with zero alpha-sort flicker!)
   carCabinRig.add(new Mesh3D(geoCylinder(0.012, 0.012, 0.11, 6), cabDashMat).setPos(0, 1.53, 0.56).setRot(0.3, 0, 0));
   carCabinRig.add(new Mesh3D(geoBox(0.25, 0.072, 0.032), cabDashMat).setPos(0, 1.48, 0.54));
-  carCabinRig.add(new Mesh3D(geoBox(0.22, 0.056, 0.015), cabMirrorGlassMat).setPos(0, 1.48, 0.522));
-  // Subtle tinted windshield glass pane (leaves city view 100% crisp while giving real glass sheen!)
-  carCabinRig.add(new Mesh3D(geoPlane(1.64, 0.78), cabWindshieldMat).setPos(0, 1.30, 0.78).setRot(-0.56, 0, 0));
+  carCabinRig.add(new Mesh3D(geoBox(0.22, 0.056, 0.015), cabMirrorGlassMat).setPos(0, 1.48, 0.515));
 
   // Warm interior dome PointLight so dashboard, shifter, steering wheel & driver stay richly visible at night!
   const cabLight = new PointLight3D('#ffedd5', 1.45, 3.8).setPos(0, 1.54, 0.16);
