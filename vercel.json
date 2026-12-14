@@ -30,6 +30,8 @@
     { "source": "/paintdaily/(.*)", "destination": "/paintdaily/index.html" },
     { "source": "/nowhere-line", "destination": "/nowhere-line/index.html" },
     { "source": "/nowhere-line/(.*)", "destination": "/nowhere-line/index.html" },
+    { "source": "/wolfguessr", "destination": "/wolfguessr/index.html" },
+    { "source": "/wolfguessr/", "destination": "/wolfguessr/index.html" },
     { "source": "/", "destination": "/yt2mp3/index.html" }
   ]
 }
