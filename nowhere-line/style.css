@@ -5205,3 +5205,191 @@ button {
   border-color: rgba(74, 222, 128, 0.45);
   background: rgba(20, 83, 45, 0.35);
 }
+
+/* =================================================================
+   PLAYABLE ACTIVITY MODALS — EASEL, CLAW, OPTICS, VINYL (v78)
+   ================================================================= */
+.act-modal .dialog-sheet {
+  width: min(620px, calc(100vw - 32px));
+}
+
+.act-modal canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: #050a14;
+  cursor: crosshair;
+}
+
+.act-btn {
+  padding: 8px 14px;
+  border-radius: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(15, 23, 42, 0.9);
+  color: #e2e8f0;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.act-btn:hover {
+  background: rgba(30, 41, 59, 0.95);
+  border-color: rgba(255, 255, 255, 0.42);
+}
+
+.act-btn.is-primary {
+  border-color: rgba(245, 158, 11, 0.65);
+  background: linear-gradient(180deg, rgba(217, 119, 6, 0.35), rgba(146, 64, 14, 0.45));
+  color: #fef3c7;
+}
+
+.act-btn.is-primary:hover {
+  border-color: #fbbf24;
+  background: linear-gradient(180deg, rgba(245, 158, 11, 0.5), rgba(180, 83, 9, 0.6));
+}
+
+.act-btn.is-ready {
+  border-color: #34d399;
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.45), rgba(6, 95, 70, 0.6));
+  color: #ecfdf5;
+}
+
+.lens-head-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.lens-progress-pill {
+  padding: 4px 10px;
+  border-radius: 2px;
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  background: rgba(8, 47, 73, 0.65);
+  color: #7dd3fc;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+
+.lens-progress-pill.is-done {
+  border-color: rgba(52, 211, 153, 0.65);
+  background: rgba(6, 78, 59, 0.65);
+  color: #6ee7b7;
+}
+
+.lens-checklist {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.lens-chip {
+  padding: 7px 9px;
+  border-radius: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-left: 3px solid rgba(148, 163, 184, 0.45);
+  background: rgba(9, 13, 21, 0.85);
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  line-height: 1.35;
+  color: #94a3b8;
+}
+
+.lens-chip strong {
+  display: block;
+  color: #e2e8f0;
+  font-size: 0.62rem;
+  margin-bottom: 2px;
+}
+
+.lens-chip.is-logged {
+  border-color: rgba(52, 211, 153, 0.45);
+  border-left-color: #34d399;
+  background: rgba(6, 78, 59, 0.28);
+  color: #a7f3d0;
+}
+
+.lens-chip.is-logged strong {
+  color: #6ee7b7;
+}
+
+.lens-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.lens-readout {
+  flex: 1;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  line-height: 1.4;
+  color: #cbd5e1;
+}
+
+.easel-toolbar,
+.claw-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.easel-colors {
+  display: flex;
+  gap: 6px;
+}
+
+.easel-swatch {
+  width: 22px;
+  height: 22px;
+  border-radius: 2px;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  cursor: pointer;
+}
+
+.easel-swatch.is-active {
+  border-color: #ffffff;
+  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.75);
+}
+
+.easel-size {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: #cbd5e1;
+}
+
+.claw-status {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: 2px;
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  background: rgba(8, 20, 38, 0.8);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  color: #bae6fd;
+  text-align: center;
+}
+
+.vinyl-body {
+  display: grid;
+  gap: 8px;
+}

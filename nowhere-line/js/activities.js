@@ -264,89 +264,211 @@ export function initPlayableActivityModals({ audio, announcePA }) {
   }
 
   // --------------------------------------------------------------------------
-  // 3. INTERACTIVE TELESCOPE / AURORA SPECTRUM SCANNER
+  // 3. INTERACTIVE TELESCOPE / AURORA SPECTRUM SCANNER (3-Target Lock & Calibrate)
   // --------------------------------------------------------------------------
   const lensDlg = document.getElementById('lensDialog');
   const lensCanvas = document.getElementById('lensCanvas');
   const lensCtx = lensCanvas ? lensCanvas.getContext('2d') : null;
   const lensReadout = document.getElementById('lensReadout');
-  const lensState = { mode: 'telescope', panX: 0, panY: 0, raf: null, target: null };
+  const lensChecklist = document.getElementById('lensChecklist');
+  const lensProgressPill = document.getElementById('lensProgressPill');
+  const lensSnapBtn = document.getElementById('lensSnapBtn');
+
+  const LENS_STARS = Array.from({ length: 78 }, (_, i) => ({
+    x: ((i * 197.3) % 560),
+    y: ((i * 89.7) % 270),
+    r: 0.7 + (i % 3) * 0.55,
+    phase: i * 0.9
+  }));
 
   const LENS_TARGETS = {
     telescope: [
-      { x: 140, y: 185, name: 'Train 2066A Gliding Along Amber Valley', color: '#f59e0b' },
-      { x: 320, y: 120, name: 'Downtown Central Spire & Clocktower', color: '#38bdf8' },
-      { x: 430, y: 165, name: 'Snow-Capped Mountain Terrain Ridge', color: '#e2e8f0' }
+      { id: 'train', baseX: 155, baseY: 205, driftX: 28, driftY: 6, speed: 0.75, short: 'CAR 2066A', code: '42.4° N', name: 'Train 2066A Gliding Along Amber Valley', color: '#f59e0b' },
+      { id: 'spire', baseX: 300, baseY: 122, driftX: 14, driftY: 10, speed: 0.55, short: 'CENTRAL SPIRE', code: '118.2° E', name: 'Downtown Central Spire & Clocktower', color: '#38bdf8' },
+      { id: 'ridge', baseX: 432, baseY: 168, driftX: 18, driftY: 12, speed: 0.65, short: 'ALPINE RIDGE', code: '204.8° N', name: 'Snow-Capped Mountain Terrain Ridge', color: '#e2e8f0' }
     ],
     aurora: [
-      { x: 150, y: 110, name: 'Emerald Solar-Wind Curtain (557.7 nm)', color: '#34d399' },
-      { x: 290, y: 95, name: 'Violet Nitrogen Ion Band (427.8 nm)', color: '#a855f7' },
-      { x: 410, y: 140, name: 'Polar Constellation: Northstar Crown', color: '#38bdf8' }
+      { id: 'emerald', baseX: 158, baseY: 128, driftX: 26, driftY: 18, speed: 0.85, short: '557.7 nm O₂', code: 'EMERALD BAND', name: 'Emerald Solar-Wind Curtain (557.7 nm)', color: '#34d399' },
+      { id: 'violet', baseX: 298, baseY: 106, driftX: 22, driftY: 16, speed: 0.95, short: '427.8 nm N₂+', code: 'VIOLET ION', name: 'Violet Nitrogen Ion Band (427.8 nm)', color: '#a855f7' },
+      { id: 'crown', baseX: 424, baseY: 156, driftX: 20, driftY: 14, speed: 0.70, short: 'NORTHSTAR', code: 'POLAR CROWN', name: 'Polar Constellation: Northstar Crown', color: '#38bdf8' }
     ]
   };
 
-  function renderLens() {
+  const lensState = {
+    mode: 'telescope',
+    cx: 280,
+    cy: 165,
+    raf: null,
+    target: null,
+    focus: 0,
+    flash: 0,
+    lastTime: 0,
+    logged: new Set()
+  };
+
+  function syncLensChecklistUI() {
+    const targets = LENS_TARGETS[lensState.mode] || LENS_TARGETS.telescope;
+    const doneCount = lensState.logged.size;
+    const allDone = doneCount >= targets.length;
+    if (lensProgressPill) {
+      lensProgressPill.textContent = allDone ? `SURVEY COMPLETE · ${doneCount} / ${targets.length}` : `SCANNED ${doneCount} / ${targets.length}`;
+      lensProgressPill.classList.toggle('is-done', allDone);
+    }
+    if (lensChecklist) {
+      lensChecklist.innerHTML = targets.map((tg) => {
+        const logged = lensState.logged.has(tg.id);
+        return `<div class="lens-chip${logged ? ' is-logged' : ''}">
+          <strong>${logged ? '[OK] ' : ''}${tg.short}</strong>
+          <span>${logged ? 'SIGNAL LOGGED' : tg.code}</span>
+        </div>`;
+      }).join('');
+    }
+    if (lensSnapBtn) {
+      if (allDone) {
+        lensSnapBtn.textContent = 'New Survey';
+        lensSnapBtn.classList.remove('is-ready');
+      } else {
+        const ready = Boolean(lensState.target && !lensState.logged.has(lensState.target.id) && lensState.focus >= 0.95);
+        lensSnapBtn.textContent = ready ? 'Capture Locked Signal' : 'Capture Signal';
+        lensSnapBtn.classList.toggle('is-ready', ready);
+      }
+    }
+  }
+
+  function attemptLensCapture() {
+    const targets = LENS_TARGETS[lensState.mode] || LENS_TARGETS.telescope;
+    if (lensState.logged.size >= targets.length) {
+      lensState.logged.clear();
+      lensState.focus = 0;
+      audio.playServiceBell();
+      syncLensChecklistUI();
+      return;
+    }
+    const tg = lensState.target;
+    if (!tg) {
+      audio.playMetalClank();
+      if (lensReadout) lensReadout.textContent = 'No signal in reticle — move cursor onto a pulsing target ring first!';
+      return;
+    }
+    if (lensState.logged.has(tg.id)) {
+      audio.playValidatorBeep();
+      if (lensReadout) lensReadout.textContent = `${tg.short} already logged — pan to another pulsing signal!`;
+      return;
+    }
+    if (lensState.focus < 0.75) {
+      audio.playMetalClank();
+      if (lensReadout) lensReadout.textContent = `Hold reticle steady on ${tg.short} until focus reaches 100%!`;
+      return;
+    }
+    lensState.logged.add(tg.id);
+    lensState.flash = 1.0;
+    lensState.focus = 0;
+    audio.playSynthChord(lensState.mode === 'aurora' ? 'dj' : 'synth');
+    syncLensChecklistUI();
+    if (lensState.logged.size >= targets.length) {
+      audio.playServiceBell();
+      announcePA(`${lensState.mode === 'aurora' ? 'Aurora Spectrum Survey' : 'Valley Optics Survey'} COMPLETE (3 / 3 signals logged)!`);
+    } else {
+      announcePA(`Captured Optical Signal (${lensState.logged.size}/3): ${tg.name}`);
+    }
+  }
+
+  function renderLens(nowTs = performance.now()) {
     if (!lensDlg.open || !lensCtx) { lensState.raf = null; return; }
+    const dt = Math.min(0.05, Math.max(0.004, (nowTs - (lensState.lastTime || nowTs)) * 0.001));
+    lensState.lastTime = nowTs;
     const W = lensCanvas.width;
     const H = lensCanvas.height;
-    const t = performance.now() * 0.001;
+    const t = nowTs * 0.001;
     const isAurora = lensState.mode === 'aurora';
 
+    // Sky gradient
     const g = lensCtx.createLinearGradient(0, 0, 0, H);
     if (isAurora) {
       g.addColorStop(0, '#020617');
-      g.addColorStop(0.55, '#062c30');
-      g.addColorStop(1, '#0f172a');
+      g.addColorStop(0.55, '#05242c');
+      g.addColorStop(1, '#0b1324');
     } else {
-      g.addColorStop(0, '#1e3a5f');
-      g.addColorStop(0.58, '#d97706');
-      g.addColorStop(1, '#1f2937');
+      g.addColorStop(0, '#0f2744');
+      g.addColorStop(0.58, '#b45309');
+      g.addColorStop(1, '#111827');
     }
     lensCtx.fillStyle = g;
     lensCtx.fillRect(0, 0, W, H);
 
-    // Animated aurora ribbons or valley hills
+    // Subtle twinkling stars
+    for (const s of LENS_STARS) {
+      const a = (isAurora ? 0.55 : 0.25) + Math.sin(t * 2.4 + s.phase) * 0.25;
+      lensCtx.fillStyle = `rgba(226,232,240,${a.toFixed(2)})`;
+      lensCtx.beginPath();
+      lensCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      lensCtx.fill();
+    }
+
+    // Animated aurora ribbons or distant valley ridges
     if (isAurora) {
       for (let b = 0; b < 3; b++) {
-        lensCtx.strokeStyle = b === 1 ? 'rgba(168,85,247,0.42)' : 'rgba(52,211,153,0.48)';
-        lensCtx.lineWidth = 22;
+        lensCtx.strokeStyle = b === 1 ? 'rgba(168,85,247,0.38)' : 'rgba(52,211,153,0.42)';
+        lensCtx.lineWidth = 24;
         lensCtx.beginPath();
-        for (let x = 0; x <= W; x += 16) {
-          const y = 95 + b * 28 + Math.sin(x * 0.015 + t * (1.2 + b * 0.4) + lensState.panX * 0.02) * 24;
+        for (let x = 0; x <= W; x += 14) {
+          const y = 96 + b * 34 + Math.sin(x * 0.013 + t * (1.1 + b * 0.35)) * 22 + Math.cos(x * 0.007 - t * 0.6) * 10;
           if (x === 0) lensCtx.moveTo(x, y); else lensCtx.lineTo(x, y);
         }
         lensCtx.stroke();
       }
     } else {
-      lensCtx.fillStyle = '#334155';
+      lensCtx.fillStyle = '#1e293b';
       lensCtx.beginPath();
       lensCtx.moveTo(0, H);
-      lensCtx.lineTo(0, 210);
-      lensCtx.lineTo(180 + lensState.panX * 0.2, 145);
-      lensCtx.lineTo(360 + lensState.panX * 0.2, 190);
-      lensCtx.lineTo(W, 130);
+      lensCtx.lineTo(0, 224);
+      lensCtx.lineTo(150, 152);
+      lensCtx.lineTo(295, 198);
+      lensCtx.lineTo(440, 134);
+      lensCtx.lineTo(W, 185);
       lensCtx.lineTo(W, H);
       lensCtx.closePath();
       lensCtx.fill();
     }
 
-    // Draw scannable targets & check crosshair lock
-    const cx = W * 0.5 + lensState.panX;
-    const cy = H * 0.5 + lensState.panY;
+    // Update & draw 3 drifting optical targets
     const targets = LENS_TARGETS[lensState.mode] || LENS_TARGETS.telescope;
     let locked = null;
-    for (const tg of targets) {
+    for (let i = 0; i < targets.length; i++) {
+      const tg = targets[i];
+      const tx = tg.baseX + Math.sin(t * tg.speed + i * 2.1) * tg.driftX;
+      const ty = tg.baseY + Math.cos(t * tg.speed * 0.8 + i * 1.4) * tg.driftY;
+      const logged = lensState.logged.has(tg.id);
+      const dist = Math.hypot(lensState.cx - tx, lensState.cy - ty);
+      if (dist < 32 && !locked) locked = { ...tg, tx, ty };
+
       lensCtx.beginPath();
-      lensCtx.arc(tg.x, tg.y, 10 + Math.sin(t * 4) * 2, 0, Math.PI * 2);
-      lensCtx.strokeStyle = tg.color;
-      lensCtx.lineWidth = 2;
+      lensCtx.arc(tx, ty, logged ? 10 : 12 + Math.sin(t * 4.5 + i) * 2.5, 0, Math.PI * 2);
+      lensCtx.strokeStyle = logged ? '#34d399' : tg.color;
+      lensCtx.lineWidth = logged ? 2.5 : 2;
       lensCtx.stroke();
-      if (Math.hypot(cx - tg.x, cy - tg.y) < 34) locked = tg;
+
+      lensCtx.fillStyle = logged ? 'rgba(52,211,153,0.28)' : 'rgba(255,255,255,0.12)';
+      lensCtx.fill();
+
+      lensCtx.font = '700 10px monospace';
+      lensCtx.fillStyle = logged ? '#6ee7b7' : '#e2e8f0';
+      lensCtx.fillText(logged ? `${tg.short} [OK]` : tg.short, tx + 16, ty + 4);
+    }
+
+    // Smooth focus calibration progress while holding reticle on an unlogged target
+    if (locked && !lensState.logged.has(locked.id)) {
+      lensState.focus = Math.min(1, lensState.focus + dt * 1.55);
+    } else {
+      lensState.focus = Math.max(0, lensState.focus - dt * 2.2);
     }
     lensState.target = locked;
 
-    // Crosshair & brass eyepiece vignette
-    lensCtx.strokeStyle = locked ? '#facc15' : 'rgba(255,255,255,0.65)';
+    // Crosshair + radial focus lock-on arc
+    const cx = lensState.cx;
+    const cy = lensState.cy;
+    const focusReady = Boolean(locked && !lensState.logged.has(locked.id) && lensState.focus >= 0.95);
+    lensCtx.strokeStyle = focusReady ? '#34d399' : (locked ? '#facc15' : 'rgba(226,232,240,0.68)');
     lensCtx.lineWidth = 2;
     lensCtx.beginPath();
     lensCtx.arc(cx, cy, 26, 0, Math.PI * 2);
@@ -356,36 +478,79 @@ export function initPlayableActivityModals({ audio, announcePA }) {
     lensCtx.moveTo(cx, cy + 14); lensCtx.lineTo(cx, cy + 38);
     lensCtx.stroke();
 
-    if (lensReadout) {
-      lensReadout.textContent = locked
-        ? `LOCKED ON: ${locked.name} — Click Log Observation!`
-        : 'Move your cursor across the lens to lock onto a landmark or wave.';
+    if (lensState.focus > 0.02) {
+      lensCtx.beginPath();
+      lensCtx.arc(cx, cy, 32, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * lensState.focus);
+      lensCtx.strokeStyle = focusReady ? '#34d399' : '#fbbf24';
+      lensCtx.lineWidth = 3.5;
+      lensCtx.stroke();
     }
+
+    // Optical perimeter telemetry HUD inside lens
+    const az = (120 + (cx / W) * 140).toFixed(1);
+    const el = (62 - (cy / H) * 44).toFixed(1);
+    lensCtx.fillStyle = 'rgba(2, 6, 23, 0.65)';
+    lensCtx.fillRect(10, 10, 210, 22);
+    lensCtx.font = '700 10px monospace';
+    lensCtx.fillStyle = '#94a3b8';
+    lensCtx.fillText(`AZ ${az}° · EL ${el}° · FOCUS ${Math.round(lensState.focus * 100)}%`, 18, 25);
+
+    // Camera shutter flash when signal captured
+    if (lensState.flash > 0) {
+      lensCtx.fillStyle = `rgba(255,255,255,${(lensState.flash * 0.55).toFixed(2)})`;
+      lensCtx.fillRect(0, 0, W, H);
+      lensState.flash = Math.max(0, lensState.flash - dt * 3.4);
+    }
+
+    if (lensReadout) {
+      if (lensState.logged.size >= targets.length) {
+        lensReadout.textContent = 'SURVEY COMPLETE! All 3 signals calibrated & logged. Click New Survey to scan again.';
+      } else if (focusReady) {
+        lensReadout.textContent = `FOCUS LOCKED (100%): ${locked.name} — Click canvas or Capture Locked Signal!`;
+      } else if (locked && !lensState.logged.has(locked.id)) {
+        lensReadout.textContent = `CALIBRATING ${locked.short}... ${Math.round(lensState.focus * 100)}% — Hold reticle steady!`;
+      } else {
+        lensReadout.textContent = `Pan crosshair over a pulsing target ring to calibrate focus (${lensState.logged.size}/3 logged).`;
+      }
+    }
+    if (lensSnapBtn && lensState.logged.size < targets.length) {
+      lensSnapBtn.textContent = focusReady ? 'Capture Locked Signal' : 'Capture Signal';
+      lensSnapBtn.classList.toggle('is-ready', focusReady);
+    }
+
     lensState.raf = requestAnimationFrame(renderLens);
   }
 
   lensCanvas?.addEventListener('pointermove', (e) => {
     const r = lensCanvas.getBoundingClientRect();
-    const mx = ((e.clientX - r.left) / r.width) * lensCanvas.width;
-    const my = ((e.clientY - r.top) / r.height) * lensCanvas.height;
-    lensState.panX = mx - lensCanvas.width * 0.5;
-    lensState.panY = my - lensCanvas.height * 0.5;
+    lensState.cx = Math.max(24, Math.min(lensCanvas.width - 24, ((e.clientX - r.left) / r.width) * lensCanvas.width));
+    lensState.cy = Math.max(24, Math.min(lensCanvas.height - 24, ((e.clientY - r.top) / r.height) * lensCanvas.height));
   });
-  document.getElementById('lensSnapBtn')?.addEventListener('click', () => {
-    audio.playSynthChord(lensState.mode === 'aurora' ? 'dj' : 'synth');
-    const name = lensState.target ? lensState.target.name : 'Wide Horizon Panorama';
-    announcePA(`Logged Observation: ${name}!`);
-  });
+  lensCanvas?.addEventListener('click', attemptLensCapture);
+  lensSnapBtn?.addEventListener('click', attemptLensCapture);
   document.getElementById('closeLensBtn')?.addEventListener('click', () => lensDlg.close());
+  window.addEventListener('keydown', (e) => {
+    if (lensDlg?.open && e.code === 'Space') {
+      e.preventDefault();
+      attemptLensCapture();
+    }
+  });
 
   function openLens(mode = 'telescope') {
     lensState.mode = mode;
+    lensState.logged.clear();
+    lensState.focus = 0;
+    lensState.flash = 0;
+    lensState.cx = lensCanvas ? lensCanvas.width * 0.5 : 280;
+    lensState.cy = lensCanvas ? lensCanvas.height * 0.5 : 165;
+    lensState.lastTime = performance.now();
     const titleEl = document.getElementById('lensTitle');
     const kickEl = document.getElementById('lensKicker');
     if (titleEl) titleEl.textContent = mode === 'aurora' ? 'Aurora Borealis Spectrum Observatory' : 'Brass Valley Telescope';
-    if (kickEl) kickEl.textContent = mode === 'aurora' ? 'AURORA TERMINUS · SPECTRUM' : 'AMBER CROSSING · OPTICS';
+    if (kickEl) kickEl.textContent = mode === 'aurora' ? 'AURORA TERMINUS · SPECTRUM SCANNER' : 'AMBER CROSSING · VALLEY OPTICS';
+    syncLensChecklistUI();
     if (!lensDlg.open) lensDlg.showModal();
-    if (!lensState.raf) renderLens();
+    if (!lensState.raf) renderLens(performance.now());
   }
 
   // --------------------------------------------------------------------------

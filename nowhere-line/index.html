@@ -10,7 +10,7 @@
   <meta name="description"
     content="Explore a 12-station 3D light-rail open world with two walkable cities, interactive people, story quests, a live schematic train map, and drivable Nowhere Transportation 2066A.">
   <link rel="icon" type="image/svg+xml" href="/nowhere-line/assets/favicon.svg">
-  <link rel="stylesheet" href="/nowhere-line/style.css?v=20261214-v75">
+  <link rel="stylesheet" href="/nowhere-line/style.css?v=20261214-v78">
 </head>
 
 <body>
@@ -859,83 +859,103 @@
   </div>
 
   <!-- Dream Alley Interactive Watercolor Easel -->
-  <dialog id="easelDialog" class="dialog-panel easel-dialog" aria-label="Dream Alley Watercolor Easel">
-    <div class="dialog-header">
-      <div>
-        <div class="dialog-kicker">DREAM ALLEY PARK &middot; LIVE CANVAS</div>
-        <h2>Valley Watercolor Easel</h2>
+  <dialog id="easelDialog" class="transit-dialog act-modal easel-dialog" aria-label="Dream Alley Watercolor Easel">
+    <div class="dialog-sheet">
+      <div class="dialog-head">
+        <div>
+          <span class="dialog-kicker">DREAM ALLEY PARK &middot; LIVE CANVAS</span>
+          <h2>Valley Watercolor Easel</h2>
+        </div>
+        <button type="button" class="dialog-close" id="closeEaselBtn" aria-label="Close">
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+            <path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+          </svg>
+        </button>
       </div>
-      <button type="button" class="icon-close" id="closeEaselBtn" aria-label="Close">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12" /></svg>
-      </button>
-    </div>
-    <div class="easel-body">
-      <canvas id="easelCanvas" width="560" height="340"></canvas>
-      <div class="easel-toolbar">
-        <div class="easel-colors" id="easelColors"></div>
-        <label class="easel-size">Brush <input type="range" id="easelBrushSize" min="3" max="28" value="10" /></label>
-        <button type="button" class="btn-secondary" id="easelClearBtn">Clear Canvas</button>
+      <div class="easel-body">
+        <canvas id="easelCanvas" width="560" height="340"></canvas>
+        <div class="easel-toolbar">
+          <div class="easel-colors" id="easelColors"></div>
+          <label class="easel-size">BRUSH <input type="range" id="easelBrushSize" min="3" max="28" value="10" /></label>
+          <button type="button" class="act-btn" id="easelClearBtn">Clear Canvas</button>
+        </div>
       </div>
     </div>
   </dialog>
 
   <!-- Starlight Ave Playable Cyber-Claw Capsule Machine -->
-  <dialog id="clawDialog" class="dialog-panel claw-dialog" aria-label="Starlight Cyber-Claw">
-    <div class="dialog-header">
-      <div>
-        <div class="dialog-kicker">STARLIGHT AVE &middot; LIVE CRANE</div>
-        <h2>Starlight Cyber-Claw</h2>
+  <dialog id="clawDialog" class="transit-dialog act-modal claw-dialog" aria-label="Starlight Cyber-Claw">
+    <div class="dialog-sheet">
+      <div class="dialog-head">
+        <div>
+          <span class="dialog-kicker">STARLIGHT AVE &middot; LIVE CRANE</span>
+          <h2>Starlight Cyber-Claw</h2>
+        </div>
+        <button type="button" class="dialog-close" id="closeClawBtn" aria-label="Close">
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+            <path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+          </svg>
+        </button>
       </div>
-      <button type="button" class="icon-close" id="closeClawBtn" aria-label="Close">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12" /></svg>
-      </button>
-    </div>
-    <div class="claw-body">
-      <canvas id="clawCanvas" width="500" height="330"></canvas>
-      <div class="claw-controls">
-        <button type="button" class="btn-secondary" id="clawLeftBtn">Move Left (A)</button>
-        <button type="button" class="btn-primary" id="clawDropBtn">Drop Claw (SPACE)</button>
-        <button type="button" class="btn-secondary" id="clawRightBtn">Move Right (D)</button>
+      <div class="claw-body">
+        <canvas id="clawCanvas" width="500" height="330"></canvas>
+        <div class="claw-controls">
+          <button type="button" class="act-btn" id="clawLeftBtn">Move Left (A)</button>
+          <button type="button" class="act-btn is-primary" id="clawDropBtn">Drop Claw (SPACE)</button>
+          <button type="button" class="act-btn" id="clawRightBtn">Move Right (D)</button>
+        </div>
+        <div class="claw-status" id="clawStatus">Position the crane over a glowing capsule and press DROP!</div>
       </div>
-      <div class="claw-status" id="clawStatus">Position the crane over a glowing capsule and press DROP!</div>
     </div>
   </dialog>
 
   <!-- Interactive Brass Telescope & Aurora Observatory Scanner -->
-  <dialog id="lensDialog" class="dialog-panel lens-dialog" aria-label="Interactive Optics">
-    <div class="dialog-header">
-      <div>
-        <div class="dialog-kicker" id="lensKicker">AMBER CROSSING &middot; OPTICS</div>
-        <h2 id="lensTitle">Brass Valley Telescope</h2>
+  <dialog id="lensDialog" class="transit-dialog act-modal lens-dialog" aria-label="Interactive Optics">
+    <div class="dialog-sheet">
+      <div class="dialog-head">
+        <div>
+          <span class="dialog-kicker" id="lensKicker">AMBER CROSSING &middot; OPTICS</span>
+          <h2 id="lensTitle">Brass Valley Telescope</h2>
+        </div>
+        <div class="lens-head-right">
+          <span class="lens-progress-pill" id="lensProgressPill">SCANNED 0 / 3</span>
+          <button type="button" class="dialog-close" id="closeLensBtn" aria-label="Close">
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+              <path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+            </svg>
+          </button>
+        </div>
       </div>
-      <button type="button" class="icon-close" id="closeLensBtn" aria-label="Close">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12" /></svg>
-      </button>
-    </div>
-    <div class="lens-body">
-      <canvas id="lensCanvas" width="520" height="320"></canvas>
-      <div class="lens-bar">
-        <div class="lens-readout" id="lensReadout">Move mouse or drag to pan the lens and scan landmarks.</div>
-        <button type="button" class="btn-primary" id="lensSnapBtn">Log Observation</button>
+      <div class="lens-body">
+        <canvas id="lensCanvas" width="560" height="330"></canvas>
+        <div class="lens-checklist" id="lensChecklist"></div>
+        <div class="lens-bar">
+          <div class="lens-readout" id="lensReadout">Pan cursor over each glowing signal to lock focus, then click Capture Signal (or click canvas).</div>
+          <button type="button" class="act-btn is-primary" id="lensSnapBtn">Capture Signal</button>
+        </div>
       </div>
     </div>
   </dialog>
 
   <!-- Amber Crossing Interactive Vintage Vinyl Crate -->
-  <dialog id="vinylDialog" class="dialog-panel vinyl-dialog" aria-label="Vintage Vinyl Crate">
-    <div class="dialog-header">
-      <div>
-        <div class="dialog-kicker">AMBER CROSSING &middot; RECORD CRATE</div>
-        <h2>Crate-Dig Vintage Vinyl</h2>
+  <dialog id="vinylDialog" class="transit-dialog act-modal vinyl-dialog" aria-label="Vintage Vinyl Crate">
+    <div class="dialog-sheet">
+      <div class="dialog-head">
+        <div>
+          <span class="dialog-kicker">AMBER CROSSING &middot; RECORD CRATE</span>
+          <h2>Crate-Dig Vintage Vinyl</h2>
+        </div>
+        <button type="button" class="dialog-close" id="closeVinylBtn" aria-label="Close">
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+            <path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+          </svg>
+        </button>
       </div>
-      <button type="button" class="icon-close" id="closeVinylBtn" aria-label="Close">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12" /></svg>
-      </button>
+      <div class="vinyl-body" id="vinylList"></div>
     </div>
-    <div class="vinyl-body" id="vinylList"></div>
   </dialog>
 
-  <script type="module" src="/nowhere-line/js/main.js?v=20261214-v77"></script>
+  <script type="module" src="/nowhere-line/js/main.js?v=20261214-v78"></script>
 </body>
 
 </html>
