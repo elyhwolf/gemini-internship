@@ -145,6 +145,7 @@ export class Node3D {
   setShadow(cast) { this.castShadow = Boolean(cast); return this; }
 
   updateWorld(parentMat = null) {
+    if (!this.visible) return;
     m4Compose(this.localMatrix, this.position, this.rotation, this.scale);
     if (parentMat) m4Mul(this.worldMatrix, parentMat, this.localMatrix);
     else this.worldMatrix.set(this.localMatrix);
@@ -1143,7 +1144,7 @@ export class Renderer3D {
   }
 
   resize(w, h) {
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
     this.canvas.width = Math.max(1, Math.floor(w * dpr));
     this.canvas.height = Math.max(1, Math.floor(h * dpr));
     this.aspect = this.canvas.width / this.canvas.height;
@@ -1244,7 +1245,10 @@ export class Renderer3D {
     const traverse = (node) => {
       if (!node.visible) return;
       if (node.kind === 'mesh' || node.kind === 'instanced') {
-        if (node.kind === 'mesh') {
+        if (node.kind === 'instanced') {
+          if (isIndoors) return;
+          if (node.zMin !== undefined && (camEye.z < node.zMin - 420 || camEye.z > node.zMax + 420)) return;
+        } else if (node.kind === 'mesh') {
           const wm = node.worldMatrix;
           const wx = wm[12], wz = wm[14];
           if (isIndoors) {

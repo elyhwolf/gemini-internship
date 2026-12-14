@@ -1,4 +1,4 @@
-import { Texture2D } from './gl.js?v=71';
+import { Texture2D } from './gl.js?v=72';
 
 function makeCanvas(w, h) {
   const c = document.createElement('canvas');
@@ -641,9 +641,13 @@ export function createConcreteTexture(tint = '#5a6068', repX = 2, repY = 2) {
   return new Texture2D(c, repX, repY);
 }
 
+const _woodTexCache = new Map();
 export function createWoodPlankTexture(base = '#6f4b2f', repX = 4, repY = 6) {
-  const c = makeCanvas(512, 512);
+  const key = `${base}|${repX}|${repY}`;
+  if (_woodTexCache.has(key)) return _woodTexCache.get(key);
+  const c = makeCanvas(256, 256);
   const ctx = c.getContext('2d');
+  ctx.scale(0.5, 0.5);
   const rand = mulberry32(703);
   ctx.fillStyle = '#24170e';
   ctx.fillRect(0, 0, 512, 512);
@@ -685,7 +689,9 @@ export function createWoodPlankTexture(base = '#6f4b2f', repX = 4, repY = 6) {
     });
   }
   addWeatheredNoise(ctx, 512, 512, rand, 50, 2400, 0.55);
-  return new Texture2D(c, repX, repY);
+  const woodTex = new Texture2D(c, repX, repY);
+  _woodTexCache.set(key, woodTex);
+  return woodTex;
 }
 
 export function createBarkTexture() {
@@ -778,15 +784,18 @@ export function createMarbleTexture(base = '#dde2e8', vein = '#788496', repX = 3
   return new Texture2D(c, repX, repY);
 }
 
+let _terrainTexCache = null;
 export function createTerrainTexture() {
-  const c = makeCanvas(512, 512);
+  if (_terrainTexCache) return _terrainTexCache;
+  const c = makeCanvas(256, 256);
   const ctx = c.getContext('2d');
   const rand = mulberry32(708);
   // Neutral earth/grass detail map tinted dynamically by biome groundCol!
   ctx.fillStyle = '#c4c4c0';
-  ctx.fillRect(0, 0, 512, 512);
-  addWeatheredNoise(ctx, 512, 512, rand, 180, 14000, 1.35);
-  return new Texture2D(c, 52, 180);
+  ctx.fillRect(0, 0, 256, 256);
+  addWeatheredNoise(ctx, 256, 256, rand, 180, 4500, 1.2);
+  _terrainTexCache = new Texture2D(c, 52, 180);
+  return _terrainTexCache;
 }
 
 export function createRockTexture() {
@@ -881,11 +890,10 @@ export function createHumanFaceTexture(skinHex = '#d9b194', hairHex = '#241914',
   const key = `${skinHex}|${hairHex}|${hairStyle}|hd`;
   if (_faceTexCache.has(key)) return _faceTexCache.get(key);
 
-  const w = 1024, h = 512;
+  const w = 512, h = 256;
   const c = makeCanvas(w, h);
   const ctx = c.getContext('2d');
   ctx.save();
-  ctx.scale(2, 2); // Draw in 512x256 coordinate space at crisp 2x retina resolution!
 
   // 1. Subsurface-warm human skin base with natural forehead-to-jaw lighting
   const skinG = ctx.createLinearGradient(0, 42, 0, 256);

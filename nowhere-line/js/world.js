@@ -14,7 +14,7 @@ import {
   lerp,
   lerpRGB,
   parseRGB
-} from './gl.js?v=71';
+} from './gl.js?v=72';
 import {
   createAlloyWheelTexture,
   createBallastTexture,
@@ -49,7 +49,7 @@ import {
   createTerrainTexture,
   createWaterTexture,
   createWoodPlankTexture
-} from './textures.js?v=71';
+} from './textures.js?v=72';
 
 export const STATION_SPECS = [
   {
@@ -4564,6 +4564,13 @@ export function buildWorld(root) {
     const crownsA = new InstancedMesh3D(crownGeoA, crownMat, count);
     const crownsB = new InstancedMesh3D(crownGeoB, crownMat, count);
     const crownsC = crownGeoC ? new InstancedMesh3D(crownGeoC, crownMat, count) : null;
+    crownsB.castShadow = false;
+    if (crownsC) crownsC.castShadow = false;
+    [trunks, crownsA, crownsB, crownsC].forEach((m) => {
+      if (!m) return;
+      m.zMin = zStart - 30;
+      m.zMax = zEnd + 30;
+    });
 
     for (let i = 0; i < count; i++) {
       const z = zStart + Math.random() * (zEnd - zStart);

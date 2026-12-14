@@ -1,10 +1,10 @@
 import { initPlayableActivityModals } from './activities.js?v=59';
 import { TransitAudio } from './audio.js?v=48';
-import { OUTFIT_PRESETS, PLAYER_PROFILES, createCommuterCrowd, createHumanRig } from './characters.js?v=71';
+import { OUTFIT_PRESETS, PLAYER_PROFILES, createCommuterCrowd, createHumanRig } from './characters.js?v=72';
 import { PIECE_SVGS, ParkChessGame } from './chess.js?v=58';
-import { Node3D, Renderer3D, clamp, lerp } from './gl.js?v=71';
+import { Node3D, Renderer3D, clamp, lerp } from './gl.js?v=72';
 import { QUEST_DEFS, QuestManager } from './quests.js?v=48';
-import { LightRail2066A } from './train.js?v=71';
+import { LightRail2066A } from './train.js?v=72';
 import {
   LOOP_SHIFT_Z,
   LOOP_WRAP_NORTH_Z,
@@ -23,7 +23,7 @@ import {
   getNearestStation,
   getStationById,
   isInAnyTunnel
-} from './world.js?v=71';
+} from './world.js?v=72';
 
 const CAM_MODES = ['third', 'first'];
 
