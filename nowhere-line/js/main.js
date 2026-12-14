@@ -1,10 +1,10 @@
 import { initPlayableActivityModals } from './activities.js?v=59';
 import { TransitAudio } from './audio.js?v=48';
-import { OUTFIT_PRESETS, PLAYER_PROFILES, createCommuterCrowd, createHumanRig } from './characters.js?v=64';
+import { OUTFIT_PRESETS, PLAYER_PROFILES, createCommuterCrowd, createHumanRig } from './characters.js?v=70';
 import { PIECE_SVGS, ParkChessGame } from './chess.js?v=58';
 import { Node3D, Renderer3D, clamp, lerp } from './gl.js?v=48';
 import { QUEST_DEFS, QuestManager } from './quests.js?v=48';
-import { LightRail2066A } from './train.js?v=48';
+import { LightRail2066A } from './train.js?v=70';
 import {
   LOOP_SHIFT_Z,
   LOOP_WRAP_NORTH_Z,
@@ -23,7 +23,7 @@ import {
   getNearestStation,
   getStationById,
   isInAnyTunnel
-} from './world.js?v=68';
+} from './world.js?v=70';
 
 const CAM_MODES = ['third', 'first'];
 
@@ -232,6 +232,7 @@ function restoreGearVault(fallbackSaved = null) {
     Object.keys(PLAYER_PROFILES).forEach((cid) => {
       if (src.outfits[cid] && Object.keys(src.outfits[cid]).length > 0) {
         state.outfits[cid] = { ...src.outfits[cid] };
+        if (state.outfits[cid].backGear === 'metal-wings') state.outfits[cid].backGear = 'none';
         if (playerRigs[cid]) playerRigs[cid].applyOutfit(state.outfits[cid]);
       }
     });
