@@ -4327,18 +4327,19 @@ function typeDialogueText(fullText) {
     clearInterval(state.dialogueTypingTimer);
     state.dialogueTypingTimer = null;
   }
-  state.dialogueFullText = fullText;
+  const safeText = String(fullText ?? '');
+  state.dialogueFullText = safeText;
   const el = document.getElementById('dlgText');
   el.textContent = '';
   let idx = 0;
   state.dialogueTypingTimer = setInterval(() => {
     idx += 3;
-    if (idx >= fullText.length) {
-      el.textContent = fullText;
+    if (idx >= safeText.length) {
+      el.textContent = safeText;
       clearInterval(state.dialogueTypingTimer);
       state.dialogueTypingTimer = null;
     } else {
-      el.textContent = fullText.slice(0, idx);
+      el.textContent = safeText.slice(0, idx);
     }
   }, 16);
 }
@@ -4354,6 +4355,13 @@ function finishDialogueTyping() {
 }
 
 function openDialogue(npc, text, opts = {}) {
+  // Support both openDialogue(npc, text, opts) and single-object openDialogue({ name, role, text, primaryLabel, onPrimary, ... })
+  if (text === undefined && npc && typeof npc === 'object' && typeof npc.text === 'string') {
+    opts = { ...npc, hint: npc.hint || npc.questLine };
+    text = npc.text;
+  } else if (opts && !opts.hint && opts.questLine) {
+    opts = { ...opts, hint: opts.questLine };
+  }
   clearHeldKeys();
   state.dialogueOpen = true;
   state.dialoguePrimaryAction = opts.onPrimary || null;
