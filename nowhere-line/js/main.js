@@ -1,6 +1,6 @@
 import { initPlayableActivityModals } from './activities.js?v=59';
 import { TransitAudio } from './audio.js?v=48';
-import { OUTFIT_PRESETS, PLAYER_PROFILES, createCommuterCrowd, createHumanRig } from './characters.js?v=72';
+import { OUTFIT_PRESETS, PLAYER_PROFILES, createCommuterCrowd, createHumanRig } from './characters.js?v=77';
 import { PIECE_SVGS, ParkChessGame } from './chess.js?v=58';
 import { Node3D, Renderer3D, clamp, lerp } from './gl.js?v=72';
 import { QUEST_DEFS, QuestManager } from './quests.js?v=48';
@@ -534,20 +534,36 @@ function triggerGameOver(reason) {
 
 function applyDamage(amount, reason) {
   if (state.dead || state.hitCooldown > 0) return;
-  // Guarding during an inspector brawl cuts incoming damage dramatically!
+  // Guarding during a brawl cuts incoming damage (tougher against brutal neighborhood brawlers!)
   if (state.encounter.mode === 'fight' && state.encounter.blockTimer > 0) {
-    amount = Math.max(3, Math.round(amount * 0.22));
+    if (state.encounter.isCivilian) {
+      amount = Math.max(6, Math.round(amount * 0.38));
+      state.energy = Math.max(0, state.energy - 6);
+      updateEnergyUI();
+    } else {
+      amount = Math.max(3, Math.round(amount * 0.22));
+    }
     audio.playPunch(true);
   }
   state.hp = Math.max(0, state.hp - amount);
-  state.hitCooldown = state.encounter.mode === 'fight' ? 0.45 : 0.9;
+  state.hitCooldown = state.encounter.mode === 'fight' ? (state.encounter.isCivilian ? 0.24 : 0.45) : 0.9;
   updateHealthUI();
   flashDamageVignette();
   if (state.encounter.mode !== 'fight') audio.playRailClack(1.0);
   if (state.hp <= 0) {
-    if (state.encounter.mode === 'fight' || state.encounter.mode === 'chase') {
+    if ((state.encounter.mode === 'fight' || state.encounter.mode === 'chase') && !state.encounter.isCivilian) {
       sendToCountyJail(state.encounter.inspector);
     } else {
+      const fighter = state.encounter.inspector;
+      if (fighter && state.encounter.isCivilian) {
+        fighter.brawlState = null;
+        if (fighter.homeX !== undefined && fighter.homeZ !== undefined) {
+          fighter.x = fighter.homeX;
+          fighter.z = fighter.homeZ;
+        }
+        fighter.rig.root.setPos(fighter.x, fighter.y || 0, fighter.z).setRot(0, fighter.baseYaw || 0, 0);
+      }
+      closeEncounterUI();
       triggerGameOver(reason);
     }
   } else if (state.encounter.mode !== 'fight') {
@@ -563,6 +579,7 @@ function closeEncounterUI() {
   document.getElementById('encounterBanner').hidden = true;
   state.encounter.mode = 'none';
   state.encounter.inspector = null;
+  state.encounter.isCivilian = false;
 }
 
 function sendToCountyJail(inspector = null) {
@@ -661,6 +678,7 @@ function startInspectorFight() {
   if (!insp) return;
   document.getElementById('inspectorModal').hidden = true;
   state.encounter.mode = 'fight';
+  state.encounter.isCivilian = false;
   state.encounter.punchCooldown = 0;
   state.encounter.blockTimer = 0;
   insp.state = 'fighting';
@@ -675,6 +693,34 @@ function startInspectorFight() {
   document.getElementById('encControls').textContent = 'CLICK / J / E: PUNCH   ·   SPACE / K: BLOCK   ·   SHIFT: SPRINT AWAY';
   banner.hidden = false;
   announcePA(`Fighting ${insp.name}! Click or press J to punch, Space/K to block!`);
+}
+
+function startCivilianBrawl(npc) {
+  if (!npc || npc.onTrain || npc.brawlState === 'knockedOut' || state.encounter.mode !== 'none' || state.activeInterior || state.hoops.active) return;
+  const fighterName = npc.name || 'Neighborhood Local';
+  if (npc.homeX === undefined) npc.homeX = npc.x;
+  if (npc.homeZ === undefined) npc.homeZ = npc.z;
+  npc.brawlState = 'fighting';
+  npc.maxHp = 360;
+  npc.hp = 360;
+  npc.attackCooldown = 0.50;
+  npc.whiffWindow = 0;
+  npc.comboStep = 0;
+  state.encounter.mode = 'fight';
+  state.encounter.isCivilian = true;
+  state.encounter.inspector = npc;
+  state.encounter.punchCooldown = 0;
+  state.encounter.blockTimer = 0;
+  const banner = document.getElementById('encounterBanner');
+  document.getElementById('encBadge').textContent = `STREET BRAWL · ${fighterName.toUpperCase()}`;
+  document.getElementById('encStatus').textContent = 'BRUTAL BRAWLER · BLOCKS & COUNTERS · LOSE = KNOCKED OUT';
+  document.getElementById('encHpWrap').hidden = false;
+  document.getElementById('encHpFill').style.width = '100%';
+  document.getElementById('encHpLabel').textContent = `${fighterName.toUpperCase()} HP 360 / 360`;
+  document.getElementById('encControls').textContent = 'CLICK / J: PUNCH   ·   SPACE / K: BLOCK   ·   SHIFT: SPRINT AWAY (38m)';
+  banner.hidden = false;
+  audio.playPunch(true);
+  announcePA(`STREET BRAWL! ${fighterName} squares up — watch their reflex counter-hooks!`);
 }
 
 function throwPlayerPunch() {
@@ -698,28 +744,83 @@ function throwPlayerPunch() {
     return;
   }
 
+  // Swinging J outdoors near a neighborhood civilian starts a Street Brawl!
+  if (state.encounter.mode === 'none' && !state.activeInterior && !state.player.aboardTrain && !state.carRide.active && !state.boatRide.active && !state.hoops.active) {
+    let closest = null, bestD = 3.4;
+    for (const npc of crowd.npcs) {
+      if (npc.onTrain || npc.brawlState === 'knockedOut') continue;
+      const d = Math.hypot(state.player.pos.x - npc.x, state.player.pos.z - npc.z);
+      if (d < bestD) { bestD = d; closest = npc; }
+    }
+    if (closest) {
+      startCivilianBrawl(closest);
+    } else {
+      audio.playPunch(true);
+      return;
+    }
+  }
+
   const insp = state.encounter.inspector;
   if (!insp) return;
   if (state.encounter.mode === 'chase') startInspectorFight();
+  const isCiv = Boolean(state.encounter.isCivilian);
+  const fName = insp.name || 'Neighborhood Local';
+  const maxHp = insp.maxHp || 100;
   const d = Math.hypot(state.player.pos.x - insp.x, state.player.pos.z - insp.z);
   if (d < 3.1) {
-    const dmg = 22 + Math.floor(Math.random() * 8);
+    // Brutal neighborhood brawlers reflex-block & counter-hook 48% of the time unless caught in their post-whiff window!
+    if (isCiv && (insp.whiffWindow || 0) <= 0 && Math.random() < 0.48) {
+      insp.hp = Math.max(1, insp.hp - 5);
+      audio.playMetalClank();
+      insp.rig.leftArm.pivot.rotation.x = -1.65;
+      insp.rig.rightArm.pivot.rotation.x = -1.45;
+      const pct = Math.round((insp.hp / maxHp) * 100);
+      document.getElementById('encHpFill').style.width = `${pct}%`;
+      document.getElementById('encHpLabel').textContent = `${fName.toUpperCase()} HP ${insp.hp} / ${maxHp}`;
+      state.hitCooldown = 0;
+      applyDamage(30, `Counter-hooked cold in a street brawl by ${fName}.`);
+      if (!state.dead) announcePA(`${fName} slipped your punch and blasted you with a counter-hook! (-30 HP)`);
+      return;
+    }
+
+    const dmg = isCiv ? (16 + Math.floor(Math.random() * 7)) : (22 + Math.floor(Math.random() * 8));
     insp.hp = Math.max(0, insp.hp - dmg);
     audio.playPunch(false);
     // Knockback
     const nx = (insp.x - state.player.pos.x) / Math.max(d, 0.1);
     const nz = (insp.z - state.player.pos.z) / Math.max(d, 0.1);
-    insp.x += nx * 0.55;
-    insp.z += nz * 0.55;
-    document.getElementById('encHpFill').style.width = `${insp.hp}%`;
-    document.getElementById('encHpLabel').textContent = `${insp.name.toUpperCase()} HP ${insp.hp}`;
+    const kb = isCiv ? 0.28 : 0.55;
+    insp.x += nx * kb;
+    insp.z += nz * kb;
+    const pct = Math.round((insp.hp / maxHp) * 100);
+    document.getElementById('encHpFill').style.width = `${pct}%`;
+    document.getElementById('encHpLabel').textContent = isCiv
+      ? `${fName.toUpperCase()} HP ${insp.hp} / ${maxHp}`
+      : `${fName.toUpperCase()} HP ${insp.hp}`;
     if (insp.hp <= 0) {
-      insp.state = 'knockedOut';
-      insp.knockoutTimer = 35;
-      closeEncounterUI();
-      quests.onEvadeOrBeatInspector();
-      updateQuestTrackerUI();
-      announcePA(`Knocked out ${insp.name}! You can board Car 2066A now before backup arrives!`);
+      if (isCiv) {
+        insp.brawlState = 'knockedOut';
+        insp.knockoutTimer = 45;
+        closeEncounterUI();
+        const koKey = `brawl-ko-${insp.id || fName}-${Math.round(insp.homeZ || insp.z || 0)}`;
+        if (!state.claimedRewards.has(koKey)) {
+          state.claimedRewards.add(koKey);
+          quests.credits += 150;
+          updateQuestTrackerUI();
+          saveGameProgress(false);
+          audio.playSynthChord('dj');
+          announcePA(`UNBELIEVABLE KNOCKOUT!! You defeated ${fName} in a street brawl! (+150 CR)`);
+        } else {
+          announcePA(`KNOCKOUT! You beat ${fName} again in a street brawl!`);
+        }
+      } else {
+        insp.state = 'knockedOut';
+        insp.knockoutTimer = 35;
+        closeEncounterUI();
+        quests.onEvadeOrBeatInspector();
+        updateQuestTrackerUI();
+        announcePA(`Knocked out ${insp.name}! You can board Car 2066A now before backup arrives!`);
+      }
     }
   } else {
     audio.playPunch(true);
@@ -5291,6 +5392,7 @@ function detectInteractables() {
           if (bestNpc.isNamed) {
             const res = quests.onTalkToNamedNpc(bestNpc, state.passValidated);
             const isDevon = bestNpc.id === 'devon';
+            const canBrawlNamed = !isDevon && !res.onAction && !bestNpc.onTrain && bestNpc.brawlState !== 'knockedOut';
             openDialogue(bestNpc, res.text, {
               hint: res.hint,
               topicLabel: isDevon ? 'Start Pickup Basketball (First to 7)' : bestNpc.topicLabel,
@@ -5306,12 +5408,15 @@ function detectInteractables() {
                   typeDialogueText(bestNpc.topicText);
                   document.getElementById('dlgTopicBtn').hidden = true;
                 } : null),
-              primaryLabel: res.actionLabel,
+              primaryLabel: res.actionLabel || (canBrawlNamed ? 'Start Street Brawl' : null),
               onPrimary: res.onAction ? () => {
                 res.onAction();
                 updateQuestTrackerUI();
                 closeDialogue();
-              } : null
+              } : (canBrawlNamed ? () => {
+                closeDialogue();
+                startCivilianBrawl(bestNpc);
+              } : null)
             });
           } else {
             const personKey = bestNpc.id || `commuter-${bestNpc.name || bestNpc.role || 'rider'}-${Math.round(bestNpc.homeZ || bestNpc.z || 0)}`;
@@ -5320,7 +5425,14 @@ function detectInteractables() {
             const pool = bestNpc.dialoguePool || ['Beautiful evening along the Nowhere Line.'];
             const line = pool[bestNpc.dialogueIdx % pool.length];
             bestNpc.dialogueIdx = (bestNpc.dialogueIdx + 1) % pool.length;
-            openDialogue(bestNpc, line);
+            const canBrawlCiv = !bestNpc.onTrain && bestNpc.brawlState !== 'knockedOut';
+            openDialogue(bestNpc, line, canBrawlCiv ? {
+              primaryLabel: 'Start Street Brawl',
+              onPrimary: () => {
+                closeDialogue();
+                startCivilianBrawl(bestNpc);
+              }
+            } : {});
           }
         }
       };
@@ -5883,6 +5995,7 @@ function animate(now) {
 
   if (state.encounter.punchCooldown > 0) state.encounter.punchCooldown = Math.max(0, state.encounter.punchCooldown - dt);
   if (state.encounter.blockTimer > 0) state.encounter.blockTimer = Math.max(0, state.encounter.blockTimer - dt);
+  if (state.encounter.aggroCooldown > 0) state.encounter.aggroCooldown = Math.max(0, state.encounter.aggroCooldown - dt);
   if (state.hoops.stealCooldown > 0) state.hoops.stealCooldown = Math.max(0, state.hoops.stealCooldown - dt);
 
   let throttle = 0;
@@ -6407,35 +6520,63 @@ function animate(now) {
 
   crowd.update(dt, train, state.player.pos, quests.state);
 
-  // Live Inspector Pursuit & Platform Melee Brawl Update!
+  // Live Inspector Pursuit & Neighborhood Street Brawl Update!
+  if (!frozen && state.encounter.mode === 'none' && sprinting && !state.activeInterior && !state.player.aboardTrain && !state.carRide.active && !state.boatRide.active && !state.hoops.active && (state.encounter.aggroCooldown || 0) <= 0) {
+    for (const npc of crowd.npcs) {
+      if (npc.onTrain || npc.brawlState === 'knockedOut') continue;
+      if (Math.hypot(state.player.pos.x - npc.x, state.player.pos.z - npc.z) < 0.85) {
+        state.encounter.aggroCooldown = 6.0;
+        if (Math.random() < 0.45) {
+          startCivilianBrawl(npc);
+          announcePA(`${npc.name || 'Local'}: "Watch where you're sprinting!!" — STREET BRAWL STARTED!`);
+        }
+        break;
+      }
+    }
+  }
+
   if (!frozen && (state.encounter.mode === 'chase' || state.encounter.mode === 'fight') && state.encounter.inspector) {
     const insp = state.encounter.inspector;
+    const isCiv = Boolean(state.encounter.isCivilian);
+    const fName = insp.name || 'Neighborhood Local';
     const dx = state.player.pos.x - insp.x;
     const dz = state.player.pos.z - insp.z;
     const dist = Math.hypot(dx, dz);
+    const escapeDist = isCiv ? 38 : 28;
 
-    if (state.activeInterior || dist > 28) {
+    if (state.activeInterior || dist > escapeDist) {
       // Successfully escaped pursuit!
-      insp.state = 'patrol';
-      insp.x = insp.homeX;
-      insp.z = insp.homeZ;
-      closeEncounterUI();
-      quests.onEvadeOrBeatInspector();
-      updateQuestTrackerUI();
-      announcePA(`Outran ${insp.name}! You shook fare enforcement!`);
+      if (isCiv) {
+        insp.brawlState = null;
+        if (insp.homeX !== undefined && insp.homeZ !== undefined) {
+          insp.x = insp.homeX;
+          insp.z = insp.homeZ;
+        }
+        insp.rig.root.setPos(insp.x, insp.y || 0, insp.z).setRot(0, insp.baseYaw || 0, 0);
+        closeEncounterUI();
+        announcePA(`Escaped the street brawl with ${fName}!`);
+      } else {
+        insp.state = 'patrol';
+        insp.x = insp.homeX;
+        insp.z = insp.homeZ;
+        closeEncounterUI();
+        quests.onEvadeOrBeatInspector();
+        updateQuestTrackerUI();
+        announcePA(`Outran ${insp.name}! You shook fare enforcement!`);
+      }
     } else {
       const targetYaw = Math.atan2(dx, dz);
       insp.yaw = targetYaw;
-      const chaseSpd = state.encounter.mode === 'chase' ? 6.15 : 4.6;
-      if (dist > 1.45) {
+      const chaseSpd = isCiv ? 7.1 : (state.encounter.mode === 'chase' ? 6.15 : 4.6);
+      if (dist > 1.38) {
         insp.x += (dx / dist) * chaseSpd * dt;
         insp.z += (dz / dist) * chaseSpd * dt;
-        insp.y = getSurfaceHeight(insp.x, insp.z, insp.y, false);
+        insp.y = getSurfaceHeight(insp.x, insp.z, insp.y || 0, false);
         insp.rig.animate(dt, chaseSpd, true, false, false);
       } else {
         insp.rig.animate(dt, 0, false, false, false);
       }
-      insp.rig.root.setPos(insp.x, insp.y, insp.z).setRot(0, insp.yaw, 0);
+      insp.rig.root.setPos(insp.x, insp.y || 0, insp.z).setRot(0, insp.yaw, 0);
 
       if (state.encounter.mode === 'chase') {
         document.getElementById('encStatus').textContent = `DIST: ${Math.round(dist)}m / 28m TO ESCAPE`;
@@ -6450,7 +6591,42 @@ function animate(now) {
         }
       } else if (state.encounter.mode === 'fight') {
         insp.attackCooldown -= dt;
-        if (dist < 2.25 && insp.attackCooldown <= 0) {
+        if (insp.whiffWindow > 0) insp.whiffWindow = Math.max(0, insp.whiffWindow - dt);
+        if (isCiv) {
+          if (dist < 2.8 && insp.attackCooldown <= 0) {
+            insp.comboStep = ((insp.comboStep || 0) + 1) % 3;
+            const isHeavy = insp.comboStep === 0;
+            insp.attackCooldown = isHeavy ? 0.68 : 0.42;
+            // Forward lunge step on heavy haymaker!
+            if (isHeavy && dist > 1.1) {
+              insp.x += (dx / dist) * 1.15;
+              insp.z += (dz / dist) * 1.15;
+              insp.rig.root.setPos(insp.x, insp.y || 0, insp.z);
+            }
+            insp.rig.rightArm.pivot.rotation.x = isHeavy ? -1.85 : -1.45;
+            insp.rig.leftArm.pivot.rotation.x = isHeavy ? -1.25 : -0.85;
+            const hitDist = Math.hypot(state.player.pos.x - insp.x, state.player.pos.z - insp.z);
+            if (hitDist < 2.45) {
+              audio.playPunch(false);
+              if (isHeavy) {
+                const kDist = Math.max(hitDist, 0.1);
+                const solvedKb = solveHorizontalCollision(
+                  state.player.pos.x, state.player.pos.z,
+                  state.player.pos.x + ((state.player.pos.x - insp.x) / kDist) * 1.5,
+                  state.player.pos.z + ((state.player.pos.z - insp.z) / kDist) * 1.5,
+                  state.player.pos.y
+                );
+                state.player.pos.x = solvedKb.x;
+                state.player.pos.z = solvedKb.z;
+              }
+              applyDamage(isHeavy ? 44 : 24, `Knocked out cold in a neighborhood street brawl by ${fName}.`);
+            } else {
+              // Player dodged out of range — brief whiff opening!
+              audio.playPunch(true);
+              insp.whiffWindow = 0.38;
+            }
+          }
+        } else if (dist < 2.25 && insp.attackCooldown <= 0) {
           insp.attackCooldown = 1.15;
           insp.rig.rightArm.pivot.rotation.x = -1.35;
           audio.playPunch(false);
@@ -7285,6 +7461,15 @@ window.addEventListener('keydown', (e) => {
       tryStealBasketball();
       return;
     }
+  }
+
+  if (e.code === 'KeyJ') {
+    throwPlayerPunch();
+    return;
+  }
+  if ((e.code === 'KeyK' || e.code === 'Space') && state.encounter.mode === 'fight') {
+    state.encounter.blockTimer = 0.45;
+    return;
   }
 
   if (e.code === 'KeyE') {

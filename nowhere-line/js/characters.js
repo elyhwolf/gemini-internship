@@ -2036,6 +2036,22 @@ export function createCommuterCrowd(root) {
     }
 
     for (const npc of npcs) {
+      if (npc.brawlState === 'fighting') continue;
+      if (npc.brawlState === 'knockedOut') {
+        npc.knockoutTimer = (npc.knockoutTimer || 0) - dt;
+        npc.rig.root.rotation.x = Math.PI * 0.48;
+        npc.rig.root.setPos(npc.x, (npc.y || 0) + 0.14, npc.z);
+        if (npc.knockoutTimer <= 0) {
+          npc.brawlState = null;
+          npc.rig.root.rotation.x = 0;
+          if (npc.homeX !== undefined && npc.homeZ !== undefined) {
+            npc.x = npc.homeX;
+            npc.z = npc.homeZ;
+          }
+          npc.rig.root.setPos(npc.x, npc.y || 0, npc.z);
+        }
+        continue;
+      }
       if (npc.onTrain) {
         npc.x = npc.localX;
         npc.z = train.z + npc.localZ;
