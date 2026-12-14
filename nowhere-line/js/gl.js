@@ -449,8 +449,8 @@ export class Renderer3D {
     this.lightViewMat = m4();
     this.lightVPMat = m4();
 
-    this.shadowSize = 2048;
-    this.shadowRange = 68;
+    this.shadowSize = 1024;
+    this.shadowRange = 64;
     this.shadowEnabled = true;
 
     this.env = {
@@ -1143,7 +1143,7 @@ export class Renderer3D {
   }
 
   resize(w, h) {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     this.canvas.width = Math.max(1, Math.floor(w * dpr));
     this.canvas.height = Math.max(1, Math.floor(h * dpr));
     this.aspect = this.canvas.width / this.canvas.height;
@@ -1227,10 +1227,48 @@ export class Renderer3D {
 
     const opaque = [], transparent = [], shadowCasters = [], pointsList = [], ptLights = [];
     let activeSpot = null;
+    const isIndoors = camEye.x > 380;
+
+    const getGeoRadius = (geo) => {
+      if (geo._boundR !== undefined) return geo._boundR;
+      const pos = geo.positions;
+      let maxR2 = 0;
+      for (let i = 0; i < pos.length; i += 3) {
+        const r2 = pos[i] * pos[i] + pos[i + 1] * pos[i + 1] + pos[i + 2] * pos[i + 2];
+        if (r2 > maxR2) maxR2 = r2;
+      }
+      geo._boundR = Math.sqrt(maxR2);
+      return geo._boundR;
+    };
 
     const traverse = (node) => {
       if (!node.visible) return;
       if (node.kind === 'mesh' || node.kind === 'instanced') {
+        if (node.kind === 'mesh') {
+          const wm = node.worldMatrix;
+          const wx = wm[12], wz = wm[14];
+          if (isIndoors) {
+            if (wx < 380) {
+              for (const c of node.children) traverse(c);
+              return;
+            }
+          } else {
+            if (wx > 380) {
+              for (const c of node.children) traverse(c);
+              return;
+            }
+            const sx = Math.hypot(wm[0], wm[1], wm[2]);
+            const sy = Math.hypot(wm[4], wm[5], wm[6]);
+            const sz = Math.hypot(wm[8], wm[9], wm[10]);
+            const worldR = getGeoRadius(node.geometry) * Math.max(sx, sy, sz);
+            const maxD = 420 + worldR;
+            const dx = wx - camEye.x, dz = wz - camEye.z;
+            if (dx * dx + dz * dz > maxD * maxD) {
+              for (const c of node.children) traverse(c);
+              return;
+            }
+          }
+        }
         const isArr = Array.isArray(node.material);
         const isTrans = isArr
           ? node.material.some((m) => m.transparent)
