@@ -5143,7 +5143,7 @@ function detectInteractables() {
   // 4b. Outdoor Scenic Activities (Fishing Piers, 5-Island Archipelago Boats, Games, Challenges, Lemonade Stand, etc.)
   if (!found && !state.activeInterior && !state.player.aboardTrain && !state.carRide.active && !state.boatRide.active && world.outdoorActivities) {
     for (const act of world.outdoorActivities) {
-      if (act.minY && py < act.minY) continue;
+      if (act.minY && state.player.pos.y < act.minY) continue;
       if (Math.hypot(px - act.x, pz - act.z) < act.radius) {
         let actLabel = act.label;
         if (act.kind === 'island-chest' && state.claimedRewards.has('island-chest-1000')) {
