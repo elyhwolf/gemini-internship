@@ -10,7 +10,7 @@
   <meta name="description"
     content="Explore a 12-station 3D light-rail open world with two walkable cities, interactive people, story quests, a live schematic train map, and drivable Nowhere Transportation 2066A.">
   <link rel="icon" type="image/svg+xml" href="/nowhere-line/assets/favicon.svg">
-  <link rel="stylesheet" href="/nowhere-line/style.css?v=20261212-v63">
+  <link rel="stylesheet" href="/nowhere-line/style.css?v=20261214-v74">
 </head>
 
 <body>
@@ -195,6 +195,15 @@
       <div class="pa-banner" id="paBanner" role="status" aria-live="polite" hidden>
         <span class="pa-dot"></span>
         <span id="paText">Nowhere Transportation 2066A now boarding at Hit Avenue.</span>
+      </div>
+
+      <!-- Diegetic Field Secret Discovery Stamp -->
+      <div class="egg-stamp" id="eggStamp" role="status" aria-live="polite" hidden>
+        <div class="egg-stamp-body">
+          <span class="egg-stamp-kicker" id="eggStampKicker">FIELD SECRET DISCOVERED · 1 / 8</span>
+          <strong class="egg-stamp-title" id="eggStampTitle">1904 Golden Rail Spike</strong>
+        </div>
+        <span class="egg-stamp-reward is-new" id="eggStampReward">+250 CR</span>
       </div>
 
       <!-- Live Inspector Pursuit / Brawl Combat HUD -->
@@ -557,6 +566,7 @@
           </button>
         </div>
         <div class="quest-list" id="questList"></div>
+        <div class="quest-secrets-section" id="questSecretsSection"></div>
       </div>
     </dialog>
 
@@ -925,7 +935,7 @@
     <div class="vinyl-body" id="vinylList"></div>
   </dialog>
 
-  <script type="module" src="/nowhere-line/js/main.js?v=20261212-v73"></script>
+  <script type="module" src="/nowhere-line/js/main.js?v=20261214-v74"></script>
 </body>
 
 </html>

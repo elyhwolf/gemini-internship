@@ -2222,7 +2222,168 @@ export function buildWorld(root) {
   landmarksGroup.add(new Mesh3D(geoCylinder(0.14, 0.18, 1.3, 10), actCyanGlow).setPos(18.5, 1.05, 4194));
   addSolidProp(18.5, 4194, 0.65, 0.65, 1.7, false);
 
+  // =========================================================================
+  // 8 HIDDEN 3D EASTER EGGS & HYPER-REALISTIC WORLD SECRET ANIMATIONS (v74)
+  // =========================================================================
+  const eggGroup = new Node3D();
+  root.add(eggGroup);
+  const eggGoldMat = createMaterial({ color: '#facc15', emissive: '#eab308', emissiveIntensity: 1.35, metalness: 0.92, roughness: 0.14 });
+  const eggBrassMat = createMaterial({ color: '#d97706', metalness: 0.88, roughness: 0.22 });
+  const eggCyanMat = createMaterial({ color: '#67e8f9', emissive: '#06b6d4', emissiveIntensity: 2.1, roughness: 0.12 });
+  const eggPinkMat = createMaterial({ color: '#f472b6', emissive: '#ec4899', emissiveIntensity: 2.1, roughness: 0.12 });
+  const eggMintMat = createMaterial({ color: '#34d399', emissive: '#10b981', emissiveIntensity: 2.0, roughness: 0.14 });
+  const eggStoneMat = createMaterial({ color: '#475569', roughness: 0.85 });
+  const eggWhaleMat = createMaterial({ color: '#1e293b', roughness: 0.36, metalness: 0.18 });
+  const eggBellyMat = createMaterial({ color: '#cbd5e1', roughness: 0.55 });
+
+  // 1. HIT AVENUE (-12.5, -22.5): The 1904 Golden Rail Spike in the Autumn Maples
+  const goldenSpikeNode = new Node3D().setPos(-12.5, 0.08, -22.5);
+  goldenSpikeNode.add(new Mesh3D(geoBox(1.8, 0.22, 0.42), actWoodMat).setPos(0, 0.11, 0));
+  const spikePin = new Mesh3D(geoCylinder(0.08, 0.05, 0.56, 8), eggGoldMat).setPos(0, 0.42, 0);
+  const spikeHead = new Mesh3D(geoBox(0.24, 0.09, 0.24), eggGoldMat).setPos(0, 0.72, 0);
+  goldenSpikeNode.add(spikePin).add(spikeHead);
+  eggGroup.add(goldenSpikeNode);
+  obstacles.push({ minX: -13.5, maxX: -11.5, minZ: -22.9, maxZ: -22.1, bottomY: 0, topY: 0.75 });
+
+  // 2. DREAM ALLEY (34.5, 720): The Capybara King Golden Yuzu Shrine
+  const capyShrine = new Node3D().setPos(34.5, 0.16, 720);
+  capyShrine.add(new Mesh3D(geoCylinder(0.72, 0.88, 0.92, 10), eggStoneMat).setPos(0, 0.46, 0));
+  const capyCrownYuzu = new Node3D().setPos(0, 1.38, 0);
+  capyCrownYuzu.add(new Mesh3D(geoSphere(0.32, 12, 10), eggGoldMat));
+  capyCrownYuzu.add(new Mesh3D(geoCylinder(0.22, 0.26, 0.16, 8), eggBrassMat).setPos(0, 0.30, 0));
+  capyShrine.add(capyCrownYuzu);
+  eggGroup.add(capyShrine);
+  solidCylinders.push({ x: 34.5, z: 720, r: 0.9, minY: 0, maxY: 1.8 });
+
+  // 3. HARBOR BAY (152, 1045): Articulated 14-Meter Breaching 3D Humpback Whale + Treasure Island Whale Bell (140.5, 1080)
+  const whaleBell = new Node3D().setPos(140.5, 0.65, 1080);
+  whaleBell.add(new Mesh3D(geoCylinder(0.09, 0.11, 1.8, 8), actWoodMat).setPos(0, 0.9, 0));
+  whaleBell.add(new Mesh3D(geoCone(0.32, 0.48, 10), eggBrassMat).setPos(0.32, 1.55, 0));
+  eggGroup.add(whaleBell);
+  solidCylinders.push({ x: 140.5, z: 1080, r: 0.4, minY: 0, maxY: 2.4 });
+
+  const whaleRoot = new Node3D().setPos(152, -8, 1048);
+  whaleRoot.add(new Mesh3D(geoSphere(2.2, 14, 10), eggWhaleMat).setScale(1.0, 0.85, 2.8));
+  whaleRoot.add(new Mesh3D(geoSphere(1.85, 12, 8), eggBellyMat).setPos(0, -0.58, 0.4).setScale(0.9, 0.65, 2.3));
+  const whaleFinL = new Mesh3D(geoBox(3.6, 0.22, 1.15), eggWhaleMat).setPos(-2.5, -0.25, 0.8).setRot(0, 0.35, -0.25);
+  const whaleFinR = new Mesh3D(geoBox(3.6, 0.22, 1.15), eggWhaleMat).setPos(2.5, -0.25, 0.8).setRot(0, -0.35, 0.25);
+  const whaleTail = new Node3D().setPos(0, 0, -5.6);
+  whaleTail.add(new Mesh3D(geoCylinder(0.45, 1.15, 3.2, 10), eggWhaleMat).setPos(0, 0, -1.2).setRot(Math.PI * 0.5, 0, 0));
+  whaleTail.add(new Mesh3D(geoBox(4.4, 0.22, 1.4), eggWhaleMat).setPos(0, 0, -3.1));
+  whaleRoot.add(whaleFinL).add(whaleFinR).add(whaleTail);
+  whaleRoot.visible = false;
+  eggGroup.add(whaleRoot);
+
+  // 4. DOWNTOWN CENTRAL (35.5, 1515): The 1978 Brass Transit Time Capsule + Floating Holo Train 2066A
+  const capsuleNode = new Node3D().setPos(35.5, 0.16, 1515);
+  capsuleNode.add(new Mesh3D(geoCylinder(0.85, 0.98, 0.55, 12), eggStoneMat).setPos(0, 0.28, 0));
+  const capsuleLid = new Mesh3D(geoCylinder(0.76, 0.76, 0.14, 12), eggBrassMat).setPos(0, 0.62, 0);
+  const capsuleHoloTrain = new Node3D().setPos(0, 0.5, 0);
+  capsuleHoloTrain.add(new Mesh3D(geoBox(0.32, 0.32, 1.35), eggGoldMat));
+  capsuleHoloTrain.add(new Mesh3D(geoBox(0.35, 0.08, 1.38), eggCyanMat).setPos(0, 0.04, 0));
+  capsuleHoloTrain.visible = false;
+  capsuleNode.add(capsuleLid).add(capsuleHoloTrain);
+  eggGroup.add(capsuleNode);
+  solidCylinders.push({ x: 35.5, z: 1515, r: 1.0, minY: 0, maxY: 1.2 });
+
+  // 5. MIDTOWN PLAZA (33.0, 1775): Phantom Midnight Brass Gramophone & Jazz Spotlight
+  const gramNode = new Node3D().setPos(33.0, 0.16, 1775);
+  gramNode.add(new Mesh3D(geoBox(0.92, 0.88, 0.92), actWoodMat).setPos(0, 0.44, 0));
+  const gramHorn = new Node3D().setPos(0, 1.15, 0);
+  gramHorn.add(new Mesh3D(geoCylinder(0.08, 0.10, 0.55, 8), eggBrassMat).setPos(0, 0.15, 0));
+  gramHorn.add(new Mesh3D(geoCone(0.46, 0.65, 12), eggGoldMat).setPos(0, 0.58, 0.22).setRot(-1.15, 0, 0));
+  const gramBeam = new Mesh3D(geoCylinder(0.18, 1.9, 6.2, 14), createMaterial({ color: '#fde68a', emissive: '#f59e0b', emissiveIntensity: 1.2, transparent: true, opacity: 0.26, depthWrite: false })).setPos(0, 3.2, 0);
+  gramBeam.visible = false;
+  gramNode.add(gramHorn).add(gramBeam);
+  eggGroup.add(gramNode);
+  obstacles.push({ minX: 32.4, maxX: 33.6, minZ: 1774.4, maxZ: 1775.6, bottomY: 0.16, topY: 1.5 });
+
+  // 6. PINECREST RIDGE (-19.5, 2138): Levitating Space Meteorite Crater
+  const meteorCrater = new Node3D().setPos(-19.5, 0.08, 2138);
+  meteorCrater.add(new Mesh3D(geoCylinder(2.1, 2.5, 0.36, 14), eggStoneMat).setPos(0, 0.18, 0));
+  const meteorRock = new Node3D().setPos(0, 0.72, 0);
+  meteorRock.add(new Mesh3D(geoSphere(0.62, 10, 8), createMaterial({ color: '#1e1b4b', emissive: '#10b981', emissiveIntensity: 0.75, metalness: 0.8, roughness: 0.32 })).setScale(1.15, 0.88, 0.96));
+  const meteorRing = new Mesh3D(geoCylinder(1.25, 1.25, 0.04, 16), eggMintMat);
+  meteorRing.visible = false;
+  meteorRock.add(meteorRing);
+  meteorCrater.add(meteorRock);
+  eggGroup.add(meteorCrater);
+  solidCylinders.push({ x: -19.5, z: 2138, r: 1.5, minY: 0, maxY: 1.5 });
+
+  // 7. MOUNTAIN TERRAIN (24.5, 2494): Harmonic Alpine Ice-Crystal Cluster
+  const crystalGroup = new Node3D().setPos(24.5, 0.08, 2494);
+  const crystalSpires = [];
+  [[0, 0, 2.4, 0.34], [-0.75, 0.45, 1.7, 0.24], [0.82, 0.35, 1.85, 0.26], [-0.45, -0.75, 1.5, 0.22], [0.55, -0.65, 1.65, 0.23]].forEach(([cx, cz, ch, cr], ci) => {
+    const sp = new Mesh3D(geoCone(cr, ch, 6), eggCyanMat).setPos(cx, ch * 0.5, cz);
+    crystalGroup.add(sp);
+    crystalSpires.push({ mesh: sp, baseY: ch * 0.5, phase: ci * 0.85 });
+  });
+  eggGroup.add(crystalGroup);
+  solidCylinders.push({ x: 24.5, z: 2494, r: 1.35, minY: 0, maxY: 2.6 });
+
+  // 8. NORTHSTAR CITY (49.0, 3538): Starlight Spire Secret Orbital Fireworks Console
+  const fwConsole = new Node3D().setPos(49.0, 0.16, 3538);
+  fwConsole.add(new Mesh3D(geoBox(1.1, 1.25, 0.75), actDarkMat).setPos(0, 0.62, 0));
+  fwConsole.add(new Mesh3D(geoBox(0.88, 0.14, 0.52), eggPinkMat).setPos(0, 1.30, 0));
+  eggGroup.add(fwConsole);
+  obstacles.push({ minX: 48.3, maxX: 49.7, minZ: 3537.5, maxZ: 3538.5, bottomY: 0.16, topY: 1.4 });
+  const fwRockets = [];
+
+  const eggAnim = {
+    spikeTimer: 0,
+    capyTimer: 0,
+    whaleTimer: 0,
+    capsuleTimer: 0,
+    gramTimer: 0,
+    meteorTimer: 0,
+    crystalTimer: 0
+  };
+
+  function triggerEasterEgg(eggId) {
+    if (eggId === 'egg-golden-spike') {
+      eggAnim.spikeTimer = 4.2;
+      spawnWaterRipple(-12.5, 0.24, -22.5, '#facc15');
+    } else if (eggId === 'egg-capy-king') {
+      eggAnim.capyTimer = 5.0;
+      spawnWaterRipple(34.5, 0.26, 720, '#facc15');
+    } else if (eggId === 'egg-bay-whale') {
+      eggAnim.whaleTimer = 5.8;
+      whaleRoot.visible = true;
+      spawnWaterRipple(152, 0.06, 1048, '#bae6fd');
+    } else if (eggId === 'egg-time-capsule') {
+      eggAnim.capsuleTimer = 7.5;
+      capsuleHoloTrain.visible = true;
+    } else if (eggId === 'egg-street-concert') {
+      eggAnim.gramTimer = 7.0;
+      gramBeam.visible = true;
+    } else if (eggId === 'egg-meteorite') {
+      eggAnim.meteorTimer = 6.5;
+      meteorRing.visible = true;
+    } else if (eggId === 'egg-ice-crystal') {
+      eggAnim.crystalTimer = 6.0;
+    } else if (eggId === 'egg-sky-fireworks') {
+      const cols = ['#22d3ee', '#ec4899', '#facc15', '#34d399', '#a855f7'];
+      for (let i = 0; i < 5; i++) {
+        const fx = 49 + (i - 2) * 8.5;
+        const fz = 3530 + (i % 2 === 0 ? -6 : 6);
+        const fMat = createMaterial({ color: cols[i], emissive: cols[i], emissiveIntensity: 2.8 });
+        const fMesh = new Mesh3D(geoSphere(0.45, 10, 8), fMat).setPos(fx, 1.5, fz);
+        eggGroup.add(fMesh);
+        fwRockets.push({ mesh: fMesh, x: fx, z: fz, y: 1.5, peakY: 26 + i * 3.5, delay: i * 0.35, t: 0, burst: false });
+      }
+    }
+  }
+
   const outdoorActivities = [
+    // 8 Hidden Easter Eggs & World Secrets!
+    { id: 'egg-golden-spike', x: -12.5, z: -22.5, radius: 3.3, mood: 'is-quest', kind: 'easter-egg', eggId: 'egg-golden-spike', label: 'Inspect 1904 Golden Rail Spike' },
+    { id: 'egg-capy-king', x: 34.5, z: 720, radius: 3.4, mood: 'is-quest', kind: 'easter-egg', eggId: 'egg-capy-king', label: 'Crown the Capybara King Shrine' },
+    { id: 'egg-bay-whale', x: 140.5, z: 1080, radius: 3.6, mood: 'is-train', kind: 'easter-egg', eggId: 'egg-bay-whale', label: 'Ring Whale-Watcher Bell Over Harbor Bay' },
+    { id: 'egg-time-capsule', x: 35.5, z: 1515, radius: 3.4, mood: 'is-quest', kind: 'easter-egg', eggId: 'egg-time-capsule', label: 'Unlock 1978 Transit Time Capsule' },
+    { id: 'egg-street-concert', x: 33.0, z: 1775, radius: 3.4, mood: 'is-kiosk', kind: 'easter-egg', eggId: 'egg-street-concert', label: 'Spin Phantom Midtown Brass Gramophone' },
+    { id: 'egg-meteorite', x: -19.5, z: 2138, radius: 3.6, mood: 'is-quest', kind: 'easter-egg', eggId: 'egg-meteorite', label: 'Touch Pinecrest Space Meteorite' },
+    { id: 'egg-ice-crystal', x: 24.5, z: 2494, radius: 3.6, mood: 'is-kiosk', kind: 'easter-egg', eggId: 'egg-ice-crystal', label: 'Resonate Alpine Ice-Crystal Cluster' },
+    { id: 'egg-sky-fireworks', x: 49.0, z: 3538, radius: 3.5, mood: 'is-quest', kind: 'easter-egg', eggId: 'egg-sky-fireworks', label: 'Launch Northstar Sky-Fireworks Finale' },
     // Hit Avenue (right past the east brick ramp!)
     { id: 'act-hit-cider', x: 18.5, z: 6.5, radius: 3.4, mood: 'is-seat', kind: 'cider-press', label: 'Press Fresh Autumn Cider (+100% HP/Energy)' },
     { id: 'act-hit-chess', x: 16.5, z: -10.5, radius: 3.6, mood: 'is-quest', kind: 'speed-chess', label: 'Play Park Chess vs. Arthur (~1000 ELO)' },
@@ -5385,6 +5546,103 @@ export function buildWorld(root) {
       cb.node.rotation.z = Math.sin(nowSec * 1.9 + cb.phase) * 0.08;
     }
 
+    // Animate All 8 Hyper-Realistic 3D Easter Eggs!
+    if (eggAnim.spikeTimer > 0) {
+      eggAnim.spikeTimer = Math.max(0, eggAnim.spikeTimer - dt);
+      const lift = Math.sin(eggAnim.spikeTimer * 5.0) * 0.14;
+      spikePin.position.y = 0.42 + Math.max(0, lift);
+      spikeHead.position.y = 0.72 + Math.max(0, lift);
+    }
+    if (eggAnim.capyTimer > 0) {
+      eggAnim.capyTimer = Math.max(0, eggAnim.capyTimer - dt);
+      capyCrownYuzu.position.y = 1.38 + Math.sin(nowSec * 6.5) * 0.22;
+      capyCrownYuzu.rotation.y += dt * 4.5;
+    } else {
+      capyCrownYuzu.rotation.y += dt * 0.9;
+    }
+    if (eggAnim.whaleTimer > 0) {
+      eggAnim.whaleTimer = Math.max(0, eggAnim.whaleTimer - dt);
+      const u = 1 - eggAnim.whaleTimer / 5.8; // 0 -> 1 parabolic breach arc!
+      const wy = -4.8 + Math.sin(u * Math.PI) * 14.5;
+      const wz = 1040 + u * 22;
+      const pitch = Math.cos(u * Math.PI) * 0.85;
+      whaleRoot.setPos(152, wy, wz).setRot(-pitch, 0.25, Math.sin(u * Math.PI * 2) * 0.14);
+      whaleFinL.rotation.z = -0.25 + Math.sin(nowSec * 7) * 0.28;
+      whaleFinR.rotation.z = 0.25 - Math.sin(nowSec * 7) * 0.28;
+      whaleTail.rotation.x = Math.sin(nowSec * 8) * 0.32;
+      if (Math.abs(u - 0.14) < 0.02 || Math.abs(u - 0.86) < 0.02) {
+        spawnWaterRipple(152, 0.08, wz, '#e0f2fe');
+      }
+      if (eggAnim.whaleTimer <= 0) whaleRoot.visible = false;
+    }
+    if (eggAnim.capsuleTimer > 0) {
+      eggAnim.capsuleTimer = Math.max(0, eggAnim.capsuleTimer - dt);
+      const u = Math.min(1, (7.5 - eggAnim.capsuleTimer) / 1.2);
+      capsuleLid.position.y = 0.62 + u * 0.45;
+      capsuleLid.rotation.y += dt * 3.2;
+      capsuleHoloTrain.position.y = 0.85 + u * 1.45 + Math.sin(nowSec * 3.5) * 0.12;
+      capsuleHoloTrain.rotation.y += dt * 2.2;
+      if (eggAnim.capsuleTimer <= 0) {
+        capsuleLid.position.y = 0.62;
+        capsuleHoloTrain.visible = false;
+      }
+    }
+    if (eggAnim.gramTimer > 0) {
+      eggAnim.gramTimer = Math.max(0, eggAnim.gramTimer - dt);
+      gramHorn.rotation.y += dt * 3.6;
+      const pulse = 1 + Math.sin(nowSec * 10) * 0.08;
+      gramHorn.setScale(pulse, pulse, pulse);
+      if (eggAnim.gramTimer <= 0) {
+        gramHorn.setScale(1, 1, 1);
+        gramBeam.visible = false;
+      }
+    }
+    if (eggAnim.meteorTimer > 0) {
+      eggAnim.meteorTimer = Math.max(0, eggAnim.meteorTimer - dt);
+      const u = Math.sin(Math.min(1, eggAnim.meteorTimer / 6.5) * Math.PI);
+      meteorRock.position.y = 0.72 + u * 2.4;
+      meteorRock.rotation.y += dt * 4.2;
+      meteorRock.rotation.x += dt * 2.1;
+      meteorRing.rotation.z += dt * 6.0;
+      if (eggAnim.meteorTimer <= 0) {
+        meteorRock.setPos(0, 0.72, 0).setRot(0, 0, 0);
+        meteorRing.visible = false;
+      }
+    }
+    if (eggAnim.crystalTimer > 0) {
+      eggAnim.crystalTimer = Math.max(0, eggAnim.crystalTimer - dt);
+      for (const sp of crystalSpires) {
+        sp.mesh.position.y = sp.baseY + Math.abs(Math.sin(nowSec * 5.2 + sp.phase)) * 0.85;
+      }
+      if (eggAnim.crystalTimer <= 0) {
+        for (const sp of crystalSpires) sp.mesh.position.y = sp.baseY;
+      }
+    }
+    for (let i = fwRockets.length - 1; i >= 0; i--) {
+      const r = fwRockets[i];
+      r.t += dt;
+      if (r.t < r.delay) continue;
+      const ft = r.t - r.delay;
+      if (!r.burst) {
+        r.y += dt * 26;
+        r.mesh.setPos(r.x, r.y, r.z);
+        if (r.y >= r.peakY) {
+          r.burst = true;
+          r.burstT = 0;
+        }
+      } else {
+        r.burstT += dt;
+        const sc = 1 + r.burstT * 14.5;
+        r.mesh.setScale(sc, sc, sc);
+        if (r.burstT >= 0.95) {
+          r.mesh.visible = false;
+          const ci = eggGroup.children.indexOf(r.mesh);
+          if (ci >= 0) eggGroup.children.splice(ci, 1);
+          fwRockets.splice(i, 1);
+        }
+      }
+    }
+
     // Gently bob visible quest collectibles
     Object.values(questProps).forEach((p, idx) => {
       if (p.visible && p.children[0]) {
@@ -5420,6 +5678,7 @@ export function buildWorld(root) {
     setIslandChestOpen,
     setParkourBeaconLit,
     setCannonAim,
+    triggerEasterEgg,
     upgradeSnowman,
     spawnWaterRipple,
     spawnActivityProjectile,

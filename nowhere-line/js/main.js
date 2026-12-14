@@ -23,7 +23,7 @@ import {
   getNearestStation,
   getStationById,
   isInAnyTunnel
-} from './world.js?v=72';
+} from './world.js?v=74';
 
 const CAM_MODES = ['third', 'first'];
 
@@ -64,6 +64,7 @@ const state = {
   unlockedChars: new Set(Object.keys(PLAYER_PROFILES).filter((id) => PLAYER_PROFILES[id].unlockedByDefault !== false)),
   unlockedItems: new Set(),
   claimedRewards: new Set(),
+  foundEggs: new Set(),
   teleportTokens: 0,
   tpFilter: 'all',
   tpSearch: '',
@@ -299,6 +300,7 @@ function saveGameProgress(manual = false) {
     unlockedChars: [...state.unlockedChars],
     unlockedItems: [...state.unlockedItems],
     claimedRewards: [...state.claimedRewards],
+    foundEggs: [...state.foundEggs],
     teleportTokens: state.teleportTokens,
     activeInterior: state.activeInterior,
     jail: { ...state.jail },
@@ -359,6 +361,9 @@ function applySavedGame(data) {
     data.claimedRewards.forEach((rid) => state.claimedRewards.add(rid));
     if (state.claimedRewards.has('island-chest-1000')) world.setIslandChestOpen(true);
     if (state.claimedRewards.has('island-parkour-500')) world.setParkourBeaconLit(true);
+  }
+  if (Array.isArray(data.foundEggs)) {
+    data.foundEggs.forEach((eid) => state.foundEggs.add(eid));
   }
   if (typeof data.teleportTokens === 'number') {
     state.teleportTokens = Math.max(0, Math.floor(data.teleportTokens));
@@ -4403,8 +4408,160 @@ function openQuestJournal() {
     }
     list.appendChild(row);
   });
+  renderFieldSecretsSection();
   const dlg = document.getElementById('questDialog');
   if (!dlg.open) dlg.showModal();
+}
+
+const EASTER_EGG_DEFS = [
+  {
+    id: 'egg-golden-spike',
+    name: '1904 Golden Rail Spike',
+    zone: 'HIT AVENUE',
+    reward: 250,
+    sfx: 'bell',
+    clue: 'A ceremonial brass-and-gold track monument hidden just west of the southern end of Hit Avenue.',
+    message: 'The 1904 ceremonial Golden Rail Spike rises from its stone plinth in a golden shockwave.'
+  },
+  {
+    id: 'egg-capy-king',
+    name: 'Capybara King Yuzu Shrine',
+    zone: 'DREAM ALLEY',
+    reward: 250,
+    sfx: 'bell',
+    clue: 'Behind Uma\'s Capybara Sanctuary in Dream Alley sits a carved shrine crowned with a golden citrus fruit.',
+    message: 'The Sacred Golden Yuzu levitates and spins above the Capybara King Shrine.'
+  },
+  {
+    id: 'egg-bay-whale',
+    name: 'Harbor Bay Humpback Breach',
+    zone: 'HARBOR BAY',
+    reward: 350,
+    sfx: 'whale',
+    clue: 'Ring the brass whale-watcher bell on the eastern shore of Treasure Island — or sail into deep Harbor Bay.',
+    message: 'A colossal 14-meter Humpback Whale breaches high above Harbor Bay in a thunderous spray.'
+  },
+  {
+    id: 'egg-time-capsule',
+    name: '1978 Transit Time Capsule',
+    zone: 'DOWNTOWN CENTRAL',
+    reward: 300,
+    sfx: 'bell',
+    clue: 'A sealed brass cylinder buried beside the Downtown Central plaza projects a relic of the original fleet.',
+    message: 'The 1978 brass vault unseals, projecting a spinning golden hologram of Car 2066A.'
+  },
+  {
+    id: 'egg-street-concert',
+    name: 'Phantom Midnight Gramophone',
+    zone: 'MIDTOWN PLAZA',
+    reward: 250,
+    sfx: 'jazz',
+    clue: 'An antique brass horn gramophone rests along the eastern promenade of Midtown Plaza.',
+    message: 'A warm theater spotlight descends from the sky as the Phantom Gramophone plays a midnight chord.'
+  },
+  {
+    id: 'egg-meteorite',
+    name: 'Pinecrest Space Meteorite',
+    zone: 'PINECREST RIDGE',
+    reward: 300,
+    sfx: 'dj',
+    clue: 'A smoking crater west of the Pinecrest Ridge tracks cradles an iridescent stone from orbit.',
+    message: 'The Pinecrest Meteorite levitates inside a spinning emerald orbital ring.'
+  },
+  {
+    id: 'egg-ice-crystal',
+    name: 'Harmonic Alpine Ice-Crystals',
+    zone: 'MOUNTAIN TERRAIN',
+    reward: 300,
+    sfx: 'synth',
+    clue: 'A cluster of resonant cyan crystal spires juts out of the snowfield east of Mountain Terrain.',
+    message: 'Five alpine ice spires oscillate in a shimmering harmonic chord across the snowfield.'
+  },
+  {
+    id: 'egg-sky-fireworks',
+    name: 'Starlight Spire Fireworks Console',
+    zone: 'NORTHSTAR CITY',
+    reward: 400,
+    sfx: 'dj',
+    clue: 'A brass launch console overlooks the neon boulevard of Northstar City, wired to five sky-rockets.',
+    message: 'Five orbital sky-rockets streak above Northstar City and burst into neon constellations.'
+  }
+];
+
+let eggStampTimer = null;
+function showEggStamp(def, isNew) {
+  const el = document.getElementById('eggStamp');
+  if (!el) return;
+  const kicker = document.getElementById('eggStampKicker');
+  const title = document.getElementById('eggStampTitle');
+  const badge = document.getElementById('eggStampReward');
+  const count = state.foundEggs.size;
+  kicker.textContent = isNew
+    ? `FIELD SECRET DISCOVERED · ${count} / ${EASTER_EGG_DEFS.length}`
+    : `FIELD SECRET REPLAY · ${def.zone}`;
+  title.textContent = def.name;
+  badge.textContent = isNew ? `+${def.reward} CR` : 'LOGGED';
+  badge.classList.toggle('is-new', isNew);
+  el.hidden = false;
+  el.classList.remove('is-visible');
+  void el.offsetWidth;
+  el.classList.add('is-visible');
+  if (eggStampTimer) clearTimeout(eggStampTimer);
+  eggStampTimer = setTimeout(() => {
+    el.classList.remove('is-visible');
+    setTimeout(() => { el.hidden = true; }, 260);
+  }, 4600);
+}
+
+function triggerEasterEggDiscovery(eggId) {
+  const def = EASTER_EGG_DEFS.find((e) => e.id === eggId);
+  if (!def) return;
+  world.triggerEasterEgg(eggId);
+  if (def.sfx === 'whale') {
+    audio.playFoghorn();
+    audio.playWaterSplash();
+  } else if (def.sfx === 'jazz') {
+    audio.playSynthChord('jazz');
+  } else if (def.sfx === 'synth') {
+    audio.playSynthChord('synth');
+  } else if (def.sfx === 'dj') {
+    audio.playSynthChord('dj');
+  } else {
+    audio.playServiceBell();
+  }
+  const isNew = !state.foundEggs.has(eggId);
+  if (isNew) {
+    state.foundEggs.add(eggId);
+    quests.credits += def.reward;
+    updateQuestTrackerUI();
+    saveGameProgress(false);
+  }
+  showEggStamp(def, isNew);
+  announcePA(isNew ? `${def.message} (+${def.reward} CR)` : def.message);
+}
+
+function renderFieldSecretsSection() {
+  const sec = document.getElementById('questSecretsSection');
+  if (!sec) return;
+  const foundCount = state.foundEggs.size;
+  const rows = EASTER_EGG_DEFS.map((def) => {
+    const found = state.foundEggs.has(def.id);
+    return `<div class="secret-row${found ? ' is-found' : ''}">
+      <div class="secret-row-left">
+        <span class="secret-zone">${def.zone}</span>
+        <div class="secret-title">${found ? def.name : 'Undiscovered Field Secret'}</div>
+        <div class="secret-clue">${found ? def.message : def.clue}</div>
+      </div>
+      <div class="secret-row-right">
+        <span class="secret-tag${found ? ' is-found' : ''}">${found ? 'FOUND' : `+${def.reward} CR`}</span>
+      </div>
+    </div>`;
+  }).join('');
+  sec.innerHTML = `<div class="secrets-head">
+    <span class="secrets-kicker">FIELD SECRETS LOG</span>
+    <span class="secrets-count">${foundCount} / ${EASTER_EGG_DEFS.length} DISCOVERED</span>
+  </div>
+  <div class="secrets-list">${rows}</div>`;
 }
 
 const MAP_NODES = [
@@ -5150,13 +5307,17 @@ function detectInteractables() {
           actLabel = 'Inspect Opened Treasure Chest';
         } else if (act.kind === 'island-beacon' && state.claimedRewards.has('island-parkour-500')) {
           actLabel = 'Admire Lit Summit Parkour Beacon';
+        } else if (act.kind === 'easter-egg' && state.foundEggs.has(act.eggId)) {
+          actLabel = `Replay: ${act.label}`;
         }
         found = {
           key: 'E',
           mood: act.mood || 'is-quest',
           label: actLabel,
           action: () => {
-            if (act.kind === 'speed-chess') {
+            if (act.kind === 'easter-egg') {
+              triggerEasterEggDiscovery(act.eggId);
+            } else if (act.kind === 'speed-chess') {
               openParkChess(false);
             } else if (act.kind === 'boat-board') {
               const b = state.boatRide;
@@ -6064,6 +6225,11 @@ function animate(now) {
       }
     }
 
+    // Auto-breach Harbor Bay Humpback Whale if sailing near deep bay waters (152, 1048)
+    if (!state.foundEggs.has('egg-bay-whale') && Math.hypot(br.x - 152, br.z - 1048) < 22) {
+      triggerEasterEggDiscovery('egg-bay-whale');
+    }
+
     const nearPier = br.x <= 40.5 && br.z >= 1063 && br.z <= 1098;
     const nearIslandObj = world.harborIslands?.find((isl) => Math.hypot(br.x - isl.cx, br.z - isl.cz) <= isl.radius + 11.5);
     const kts = Math.round(Math.abs(br.speed) * 1.4);
@@ -6941,7 +7107,12 @@ window.addEventListener('keydown', (e) => {
     }
     if (e.code === 'KeyE' || e.code === 'Escape') {
       const br = state.boatRide;
-      const nearPier = br.x <= 40.5 && br.z >= 1063 && br.z <= 1098;
+      // Auto-breach Harbor Bay Humpback Whale if sailing near deep bay waters (152, 1048)
+    if (!state.foundEggs.has('egg-bay-whale') && Math.hypot(br.x - 152, br.z - 1048) < 22) {
+      triggerEasterEggDiscovery('egg-bay-whale');
+    }
+
+    const nearPier = br.x <= 40.5 && br.z >= 1063 && br.z <= 1098;
       const nearIsl = world.harborIslands?.find((isl) => Math.hypot(br.x - isl.cx, br.z - isl.cz) <= isl.radius + 11.5);
       if (nearIsl && e.code === 'KeyE') {
         br.active = false;

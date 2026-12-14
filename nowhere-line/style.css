@@ -5019,3 +5019,184 @@ button {
   background: linear-gradient(90deg, #f59e0b, #facc15, #fef08a) !important;
   box-shadow: 0 0 12px rgba(250, 204, 21, 0.72);
 }
+
+/* =================================================================
+   FIELD SECRETS / EASTER EGGS — DIEGETIC TRANSIT PLAQUE UI (v74)
+   ================================================================= */
+.egg-stamp {
+  position: fixed;
+  top: 70px;
+  left: 50%;
+  transform: translate(-50%, -10px);
+  z-index: 42;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 16px 10px 14px;
+  border-radius: 2px;
+  border: 1px solid rgba(251, 191, 36, 0.55);
+  border-left: 4px solid #f59e0b;
+  background: rgba(8, 12, 18, 0.94);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.24s ease, transform 0.24s ease;
+}
+
+.egg-stamp[hidden] {
+  display: none;
+}
+
+.egg-stamp.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.egg-stamp-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.egg-stamp-kicker {
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #fbbf24;
+}
+
+.egg-stamp-title {
+  font-family: var(--font-display);
+  font-size: 1.08rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #f8fafc;
+}
+
+.egg-stamp-reward {
+  padding: 4px 9px;
+  border-radius: 2px;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #94a3b8;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: rgba(15, 23, 42, 0.85);
+}
+
+.egg-stamp-reward.is-new {
+  color: #4ade80;
+  border-color: rgba(74, 222, 128, 0.52);
+  background: rgba(20, 83, 45, 0.35);
+}
+
+.quest-secrets-section {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.secrets-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.secrets-kicker {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #fbbf24;
+}
+
+.secrets-count {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: #94a3b8;
+}
+
+.secrets-list {
+  display: grid;
+  gap: 7px;
+  max-height: 24vh;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.secret-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 12px;
+  border-radius: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-left: 3px solid rgba(148, 163, 184, 0.45);
+  background: rgba(10, 14, 22, 0.72);
+}
+
+.secret-row.is-found {
+  border-color: rgba(251, 191, 36, 0.34);
+  border-left-color: #f59e0b;
+  background: rgba(34, 24, 10, 0.34);
+}
+
+.secret-row-left {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.secret-zone {
+  font-family: var(--font-mono);
+  font-size: 0.54rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: #94a3b8;
+}
+
+.secret-row.is-found .secret-zone {
+  color: #fbbf24;
+}
+
+.secret-title {
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: #f1f5f9;
+}
+
+.secret-clue {
+  font-size: 0.74rem;
+  line-height: 1.35;
+  color: #94a3b8;
+}
+
+.secret-tag {
+  flex-shrink: 0;
+  padding: 3px 8px;
+  border-radius: 2px;
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #fbbf24;
+  border: 1px solid rgba(251, 191, 36, 0.38);
+  background: rgba(120, 53, 15, 0.25);
+}
+
+.secret-tag.is-found {
+  color: #4ade80;
+  border-color: rgba(74, 222, 128, 0.45);
+  background: rgba(20, 83, 45, 0.35);
+}
