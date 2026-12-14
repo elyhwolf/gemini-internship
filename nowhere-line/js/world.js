@@ -960,10 +960,14 @@ export function buildWorld(root) {
     const h = st.y - 0.6;
     parkourIsl.add(new Mesh3D(geoCylinder(st.r, st.r * 1.08, h, 12), parkourPlatMat).setPos(st.ox, 0.6 + h * 0.5, st.oz));
     parkourIsl.add(new Mesh3D(geoCylinder(st.r + 0.05, st.r + 0.05, 0.10, 12), idx === 6 ? chestGoldMat : parkourGlowMat).setPos(st.ox, st.y, st.oz));
-    obstacles.push({
-      minX: 112 + st.ox - st.r * 0.82, maxX: 112 + st.ox + st.r * 0.82,
-      minZ: 976 + st.oz - st.r * 0.82, maxZ: 976 + st.oz + st.r * 0.82,
-      bottomY: 0.6, topY: st.y + 0.06
+    // Exact full-radius solid cylinder collider (matches flared base st.r * 1.08 — ZERO noclip!) + wall-jumpable surface!
+    solidCylinders.push({
+      x: 112 + st.ox,
+      z: 976 + st.oz,
+      r: st.r * 1.08 + 0.04,
+      minY: 0.5,
+      maxY: st.y + 0.06,
+      parkourWall: true
     });
   });
   // Summit Beacon Brazier at top of pillar 7 (112, 6.26, 976)
@@ -971,6 +975,7 @@ export function buildWorld(root) {
   const summitBeaconOrb = new Mesh3D(geoSphere(0.55, 12, 10), summitBeaconMat).setPos(0, 7.35, 0);
   parkourIsl.add(new Mesh3D(geoCylinder(0.32, 0.48, 0.9, 10), islandRockMat).setPos(0, 6.65, 0));
   parkourIsl.add(summitBeaconOrb);
+  solidCylinders.push({ x: 112, z: 976, r: 0.52, minY: 6.2, maxY: 7.95 });
   function setParkourBeaconLit(lit) {
     summitBeaconMat.color = parseRGB(lit ? '#fef08a' : '#64748b');
     summitBeaconMat.emissive = parseRGB(lit ? '#facc15' : '#0284c7');

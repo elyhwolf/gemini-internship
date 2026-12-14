@@ -23,7 +23,7 @@ import {
   getNearestStation,
   getStationById,
   isInAnyTunnel
-} from './world.js?v=74';
+} from './world.js?v=75';
 
 const CAM_MODES = ['third', 'first'];
 
@@ -178,7 +178,11 @@ const state = {
     seated: false,
     seatLocalX: 0,
     seatLocalZ: 0,
-    seatSide: 1
+    seatSide: 1,
+    wallJumpVx: 0,
+    wallJumpVz: 0,
+    wallJumpCooldown: 0,
+    spaceWasDown: false
   },
   cam: {
     eye: { x: 6.5, y: 3.4, z: -16 },
@@ -341,7 +345,7 @@ function saveGameProgress(manual = false) {
 
 function applySavedGame(data) {
   if (!data) return;
-  if (typeof data.hp === 'number') state.hp = clamp(data.hp, 15, 100);
+  if (typeof data.hp === 'number') state.hp = clamp(data.hp, 15, 500);
   if (typeof data.energy === 'number') state.energy = clamp(data.energy, 10, 200);
   state.exhausted = false;
   state.passValidated = Boolean(data.passValidated);
@@ -486,10 +490,13 @@ function flashDamageVignette() {
 function updateHealthUI() {
   const fill = document.getElementById('hpBarFill');
   const label = document.getElementById('hpLabel');
-  const pct = clamp(Math.round(state.hp), 0, 100);
+  const val = clamp(Math.round(state.hp), 0, 500);
+  const pct = clamp(val, 0, 100);
+  const over = val > 100;
   fill.style.width = `${pct}%`;
-  fill.classList.toggle('is-low', pct <= 35);
-  label.textContent = `HP ${pct}`;
+  fill.classList.toggle('is-low', val <= 35);
+  fill.classList.toggle('is-overcharged', over);
+  label.textContent = over ? `HP ${val} / 100` : `HP ${val}`;
 }
 
 function updateEnergyUI() {
@@ -1525,10 +1532,11 @@ function solveHorizontalCollision(prevX, prevZ, nextX, nextZ, curY) {
       x = r.x; z = r.z;
     }
 
-    // 3d. ALL Solid Cylinders (Canopy Columns, Lamp Posts, Masts, Streetlights, Fountain, Spire, Lighthouse, Hoops & Tree Trunks!)
+    // 3d. ALL Solid Cylinders (Canopy Columns, Lamp Posts, Masts, Streetlights, Fountain, Spire, Lighthouse, Hoops, Parkour Pillars & Tree Trunks!)
     for (const cyl of world.solidCylinders) {
       if (Math.abs(z - cyl.z) > cyl.r + 1.2 || Math.abs(x - cyl.x) > cyl.r + 1.2) continue;
-      if (curY + 1.72 <= (cyl.minY || 0) || curY >= cyl.maxY - 0.22) continue;
+      const topClear = cyl.parkourWall ? 0.10 : 0.22;
+      if (curY + 1.72 <= (cyl.minY || 0) || curY >= cyl.maxY - topClear) continue;
       const dx = x - cyl.x;
       const dcz = z - cyl.z;
       const dist = Math.hypot(dx, dcz);
@@ -2291,13 +2299,26 @@ function triggerInteriorProp(prop) {
     } else {
       f.served = false;
       f.node.visible = false;
-      state.hp = 100;
-      state.energy = 100;
-      state.exhausted = false;
-      updateHealthUI();
-      updateEnergyUI();
-      audio.playValidatorBeep();
-      announcePA(`Enjoyed the ${prop.dishName}! Full Health & Sprint Energy restored.`);
+      const dishKey = `hp-boost-interior-${state.activeInterior?.interiorId || 'room'}-${prop.dishName || prop.label}`;
+      if (!state.claimedRewards.has(dishKey)) {
+        state.claimedRewards.add(dishKey);
+        state.hp = Math.min(500, state.hp + 50);
+        if (state.energy < 100) state.energy = 100;
+        state.exhausted = false;
+        updateHealthUI();
+        updateEnergyUI();
+        saveGameProgress(false);
+        audio.playValidatorBeep();
+        announcePA(`Enjoyed the ${prop.dishName}! +50 HP (Now ${Math.round(state.hp)}/100 HP — one-time bonus claimed).`);
+      } else {
+        if (state.hp < 100) state.hp = 100;
+        if (state.energy < 100) state.energy = 100;
+        state.exhausted = false;
+        updateHealthUI();
+        updateEnergyUI();
+        audio.playValidatorBeep();
+        announcePA(`Enjoyed the ${prop.dishName}! (One-time bonus HP for this dish already claimed.)`);
+      }
       return;
     }
   } else if (prop.actionType === 'stocks') {
@@ -2325,7 +2346,14 @@ function triggerInteriorProp(prop) {
     playableModals.openLens('aurora');
     return;
   } else if (prop.actionType === 'boost') {
-    state.hp = 100;
+    const boostKey = `hp-boost-prop-${state.activeInterior?.interiorId || 'room'}-${prop.label || 'boost'}`;
+    if (!state.claimedRewards.has(boostKey)) {
+      state.claimedRewards.add(boostKey);
+      state.hp = Math.min(500, state.hp + 50);
+      saveGameProgress(false);
+    } else if (state.hp < 100) {
+      state.hp = 100;
+    }
     if (state.energy < 100) state.energy = 100;
     state.exhausted = false;
     updateHealthUI();
@@ -2629,17 +2657,22 @@ function startLiveActivity(kind, opts = {}) {
   } else if (kind === 'eat') {
     rig.setActivityProp('none');
     la.eatTimer = 2.0;
-    la.eatMsg = opts.msg || 'Refreshed! Health & Sprint Energy restored to 100%.';
-    state.hp = 100;
+    la.eatMsg = opts.msg || 'Refreshed! Health & Sprint Energy restored.';
+    if (typeof opts.hpAdd === 'number' && opts.hpAdd > 0) {
+      state.hp = Math.min(500, state.hp + opts.hpAdd);
+    } else if (state.hp < 100) {
+      state.hp = 100;
+    }
     if (state.energy < 100) state.energy = 100;
     state.exhausted = false;
     updateHealthUI();
     updateEnergyUI();
     audio.playServiceBell();
+    const hpTxt = state.hp > 100 ? `HP ${Math.round(state.hp)}/100` : `HP ${Math.round(state.hp)}`;
     syncLiveActHud({
       kicker: 'REFRESHMENT',
       title: opts.title || 'Enjoying Treat',
-      scoreText: 'HP & ENERGY 100%',
+      scoreText: opts.scoreText || `${hpTxt} · ENERGY ${Math.round(state.energy)}`,
       status: la.eatMsg,
       controls: 'Enjoying... (Auto-finishes or press ESC)',
       showMeter: true, meter: 1, sweetLeft: 0, sweetWidth: 0
@@ -5309,6 +5342,11 @@ function detectInteractables() {
           actLabel = 'Admire Lit Summit Parkour Beacon';
         } else if (act.kind === 'easter-egg' && state.foundEggs.has(act.eggId)) {
           actLabel = `Replay: ${act.label}`;
+        } else if (['cider-press', 'yuzu-stand', 'lobster-roll', 'street-food', 'gelato', 'bonfire'].includes(act.kind)) {
+          const stallClaimKey = `hp-boost-stall-${act.id || act.kind}`;
+          if (state.claimedRewards.has(stallClaimKey)) {
+            actLabel = `${act.label.replace(/\s*\([^)]*HP[^)]*\)/i, '')} (CLAIMED)`;
+          }
         }
         found = {
           key: 'E',
@@ -5421,8 +5459,8 @@ function detectInteractables() {
               startLiveActivity(act.kind);
             } else if (act.kind === 'busker-stage' || act.kind === 'street-piano' || act.kind === 'street-dj' || act.kind === 'campfire') {
               if (act.kind === 'busker-stage' || act.kind === 'campfire') {
-                state.hp = 100;
-                state.energy = 100;
+                if (state.hp < 100) state.hp = 100;
+                if (state.energy < 100) state.energy = 100;
                 state.exhausted = false;
                 updateHealthUI();
                 updateEnergyUI();
@@ -5465,15 +5503,30 @@ function detectInteractables() {
                 onTopic: () => buyLemonade(60, 100, 'Super Citrus Pitcher')
               });
             } else if (act.kind === 'cider-press' || act.kind === 'yuzu-stand' || act.kind === 'lobster-roll' || act.kind === 'street-food' || act.kind === 'gelato' || act.kind === 'bonfire') {
-              const info = {
-                'cider-press': { title: 'Warm Spiced Apple Cider', msg: 'Pressed & sipped fresh Hit Avenue spiced apple cider! HP & Energy 100%.' },
-                'yuzu-stand': { title: 'Dream Alley Yuzu Lemonade', msg: 'Sipped fresh yuzu lemonade beside the capybara sanctuary! Energy 100%.' },
-                'lobster-roll': { title: 'Harbor Pier Lobster Roll', msg: 'Enjoyed a warm buttered Harbor Pier lobster roll! HP & Energy 100%.' },
-                'street-food': { title: 'Nowhere Blvd Street Tacos', msg: 'Enjoyed hot street tacos & salted pretzel! HP & Energy 100%.' },
-                'gelato': { title: 'Midtown Espresso Gelato', msg: 'Double espresso gelato! Sprint Energy 100% supercharged.' },
-                'bonfire': { title: 'Alpine Bonfire Marshmallows', msg: 'Roasted golden marshmallows by the Alpine Bonfire! HP & Energy 100%.' }
-              }[act.kind];
-              startLiveActivity('eat', info);
+              const stallClaimKey = `hp-boost-stall-${act.id || act.kind}`;
+              const infoMap = {
+                'cider-press': { title: 'Warm Spiced Apple Cider', hpAdd: 100, msg: 'Pressed & sipped fresh Hit Avenue spiced apple cider!' },
+                'yuzu-stand': { title: 'Dream Alley Yuzu Lemonade', hpAdd: 100, msg: 'Sipped fresh yuzu lemonade beside the capybara sanctuary!' },
+                'lobster-roll': { title: 'Harbor Pier Lobster Roll', hpAdd: 100, msg: 'Enjoyed a warm buttered Harbor Pier lobster roll!' },
+                'street-food': { title: 'Nowhere Blvd Street Tacos', hpAdd: 100, msg: 'Enjoyed hot street tacos & salted pretzel!' },
+                'gelato': { title: 'Midtown Espresso Gelato', hpAdd: 100, msg: 'Double espresso gelato!' },
+                'bonfire': { title: 'Alpine Bonfire Marshmallows', hpAdd: 100, msg: 'Roasted golden marshmallows by the Alpine Bonfire!' }
+              };
+              const info = infoMap[act.kind];
+              if (!state.claimedRewards.has(stallClaimKey)) {
+                state.claimedRewards.add(stallClaimKey);
+                const newHp = Math.min(500, Math.round(state.hp) + info.hpAdd);
+                startLiveActivity('eat', {
+                  title: info.title,
+                  hpAdd: info.hpAdd,
+                  scoreText: `+${info.hpAdd} HP · NOW ${newHp}/100`,
+                  msg: `${info.msg} +${info.hpAdd} HP (${newHp}/100 HP — one-time boost claimed).`
+                });
+                saveGameProgress(false);
+              } else {
+                audio.playMetalClank();
+                announcePA(`Already claimed the one-time +${info.hpAdd} HP boost from ${info.title}.`);
+              }
             }
           }
         };
@@ -6008,9 +6061,30 @@ function animate(now) {
       state.player.pos.z = solved.z;
     }
 
-    // Realistic Jump & Gravity Physics!
+    // Realistic Jump, Wall-Jump (Parkour Island) & Gravity Physics!
     const groundY = getSurfaceHeight(state.player.pos.x, state.player.pos.z, state.player.pos.y, state.player.aboardTrain);
     state.player.flying = false;
+    state.player.wallJumpCooldown = Math.max(0, (state.player.wallJumpCooldown || 0) - dt);
+
+    // Apply decaying horizontal wall-jump impulse through solid collision so you NEVER clip into opposite pillars!
+    if (Math.hypot(state.player.wallJumpVx || 0, state.player.wallJumpVz || 0) > 0.08) {
+      const wdx = state.player.wallJumpVx * dt;
+      const wdz = state.player.wallJumpVz * dt;
+      const wSteps = Math.max(1, Math.ceil(Math.hypot(wdx, wdz) / 0.2));
+      let wx = state.player.pos.x, wz = state.player.pos.z;
+      for (let s = 0; s < wSteps; s++) {
+        const solved = solveHorizontalCollision(wx, wz, wx + wdx / wSteps, wz + wdz / wSteps, state.player.pos.y);
+        wx = solved.x; wz = solved.z;
+      }
+      state.player.pos.x = wx;
+      state.player.pos.z = wz;
+      const damp = Math.exp(-5.5 * dt);
+      state.player.wallJumpVx *= damp;
+      state.player.wallJumpVz *= damp;
+    } else {
+      state.player.wallJumpVx = 0;
+      state.player.wallJumpVz = 0;
+    }
 
     if (state.hoops.active && state.hoops.charging) {
       // Smooth 2K26 Jump-Shot Elevation synced directly to the Shot Meter (rise -> apex!)
@@ -6020,15 +6094,53 @@ function animate(now) {
       state.player.velY = 0;
       state.player.onGround = rise < 0.08;
     } else {
+      const spacePressed = Boolean(state.keys['Space']) && !state.player.spaceWasDown;
+      // Detect adjacent Parkour Island pillar wall for wall-slide + wall-jump!
+      let touchParkourWall = null;
+      if (!state.player.onGround && !state.activeInterior && !state.player.aboardTrain && Math.hypot(state.player.pos.x - 112, state.player.pos.z - 976) < 18) {
+        const px = state.player.pos.x, py = state.player.pos.y, pz = state.player.pos.z;
+        for (const cyl of world.solidCylinders) {
+          if (!cyl.parkourWall) continue;
+          if (py < (cyl.minY || 0) - 0.1 || py >= cyl.maxY - 0.12) continue;
+          const dx = px - cyl.x, dz = pz - cyl.z;
+          const dist = Math.hypot(dx, dz);
+          if (dist <= cyl.r + 0.64) {
+            const nx = dist > 0.001 ? dx / dist : 1;
+            const nz = dist > 0.001 ? dz / dist : 0;
+            touchParkourWall = { nx, nz };
+            break;
+          }
+        }
+      }
+
       if (state.keys['Space'] && state.player.onGround && !state.player.aboardTrain && !state.player.seated && !state.hoops.active && state.encounter.mode !== 'fight') {
         state.player.velY = 6.4; // ~1.35m realistic athletic jump peak!
         state.player.onGround = false;
         state.energy = Math.max(0, state.energy - 7);
         if (state.energy <= 0.1) state.exhausted = true;
         updateEnergyUI();
+      } else if (spacePressed && touchParkourWall && state.player.wallJumpCooldown <= 0 && !state.hoops.active && state.encounter.mode !== 'fight') {
+        // Crisp Parkour Wall-Jump kicking upward and cleanly off the pillar wall!
+        state.player.velY = 7.4;
+        state.player.wallJumpVx = touchParkourWall.nx * 5.8;
+        state.player.wallJumpVz = touchParkourWall.nz * 5.8;
+        state.player.wallJumpCooldown = 0.18;
+        state.player.onGround = false;
+        audio.playFootstep('stone', true);
       }
+
       state.player.velY -= 15.2 * dt;
+      // Smooth wall-slide friction while hugging a Parkour Island pillar in mid-air
+      if (touchParkourWall && state.player.velY < -2.6) {
+        state.player.velY = -2.6;
+      }
       state.player.pos.y += state.player.velY * dt;
+      // Enforce zero-noclip horizontal push-out even when falling vertically near a pillar!
+      if (!state.activeInterior && !state.player.aboardTrain && !state.player.onGround) {
+        const solvedAir = solveHorizontalCollision(state.player.pos.x, state.player.pos.z, state.player.pos.x, state.player.pos.z, state.player.pos.y);
+        state.player.pos.x = solvedAir.x;
+        state.player.pos.z = solvedAir.z;
+      }
       if (state.player.pos.y <= groundY) {
         if (state.player.velY < -11.8) {
           applyDamage(Math.round((-state.player.velY - 10) * 8), 'Fatal fall onto hard concrete.');
@@ -6036,9 +6148,12 @@ function animate(now) {
         state.player.pos.y = groundY;
         state.player.velY = 0;
         state.player.onGround = true;
+        state.player.wallJumpVx = 0;
+        state.player.wallJumpVz = 0;
       } else if (state.player.pos.y > groundY + 0.08) {
         state.player.onGround = false;
       }
+      state.player.spaceWasDown = Boolean(state.keys['Space']);
     }
 
     // Real-Time Lethal / Hazard Checks (Train Impact, City Traffic Cars, Harbor Bay Water!)
