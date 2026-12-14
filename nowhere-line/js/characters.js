@@ -1831,6 +1831,58 @@ export function createCommuterCrowd(root) {
   }
 
   /* =========================================================================
+     NEIGHBORHOOD STREET THUGS (UNAVOIDABLE PROXIMITY AMBUSH ENCOUNTERS!)
+     ========================================================================= */
+  const thugDefs = [
+    { id: 'thug-rico', name: 'Rico "Knuckles" Vance', initials: 'RV', x: 18.5, y: 0.08, z: 1460, zMin: 1445, zMax: 1485, coat: '#18181b', scarf: '#dc2626', skin: '#c89b7b', hair: '#121215', taunt: 'Wrong block, commuter. Empty your pockets or throw hands!' },
+    { id: 'thug-dante', name: 'Dante "Ironjaw" Cruz', initials: 'DC', x: 56.0, y: 0.08, z: 1515, zMin: 1495, zMax: 1540, coat: '#271216', scarf: '#ef4444', skin: '#a87654', hair: '#141414', taunt: 'Nobody walks through East Block without paying the toll!' },
+    { id: 'thug-vex', name: 'Vex "Shadow" Monroe', initials: 'VM', x: 24.0, y: 0.08, z: 1785, zMin: 1760, zMax: 1810, coat: '#111827', scarf: '#b91c1c', skin: '#7c5035', hair: '#0f0f12', taunt: 'You just stepped onto Midtown turf — nowhere to run!' },
+    { id: 'thug-kira', name: 'Kira "Viper" Sato', initials: 'KS', x: 20.0, y: 0.08, z: 3180, zMin: 3155, zMax: 3205, coat: '#1e1b2e', scarf: '#e11d48', skin: '#e2c1a5', hair: '#111116', taunt: 'Welcome to Northstar, rookie. Let\'s see if you can stand!' },
+    { id: 'thug-marcus', name: 'Marcus "Sledge" Cole', initials: 'MC', x: 24.0, y: 0.08, z: 3515, zMin: 3490, zMax: 3545, coat: '#1f1916', scarf: '#dc2626', skin: '#6b4228', hair: '#101012', taunt: 'Neon Strip belongs to us tonight. Square up!' },
+    { id: 'thug-sloan', name: 'Sloan "Razor" Bell', initials: 'SB', x: 15.0, y: 0.42, z: 1078, zMin: 1066, zMax: 1094, coat: '#171717', scarf: '#f97316', skin: '#d5a888', hair: '#2c1e16', taunt: 'Harbor Pier toll collector — and I only take knockouts!' }
+  ];
+  thugDefs.forEach((td, ti) => {
+    const rig = createHumanRig({
+      coat: td.coat,
+      shirt: '#09090b',
+      pants: '#111318',
+      scarf: td.scarf,
+      skin: td.skin,
+      hair: td.hair,
+      hairStyle: ti % 2 === 0 ? 'fade' : 'quiff',
+      shoes: '#09090b',
+      bag: 'none',
+      height: 1.84 + (ti % 3) * 0.04
+    });
+    rig.root.setPos(td.x, td.y, td.z).setRot(0, 0, 0);
+    root.add(rig.root);
+    npcs.push({
+      id: td.id,
+      name: td.name,
+      initials: td.initials,
+      accent: '#ef4444',
+      role: 'Neighborhood Street Thug',
+      isNamed: false,
+      isCity: true,
+      isThug: true,
+      taunt: td.taunt,
+      dialoguePool: [td.taunt],
+      dialogueIdx: 0,
+      rig,
+      x: td.x,
+      y: td.y,
+      z: td.z,
+      homeX: td.x,
+      homeZ: td.z,
+      zMin: td.zMin,
+      zMax: td.zMax,
+      targetZ: td.zMax,
+      speed: 2.35,
+      pauseTimer: 0.6
+    });
+  });
+
+  /* =========================================================================
      RANDOMIZED NJ TRANSIT FARE INSPECTORS (APPEAR AT RANDOM 3-4 OF 8 STOPS!)
      ========================================================================= */
   const inspectorDefs = [

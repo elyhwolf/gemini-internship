@@ -1,6 +1,6 @@
 import { initPlayableActivityModals } from './activities.js?v=78';
 import { TransitAudio } from './audio.js?v=79';
-import { OUTFIT_PRESETS, PLAYER_PROFILES, createCommuterCrowd, createHumanRig } from './characters.js?v=77';
+import { OUTFIT_PRESETS, PLAYER_PROFILES, createCommuterCrowd, createHumanRig } from './characters.js?v=80';
 import { PIECE_SVGS, ParkChessGame } from './chess.js?v=58';
 import { Node3D, Renderer3D, clamp, lerp } from './gl.js?v=72';
 import { QUEST_DEFS, QuestManager } from './quests.js?v=48';
@@ -580,6 +580,7 @@ function closeEncounterUI() {
   state.encounter.mode = 'none';
   state.encounter.inspector = null;
   state.encounter.isCivilian = false;
+  state.encounter.isThug = false;
 }
 
 function sendToCountyJail(inspector = null) {
@@ -697,30 +698,41 @@ function startInspectorFight() {
 
 function startCivilianBrawl(npc) {
   if (!npc || npc.onTrain || npc.brawlState === 'knockedOut' || state.encounter.mode !== 'none' || state.activeInterior || state.hoops.active) return;
+  const isThug = Boolean(npc.isThug);
   const fighterName = npc.name || 'Neighborhood Local';
   if (npc.homeX === undefined) npc.homeX = npc.x;
   if (npc.homeZ === undefined) npc.homeZ = npc.z;
   npc.brawlState = 'fighting';
-  npc.maxHp = 360;
-  npc.hp = 360;
-  npc.attackCooldown = 0.50;
+  npc.maxHp = isThug ? 380 : 360;
+  npc.hp = npc.maxHp;
+  npc.attackCooldown = isThug ? 0.42 : 0.50;
   npc.whiffWindow = 0;
   npc.comboStep = 0;
   state.encounter.mode = 'fight';
   state.encounter.isCivilian = true;
+  state.encounter.isThug = isThug;
   state.encounter.inspector = npc;
   state.encounter.punchCooldown = 0;
   state.encounter.blockTimer = 0;
   const banner = document.getElementById('encounterBanner');
-  document.getElementById('encBadge').textContent = `STREET BRAWL · ${fighterName.toUpperCase()}`;
-  document.getElementById('encStatus').textContent = 'BRUTAL BRAWLER · BLOCKS & COUNTERS · LOSE = KNOCKED OUT';
+  document.getElementById('encBadge').textContent = isThug
+    ? `THUG AMBUSH · ${fighterName.toUpperCase()}`
+    : `STREET BRAWL · ${fighterName.toUpperCase()}`;
+  document.getElementById('encStatus').textContent = isThug
+    ? 'NO ESCAPE · UNAVOIDABLE FIGHT · LOSE = KNOCKED OUT'
+    : 'BRUTAL BRAWLER · BLOCKS & COUNTERS · LOSE = KNOCKED OUT';
   document.getElementById('encHpWrap').hidden = false;
   document.getElementById('encHpFill').style.width = '100%';
-  document.getElementById('encHpLabel').textContent = `${fighterName.toUpperCase()} HP 360 / 360`;
-  document.getElementById('encControls').textContent = 'CLICK / J: PUNCH   ·   SPACE / K: BLOCK   ·   SHIFT: SPRINT AWAY (38m)';
+  document.getElementById('encHpLabel').textContent = `${fighterName.toUpperCase()} HP ${npc.hp} / ${npc.maxHp}`;
+  document.getElementById('encControls').textContent = isThug
+    ? 'CLICK / J: PUNCH   ·   SPACE / K: BLOCK   ·   NO RUNNING FROM THUGS'
+    : 'CLICK / J: PUNCH   ·   SPACE / K: BLOCK   ·   SHIFT: SPRINT AWAY (38m)';
   banner.hidden = false;
+  if (isThug) audio.playWhistle();
   audio.playPunch(true);
-  announcePA(`STREET BRAWL! ${fighterName} squares up — watch their reflex counter-hooks!`);
+  announcePA(isThug
+    ? `THUG AMBUSH! ${fighterName}: "${npc.taunt || 'No running now — fight!'}"`
+    : `STREET BRAWL! ${fighterName} squares up — watch their reflex counter-hooks!`);
 }
 
 function throwPlayerPunch() {
@@ -799,17 +811,19 @@ function throwPlayerPunch() {
       : `${fName.toUpperCase()} HP ${insp.hp}`;
     if (insp.hp <= 0) {
       if (isCiv) {
+        const wasThug = Boolean(state.encounter.isThug || insp.isThug);
+        const bounty = wasThug ? 250 : 150;
         insp.brawlState = 'knockedOut';
-        insp.knockoutTimer = 45;
+        insp.knockoutTimer = wasThug ? 90 : 45;
         closeEncounterUI();
         const koKey = `brawl-ko-${insp.id || fName}-${Math.round(insp.homeZ || insp.z || 0)}`;
         if (!state.claimedRewards.has(koKey)) {
           state.claimedRewards.add(koKey);
-          quests.credits += 150;
+          quests.credits += bounty;
           updateQuestTrackerUI();
           saveGameProgress(false);
           audio.playSynthChord('dj');
-          announcePA(`UNBELIEVABLE KNOCKOUT!! You defeated ${fName} in a street brawl! (+150 CR)`);
+          announcePA(`UNBELIEVABLE KNOCKOUT!! You defeated ${fName}! (+${bounty} CR)`);
         } else {
           announcePA(`KNOCKOUT! You beat ${fName} again in a street brawl!`);
         }
@@ -6520,6 +6534,18 @@ function animate(now) {
 
   crowd.update(dt, train, state.player.pos, quests.state);
 
+  // Unavoidable Street Thug Proximity Ambush (< 7.5m)! Cannot be avoided once spotted!
+  if (!frozen && state.encounter.mode === 'none' && !state.activeInterior && !state.player.aboardTrain && !state.carRide.active && !state.boatRide.active && !state.hoops.active) {
+    for (const npc of crowd.npcs) {
+      if (!npc.isThug || npc.brawlState === 'knockedOut') continue;
+      if (Math.hypot(state.player.pos.x - npc.x, state.player.pos.z - npc.z) < 7.5) {
+        if (state.dialogueOpen) closeDialogue();
+        startCivilianBrawl(npc);
+        break;
+      }
+    }
+  }
+
   // Live Inspector Pursuit & Neighborhood Street Brawl Update!
   if (!frozen && state.encounter.mode === 'none' && sprinting && !state.activeInterior && !state.player.aboardTrain && !state.carRide.active && !state.boatRide.active && !state.hoops.active && (state.encounter.aggroCooldown || 0) <= 0) {
     for (const npc of crowd.npcs) {
@@ -6538,13 +6564,15 @@ function animate(now) {
   if (!frozen && (state.encounter.mode === 'chase' || state.encounter.mode === 'fight') && state.encounter.inspector) {
     const insp = state.encounter.inspector;
     const isCiv = Boolean(state.encounter.isCivilian);
+    const isThug = Boolean(state.encounter.isThug || insp.isThug);
     const fName = insp.name || 'Neighborhood Local';
     const dx = state.player.pos.x - insp.x;
     const dz = state.player.pos.z - insp.z;
     const dist = Math.hypot(dx, dz);
     const escapeDist = isCiv ? 38 : 28;
 
-    if (state.activeInterior || dist > escapeDist) {
+    // Street Thug Ambushes are UNAVOIDABLE — no running away!
+    if (!isThug && (state.activeInterior || dist > escapeDist)) {
       // Successfully escaped pursuit!
       if (isCiv) {
         insp.brawlState = null;
@@ -6567,7 +6595,7 @@ function animate(now) {
     } else {
       const targetYaw = Math.atan2(dx, dz);
       insp.yaw = targetYaw;
-      const chaseSpd = isCiv ? 7.1 : (state.encounter.mode === 'chase' ? 6.15 : 4.6);
+      const chaseSpd = isThug ? (dist > 12 ? 10.5 : 7.8) : (isCiv ? 7.1 : (state.encounter.mode === 'chase' ? 6.15 : 4.6));
       if (dist > 1.38) {
         insp.x += (dx / dist) * chaseSpd * dt;
         insp.z += (dz / dist) * chaseSpd * dt;
@@ -7485,6 +7513,10 @@ window.addEventListener('keydown', (e) => {
     if (dlg.open && state.lockerTab === 'shop') dlg.close();
     else openWardrobe('shop');
   } else if (e.code === 'KeyT' && !state.carRide.active) {
+    if (state.encounter.mode === 'fight' && state.encounter.isThug) {
+      announcePA('Cannot teleport during a Thug Ambush — fight to survive!');
+      return;
+    }
     const dlg = document.getElementById('teleportDialog');
     if (dlg.open) dlg.close();
     else openTeleportDialog();
