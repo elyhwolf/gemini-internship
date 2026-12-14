@@ -5393,3 +5393,283 @@ button {
   display: grid;
   gap: 8px;
 }
+
+/* =================================================================
+   IPAD & MOBILE PHONE TOUCH CONTROLS + RESPONSIVE HUD (v81)
+   ================================================================= */
+html, body, .viewport-frame, .webgl-mount {
+  overscroll-behavior: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.webgl-mount,
+.act-modal canvas {
+  touch-action: none;
+}
+
+.touch-controls {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 28;
+  pointer-events: none;
+}
+
+body.is-touch .touch-controls {
+  display: block;
+}
+
+@media (pointer: coarse) {
+  .touch-controls {
+    display: block;
+  }
+  .controls-bar {
+    display: none !important;
+  }
+}
+
+body.is-touch .controls-bar {
+  display: none !important;
+}
+
+.touch-joy-zone {
+  position: fixed;
+  left: max(18px, env(safe-area-inset-left, 18px));
+  bottom: max(22px, env(safe-area-inset-bottom, 22px));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.touch-joy-base {
+  position: relative;
+  width: 122px;
+  height: 122px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.24);
+  background: radial-gradient(circle, rgba(15, 23, 42, 0.38) 0%, rgba(5, 9, 16, 0.72) 100%);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  touch-action: none;
+}
+
+.touch-joy-knob {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 50px;
+  height: 50px;
+  margin: -25px 0 0 -25px;
+  border-radius: 50%;
+  border: 2px solid rgba(250, 204, 21, 0.85);
+  background: linear-gradient(180deg, rgba(245, 158, 11, 0.52), rgba(180, 83, 9, 0.78));
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+  transition: transform 0.04s linear;
+}
+
+.touch-pill-btn {
+  min-width: 68px;
+  padding: 6px 12px;
+  border-radius: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(8, 12, 19, 0.82);
+  color: #e2e8f0;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  touch-action: none;
+}
+
+.touch-pill-btn.is-active {
+  border-color: #facc15;
+  background: rgba(217, 119, 6, 0.55);
+  color: #fef3c7;
+}
+
+.touch-action-pad {
+  position: fixed;
+  right: max(18px, env(safe-area-inset-right, 18px));
+  bottom: max(22px, env(safe-area-inset-bottom, 22px));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  pointer-events: none;
+  touch-action: none;
+}
+
+.touch-action-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  pointer-events: auto;
+}
+
+.touch-btn {
+  min-width: 66px;
+  height: 66px;
+  padding: 0 12px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.28);
+  background: rgba(8, 12, 20, 0.78);
+  backdrop-filter: blur(8px);
+  color: #f8fafc;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.48);
+  touch-action: none;
+}
+
+.touch-btn[hidden] {
+  display: none !important;
+}
+
+.touch-btn:active,
+.touch-btn.is-pressed {
+  transform: scale(0.93);
+  background: rgba(30, 41, 59, 0.92);
+}
+
+.touch-btn.is-jump {
+  width: 74px;
+  height: 74px;
+  border-color: rgba(56, 189, 248, 0.65);
+  background: rgba(12, 74, 110, 0.72);
+  color: #e0f2fe;
+}
+
+.touch-btn.is-interact {
+  width: 68px;
+  height: 68px;
+  border-color: rgba(148, 163, 184, 0.45);
+  color: #cbd5e1;
+}
+
+.touch-btn.is-interact.is-ready {
+  border-color: #facc15;
+  background: linear-gradient(180deg, rgba(245, 158, 11, 0.65), rgba(180, 83, 9, 0.85));
+  color: #fffbeb;
+  box-shadow: 0 0 18px rgba(250, 204, 21, 0.45);
+}
+
+.touch-btn.is-combat {
+  width: 62px;
+  height: 62px;
+  border-color: rgba(239, 68, 68, 0.72);
+  background: rgba(127, 29, 29, 0.78);
+  color: #fee2e2;
+}
+
+.touch-btn.is-context,
+.touch-btn.is-exit {
+  height: 44px;
+  min-width: 58px;
+  border-radius: 2px;
+  font-size: 0.62rem;
+}
+
+.touch-btn.is-exit {
+  border-color: rgba(239, 68, 68, 0.55);
+  color: #fecaca;
+}
+
+/* Responsive HUD layout for iPad & Phones so nothing overlaps touch controls! */
+@media (max-width: 1024px), (pointer: coarse) {
+  .top-left-stack {
+    top: max(8px, env(safe-area-inset-top, 8px));
+    left: max(8px, env(safe-area-inset-left, 8px));
+    max-width: 44vw;
+  }
+  .station-plaque {
+    transform-origin: top left;
+    transform: scale(0.84);
+  }
+  .quest-tracker {
+    transform-origin: top left;
+    transform: scale(0.84);
+    margin-top: -8px;
+  }
+  .top-right-bar {
+    top: max(8px, env(safe-area-inset-top, 8px));
+    right: max(8px, env(safe-area-inset-right, 8px));
+    max-width: 54vw;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 4px;
+    transform-origin: top right;
+    transform: scale(0.86);
+  }
+  .bottom-left-cluster {
+    left: max(10px, env(safe-area-inset-left, 10px));
+    bottom: max(190px, calc(env(safe-area-inset-bottom, 16px) + 178px));
+    transform-origin: bottom left;
+    transform: scale(0.72);
+  }
+  .bottom-right-cluster {
+    right: max(10px, env(safe-area-inset-right, 10px));
+    bottom: max(184px, calc(env(safe-area-inset-bottom, 16px) + 172px));
+    transform-origin: bottom right;
+    transform: scale(0.76);
+  }
+  .interact-prompt {
+    bottom: max(112px, calc(env(safe-area-inset-bottom, 16px) + 98px));
+  }
+  .transit-dialog .dialog-sheet {
+    max-height: 86dvh;
+    overflow-y: auto;
+  }
+  .dialogue-card {
+    bottom: max(18px, env(safe-area-inset-bottom, 18px));
+    width: min(560px, calc(100vw - 24px));
+  }
+}
+
+@media (max-width: 640px) {
+  .station-plaque,
+  .quest-tracker {
+    transform: scale(0.72);
+  }
+  .top-right-bar {
+    transform: scale(0.72);
+    max-width: 60vw;
+  }
+  .bottom-left-cluster {
+    transform: scale(0.60);
+    bottom: max(172px, calc(env(safe-area-inset-bottom, 12px) + 162px));
+  }
+  .bottom-right-cluster {
+    transform: scale(0.64);
+    bottom: max(168px, calc(env(safe-area-inset-bottom, 12px) + 158px));
+  }
+  .touch-joy-base {
+    width: 106px;
+    height: 106px;
+  }
+  .touch-joy-knob {
+    width: 44px;
+    height: 44px;
+    margin: -22px 0 0 -22px;
+  }
+  .touch-btn {
+    min-width: 58px;
+    height: 58px;
+    font-size: 0.62rem;
+  }
+  .touch-btn.is-jump {
+    width: 64px;
+    height: 64px;
+  }
+  .touch-btn.is-interact {
+    width: 60px;
+    height: 60px;
+  }
+}

@@ -192,7 +192,8 @@ const state = {
     cinematicAngle: 0.6,
     headBob: 0
   },
-  drag: { active: false, x: 0, y: 0 },
+  drag: { active: false, pointerId: null, x: 0, y: 0 },
+  touchJoy: { x: 0, y: 0, active: false, pointerId: null, sprintLock: false },
   keys: {},
   activeAction: null,
   paTimer: null
@@ -3061,6 +3062,10 @@ function updateLiveActivity(dt) {
   if (state.keys['KeyS'] || state.keys['ArrowDown']) fInput -= 1;
   if (state.keys['KeyD'] || state.keys['ArrowRight']) rInput += 1;
   if (state.keys['KeyA'] || state.keys['ArrowLeft']) rInput -= 1;
+  if (state.touchJoy.active) {
+    fInput += -state.touchJoy.y;
+    rInput += state.touchJoy.x;
+  }
 
   if (la.kind === 'swim' && la.pool) {
     const p = la.pool;
@@ -6016,6 +6021,9 @@ function animate(now) {
   if (!frozen && train.manualDrive) {
     if (state.keys['KeyW'] || state.keys['ArrowUp']) throttle += 1;
     if (state.keys['KeyS'] || state.keys['ArrowDown']) throttle -= 1;
+    if (state.touchJoy.active && Math.abs(state.touchJoy.y) > 0.18) {
+      throttle = clamp(throttle - state.touchJoy.y, -1, 1);
+    }
   }
 
   const trainDeltaZ = train.update(dt, throttle, audio, (arrivedStation) => {
@@ -6057,7 +6065,8 @@ function animate(now) {
 
   const activeRig = playerRigs[state.charId];
   let moveSpeed = 0;
-  const wantsSprint = !!(state.keys['ShiftLeft'] || state.keys['ShiftRight']);
+  const joyMag = state.touchJoy.active ? Math.hypot(state.touchJoy.x, state.touchJoy.y) : 0;
+  const wantsSprint = !!(state.keys['ShiftLeft'] || state.keys['ShiftRight'] || state.touchJoy.sprintLock || joyMag > 0.88);
   let sprinting = false;
 
   if (!frozen && !train.manualDrive && !state.carRide.active && !state.boatRide.active && !state.liveAct.active) {
@@ -6066,6 +6075,10 @@ function animate(now) {
     if (state.keys['KeyS'] || state.keys['ArrowDown']) fInput -= 1;
     if (state.keys['KeyD'] || state.keys['ArrowRight']) rInput += 1;
     if (state.keys['KeyA'] || state.keys['ArrowLeft']) rInput -= 1;
+    if (state.touchJoy.active && joyMag > 0.12) {
+      fInput += -state.touchJoy.y;
+      rInput += state.touchJoy.x;
+    }
 
     // Pressing any walk key or Space smoothly stands up from a train seat
     if (state.player.seated && (fInput !== 0 || rInput !== 0 || state.keys['Space'])) {
@@ -6373,6 +6386,10 @@ function animate(now) {
     if (state.keys['ArrowDown'] || state.keys['KeyS']) throttle -= 1;
     if (state.keys['ArrowLeft'] || state.keys['KeyA']) steer += 1;
     if (state.keys['ArrowRight'] || state.keys['KeyD']) steer -= 1;
+    if (state.touchJoy.active) {
+      if (Math.abs(state.touchJoy.y) > 0.15) throttle = clamp(throttle - state.touchJoy.y, -1, 1);
+      if (Math.abs(state.touchJoy.x) > 0.15) steer = clamp(steer - state.touchJoy.x, -1, 1);
+    }
 
     const targetSpd = throttle > 0 ? 15.5 : (throttle < 0 ? -6.0 : 0);
     br.speed = lerp(br.speed, targetSpd, Math.min(1, dt * (throttle !== 0 ? 2.4 : 1.5)));
@@ -7342,6 +7359,7 @@ function animate(now) {
   }
 
   detectInteractables();
+  syncTouchControlsUI();
   drawRadar();
   renderer.render(root, state.cam.eye, camTarget, state.sprintFov);
 }
@@ -7580,7 +7598,10 @@ let pointerDownAt = 0;
 let pointerMoved = 0;
 mountEl.addEventListener('pointerdown', (e) => {
   if (!state.started) return;
+  if (state.touchJoy.active && e.pointerId === state.touchJoy.pointerId) return;
+  if (state.drag.active && state.drag.pointerId !== e.pointerId) return;
   state.drag.active = true;
+  state.drag.pointerId = e.pointerId;
   state.drag.x = e.clientX;
   state.drag.y = e.clientY;
   pointerDownAt = performance.now();
@@ -7588,7 +7609,7 @@ mountEl.addEventListener('pointerdown', (e) => {
 });
 
 window.addEventListener('pointermove', (e) => {
-  if (!state.drag.active) return;
+  if (!state.drag.active || e.pointerId !== state.drag.pointerId) return;
   const dx = e.clientX - state.drag.x;
   const dy = e.clientY - state.drag.y;
   pointerMoved += Math.abs(dx) + Math.abs(dy);
@@ -7600,8 +7621,10 @@ window.addEventListener('pointermove', (e) => {
   state.cam.pitch = clamp(state.cam.pitch + dy * 0.0045, pitchMin, pitchMax);
 });
 
-window.addEventListener('pointerup', () => {
+const endCameraDrag = (e) => {
+  if (!state.drag.active || e.pointerId !== state.drag.pointerId) return;
   state.drag.active = false;
+  state.drag.pointerId = null;
   const quickClick = pointerMoved < 8 && (performance.now() - pointerDownAt) < 280;
   if (quickClick) {
     if (state.hoops.active) return; // Spacebar-only shooting & E to steal; mouse never interferes!
@@ -7609,7 +7632,193 @@ window.addEventListener('pointerup', () => {
       throwPlayerPunch();
     }
   }
-});
+};
+window.addEventListener('pointerup', endCameraDrag);
+window.addEventListener('pointercancel', endCameraDrag);
+
+/* ============================================================================
+   MOBILE & IPAD MULTI-TOUCH CONTROLS (VIRTUAL JOYSTICK + CONTEXT ACTION PAD)
+   ============================================================================ */
+function enableTouchMode() {
+  document.body.classList.add('is-touch');
+}
+if ('ontouchstart' in window || (navigator.maxTouchPoints || 0) > 0 || window.matchMedia?.('(pointer: coarse)')?.matches) {
+  enableTouchMode();
+}
+window.addEventListener('touchstart', enableTouchMode, { once: true, passive: true });
+
+function syncTouchControlsUI() {
+  const tc = document.getElementById('touchControls');
+  if (!tc) return;
+  const hideAll = !state.started || state.dead || state.hudHidden || state.dialogueOpen;
+  tc.style.visibility = hideAll ? 'hidden' : 'visible';
+  if (hideAll) return;
+
+  const useBtn = document.getElementById('touchInteractBtn');
+  const jumpBtn = document.getElementById('touchJumpBtn');
+  const punchBtn = document.getElementById('touchPunchBtn');
+  const blockBtn = document.getElementById('touchBlockBtn');
+  const ctxBtn = document.getElementById('touchContextBtn');
+  const exitBtn = document.getElementById('touchExitBtn');
+
+  const inFight = state.encounter.mode === 'fight' || state.encounter.mode === 'chase' || (state.activeInterior && state.activeInterior.interiorId === 'jail');
+  if (punchBtn) punchBtn.hidden = !inFight;
+  if (blockBtn) blockBtn.hidden = state.encounter.mode !== 'fight';
+
+  if (exitBtn) {
+    const canExit = state.liveAct.active || state.carRide.active || state.boatRide.active || train.manualDrive;
+    exitBtn.hidden = !canExit;
+    exitBtn.textContent = state.boatRide.active ? 'DOCK' : (train.manualDrive ? 'CAB' : 'EXIT');
+  }
+
+  if (ctxBtn) {
+    if (state.hoops.active && state.hoops.possession === 'player') {
+      ctxBtn.hidden = false;
+      ctxBtn.textContent = 'CROSS';
+    } else if (state.player.aboardTrain && !train.manualDrive) {
+      ctxBtn.hidden = false;
+      ctxBtn.textContent = state.player.seated ? 'STAND' : 'SIT';
+    } else {
+      ctxBtn.hidden = true;
+    }
+  }
+
+  if (useBtn) {
+    const ready = Boolean(state.activeAction) || state.boatRide.active || state.carRide.active || (state.hoops.active && state.hoops.possession === 'npc');
+    useBtn.classList.toggle('is-ready', ready);
+    useBtn.textContent = state.boatRide.active ? 'DOCK'
+      : (state.carRide.active ? 'EXIT'
+        : (state.hoops.active && state.hoops.possession === 'npc' ? 'STEAL' : 'USE'));
+  }
+
+  if (jumpBtn) {
+    jumpBtn.textContent = state.hoops.active
+      ? (state.hoops.possession === 'player' ? 'SHOOT' : 'BLOCK')
+      : (state.liveAct.active ? 'ACT' : ((state.boatRide.active || train.manualDrive) ? 'HORN' : 'JUMP'));
+  }
+}
+
+(() => {
+  const joyBase = document.getElementById('touchJoyBase');
+  const joyKnob = document.getElementById('touchJoyKnob');
+  const sprintBtn = document.getElementById('touchSprintBtn');
+  const jumpBtn = document.getElementById('touchJumpBtn');
+  const useBtn = document.getElementById('touchInteractBtn');
+  const punchBtn = document.getElementById('touchPunchBtn');
+  const blockBtn = document.getElementById('touchBlockBtn');
+  const ctxBtn = document.getElementById('touchContextBtn');
+  const exitBtn = document.getElementById('touchExitBtn');
+
+  if (joyBase && joyKnob) {
+    const maxR = 38;
+    const updateJoy = (clientX, clientY) => {
+      const rect = joyBase.getBoundingClientRect();
+      const cx = rect.left + rect.width * 0.5;
+      const cy = rect.top + rect.height * 0.5;
+      let dx = clientX - cx;
+      let dy = clientY - cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxR) {
+        dx = (dx / dist) * maxR;
+        dy = (dy / dist) * maxR;
+      }
+      joyKnob.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
+      state.touchJoy.x = dx / maxR;
+      state.touchJoy.y = dy / maxR;
+    };
+    const resetJoy = (e) => {
+      if (e && state.touchJoy.pointerId !== null && e.pointerId !== state.touchJoy.pointerId) return;
+      state.touchJoy.active = false;
+      state.touchJoy.pointerId = null;
+      state.touchJoy.x = 0;
+      state.touchJoy.y = 0;
+      joyKnob.style.transform = 'translate3d(0, 0, 0)';
+    };
+    joyBase.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      e.preventDefault();
+      state.touchJoy.active = true;
+      state.touchJoy.pointerId = e.pointerId;
+      joyBase.setPointerCapture?.(e.pointerId);
+      updateJoy(e.clientX, e.clientY);
+    });
+    joyBase.addEventListener('pointermove', (e) => {
+      if (!state.touchJoy.active || e.pointerId !== state.touchJoy.pointerId) return;
+      e.stopPropagation();
+      e.preventDefault();
+      updateJoy(e.clientX, e.clientY);
+    });
+    joyBase.addEventListener('pointerup', resetJoy);
+    joyBase.addEventListener('pointercancel', resetJoy);
+  }
+
+  sprintBtn?.addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+    e.preventDefault();
+    state.touchJoy.sprintLock = !state.touchJoy.sprintLock;
+    sprintBtn.classList.toggle('is-active', state.touchJoy.sprintLock);
+  });
+
+  const dispatchSyntheticKey = (type, code) => {
+    window.dispatchEvent(new KeyboardEvent(type, { code, bubbles: true, cancelable: true }));
+  };
+
+  if (jumpBtn) {
+    jumpBtn.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      e.preventDefault();
+      jumpBtn.classList.add('is-pressed');
+      dispatchSyntheticKey('keydown', 'Space');
+    });
+    const releaseJump = (e) => {
+      e.stopPropagation();
+      jumpBtn.classList.remove('is-pressed');
+      dispatchSyntheticKey('keyup', 'Space');
+    };
+    jumpBtn.addEventListener('pointerup', releaseJump);
+    jumpBtn.addEventListener('pointercancel', releaseJump);
+  }
+
+  useBtn?.addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+    e.preventDefault();
+    dispatchSyntheticKey('keydown', 'KeyE');
+    dispatchSyntheticKey('keyup', 'KeyE');
+  });
+
+  punchBtn?.addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+    e.preventDefault();
+    throwPlayerPunch();
+  });
+
+  blockBtn?.addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+    e.preventDefault();
+    if (state.encounter.mode === 'fight') state.encounter.blockTimer = 0.5;
+  });
+
+  ctxBtn?.addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+    e.preventDefault();
+    dispatchSyntheticKey('keydown', 'KeyC');
+    dispatchSyntheticKey('keyup', 'KeyC');
+  });
+
+  exitBtn?.addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+    e.preventDefault();
+    if (train.manualDrive) {
+      toggleManualDrive();
+    } else if (state.boatRide.active || state.carRide.active) {
+      dispatchSyntheticKey('keydown', 'KeyE');
+      dispatchSyntheticKey('keyup', 'KeyE');
+    } else {
+      dispatchSyntheticKey('keydown', 'Escape');
+      dispatchSyntheticKey('keyup', 'Escape');
+    }
+  });
+})();
 
 document.getElementById('inspRunBtn').addEventListener('click', startInspectorChase);
 document.getElementById('inspFightBtn').addEventListener('click', startInspectorFight);

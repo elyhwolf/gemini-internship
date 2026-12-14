@@ -3,14 +3,17 @@
 
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="mobile-web-app-capable" content="yes">
   <title>Nowhere Line</title>
   <meta property="og:title" content="Nowhere Line">
   <meta name="twitter:title" content="Nowhere Line">
   <meta name="description"
     content="Explore a 12-station 3D light-rail open world with two walkable cities, interactive people, story quests, a live schematic train map, and drivable Nowhere Transportation 2066A.">
   <link rel="icon" type="image/svg+xml" href="/nowhere-line/assets/favicon.svg">
-  <link rel="stylesheet" href="/nowhere-line/style.css?v=20261214-v78">
+  <link rel="stylesheet" href="/nowhere-line/style.css?v=20261214-v81">
 </head>
 
 <body>
@@ -416,6 +419,28 @@
           <span class="keycap" id="interactKey">E</span>
           <span id="interactLabel">Interact</span>
         </button>
+      </div>
+
+      <!-- Mobile & iPad Virtual Touch Controls (Auto-shown on touch devices) -->
+      <div class="touch-controls" id="touchControls" aria-label="Touch Controls">
+        <div class="touch-joy-zone" id="touchJoyZone">
+          <div class="touch-joy-base" id="touchJoyBase">
+            <div class="touch-joy-knob" id="touchJoyKnob"></div>
+          </div>
+          <button type="button" class="touch-pill-btn" id="touchSprintBtn">RUN</button>
+        </div>
+        <div class="touch-action-pad" id="touchActionPad">
+          <div class="touch-action-row">
+            <button type="button" class="touch-btn is-combat" id="touchPunchBtn" hidden>PUNCH</button>
+            <button type="button" class="touch-btn is-combat" id="touchBlockBtn" hidden>BLOCK</button>
+            <button type="button" class="touch-btn is-context" id="touchContextBtn" hidden>SIT</button>
+            <button type="button" class="touch-btn is-exit" id="touchExitBtn" hidden>EXIT</button>
+          </div>
+          <div class="touch-action-row">
+            <button type="button" class="touch-btn is-interact" id="touchInteractBtn">USE</button>
+            <button type="button" class="touch-btn is-jump" id="touchJumpBtn">JUMP</button>
+          </div>
+        </div>
       </div>
 
       <!-- Bottom-Left: Live 3D City & Rail Radar + Controls Legend -->
@@ -955,7 +980,7 @@
     </div>
   </dialog>
 
-  <script type="module" src="/nowhere-line/js/main.js?v=20261214-v80"></script>
+  <script type="module" src="/nowhere-line/js/main.js?v=20261214-v81"></script>
 </body>
 
 </html>
