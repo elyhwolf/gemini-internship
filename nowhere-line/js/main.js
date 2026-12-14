@@ -1,5 +1,5 @@
 import { initPlayableActivityModals } from './activities.js?v=78';
-import { TransitAudio } from './audio.js?v=48';
+import { TransitAudio } from './audio.js?v=79';
 import { OUTFIT_PRESETS, PLAYER_PROFILES, createCommuterCrowd, createHumanRig } from './characters.js?v=77';
 import { PIECE_SVGS, ParkChessGame } from './chess.js?v=58';
 import { Node3D, Renderer3D, clamp, lerp } from './gl.js?v=72';
