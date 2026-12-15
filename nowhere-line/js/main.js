@@ -5400,6 +5400,7 @@ function detectInteractables() {
     let bestNpc = null;
     let bestD = state.activeInterior ? 4.2 : 3.2;
     for (const npc of crowd.npcs) {
+      if (npc.brawlState === 'knockedOut' || npc.state === 'knockedOut') continue;
       const d = Math.hypot(px - npc.x, pz - npc.z);
       if (d < bestD) { bestD = d; bestNpc = npc; }
     }
