@@ -23,7 +23,7 @@ import {
   getNearestStation,
   getStationById,
   isInAnyTunnel
-} from './world.js?v=75';
+} from './world.js?v=82';
 
 const CAM_MODES = ['third', 'first'];
 
@@ -182,6 +182,8 @@ const state = {
     wallJumpVx: 0,
     wallJumpVz: 0,
     wallJumpCooldown: 0,
+    coyoteTimer: 0,
+    jumpBuffer: 0,
     spaceWasDown: false
   },
   cam: {
@@ -6242,7 +6244,19 @@ function animate(now) {
       state.player.velY = 0;
       state.player.onGround = rise < 0.08;
     } else {
-      const spacePressed = Boolean(state.keys['Space']) && !state.player.spaceWasDown;
+      const spaceHeld = Boolean(state.keys['Space']);
+      const spacePressed = spaceHeld && !state.player.spaceWasDown;
+      if (state.player.onGround) {
+        state.player.coyoteTimer = 0.13;
+      } else {
+        state.player.coyoteTimer = Math.max(0, (state.player.coyoteTimer || 0) - dt);
+      }
+      if (spacePressed) {
+        state.player.jumpBuffer = 0.13;
+      } else {
+        state.player.jumpBuffer = Math.max(0, (state.player.jumpBuffer || 0) - dt);
+      }
+
       // Detect adjacent Parkour Island pillar wall for wall-slide + wall-jump!
       let touchParkourWall = null;
       if (!state.player.onGround && !state.activeInterior && !state.player.aboardTrain && Math.hypot(state.player.pos.x - 112, state.player.pos.z - 976) < 18) {
@@ -6261,23 +6275,35 @@ function animate(now) {
         }
       }
 
-      if (state.keys['Space'] && state.player.onGround && !state.player.aboardTrain && !state.player.seated && !state.hoops.active && state.encounter.mode !== 'fight') {
-        state.player.velY = 6.4; // ~1.35m realistic athletic jump peak!
+      const canJumpNow = (state.player.onGround || state.player.coyoteTimer > 0) && (state.player.jumpBuffer > 0 || spaceHeld);
+      if (canJumpNow && !state.player.aboardTrain && !state.player.seated && !state.hoops.active && state.encounter.mode !== 'fight') {
+        state.player.velY = 8.4; // Crisp ~1.90m athletic jump — clears gates, fences & waterfront railings cleanly!
         state.player.onGround = false;
-        state.energy = Math.max(0, state.energy - 7);
+        state.player.coyoteTimer = 0;
+        state.player.jumpBuffer = 0;
+        state.energy = Math.max(0, state.energy - 3);
         if (state.energy <= 0.1) state.exhausted = true;
         updateEnergyUI();
+        audio.playFootstep('stone', false);
       } else if (spacePressed && touchParkourWall && state.player.wallJumpCooldown <= 0 && !state.hoops.active && state.encounter.mode !== 'fight') {
         // Crisp Parkour Wall-Jump kicking upward and cleanly off the pillar wall!
-        state.player.velY = 7.4;
+        state.player.velY = 8.6;
         state.player.wallJumpVx = touchParkourWall.nx * 5.8;
         state.player.wallJumpVz = touchParkourWall.nz * 5.8;
         state.player.wallJumpCooldown = 0.18;
+        state.player.jumpBuffer = 0;
         state.player.onGround = false;
         audio.playFootstep('stone', true);
       }
 
-      state.player.velY -= 15.2 * dt;
+      // Variable jump height: releasing Space early while rising gives a clean short hop!
+      if (!spaceHeld && state.player.spaceWasDown && state.player.velY > 3.2) {
+        state.player.velY *= 0.62;
+      }
+
+      // Snappy asymmetric gravity (lighter on ascent, crisper on descent)
+      const grav = state.player.velY > 0 ? 18.5 : 23.5;
+      state.player.velY -= grav * dt;
       // Smooth wall-slide friction while hugging a Parkour Island pillar in mid-air
       if (touchParkourWall && state.player.velY < -2.6) {
         state.player.velY = -2.6;
@@ -6290,8 +6316,8 @@ function animate(now) {
         state.player.pos.z = solvedAir.z;
       }
       if (state.player.pos.y <= groundY) {
-        if (state.player.velY < -11.8) {
-          applyDamage(Math.round((-state.player.velY - 10) * 8), 'Fatal fall onto hard concrete.');
+        if (state.player.velY < -14.8) {
+          applyDamage(Math.round((-state.player.velY - 13) * 8), 'Fatal fall onto hard concrete.');
         }
         state.player.pos.y = groundY;
         state.player.velY = 0;
@@ -6301,7 +6327,7 @@ function animate(now) {
       } else if (state.player.pos.y > groundY + 0.08) {
         state.player.onGround = false;
       }
-      state.player.spaceWasDown = Boolean(state.keys['Space']);
+      state.player.spaceWasDown = spaceHeld;
     }
 
     // Real-Time Lethal / Hazard Checks (Train Impact, City Traffic Cars, Harbor Bay Water!)

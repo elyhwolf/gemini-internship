@@ -489,9 +489,9 @@ export function buildWorld(root) {
         const fenceX = side * (1.75 + platWidth - 0.14);
         group.add(new Mesh3D(geoBox(0.08, 0.08, len), ironMat).setPos(fenceX, PLATFORM_Y + 1.15, st.z));
         group.add(new Mesh3D(geoBox(0.06, 0.06, len), ironMat).setPos(fenceX, PLATFORM_Y + 0.18, st.z));
-        // Solid station fence collider (can fly over above y=2.25, never walk through!)
+        // Solid station fence collider (walk-proof, cleanly jumpable!)
         buildingColliders.push({
-          minX: fenceX - 0.24, maxX: fenceX + 0.24, minZ: st.zMin, maxZ: st.zMax, maxY: PLATFORM_Y + 1.3
+          minX: fenceX - 0.24, maxX: fenceX + 0.24, minZ: st.zMin, maxZ: st.zMax, maxY: PLATFORM_Y + 1.08
         });
         const postGeo = geoBox(0.08, 1.2, 0.08);
         for (let fz = st.zMin; fz <= st.zMax; fz += 3.6) {
@@ -669,13 +669,13 @@ export function buildWorld(root) {
       // Split south railing to open directly onto the Lighthouse Timber Footbridge (x = 22.8..27.6)!
       root.add(new Mesh3D(geoBox(13.5, 0.09, 0.09), ropeMat).setPos(15.6, 1.22, rz));
       root.add(new Mesh3D(geoBox(13.5, 0.07, 0.07), ropeMat).setPos(15.6, 0.82, rz));
-      obstacles.push({ minX: 9.0, maxX: 22.4, minZ: rz - 0.35, maxZ: rz + 0.35, bottomY: 0.42, topY: 1.28 });
+      obstacles.push({ minX: 9.0, maxX: 22.4, minZ: rz - 0.35, maxZ: rz + 0.35, bottomY: 0.42, topY: 1.15 });
       root.add(new Mesh3D(geoBox(2.8, 0.09, 0.09), ropeMat).setPos(29.0, 1.22, rz));
-      obstacles.push({ minX: 27.8, maxX: 30.2, minZ: rz - 0.35, maxZ: rz + 0.35, bottomY: 0.42, topY: 1.28 });
+      obstacles.push({ minX: 27.8, maxX: 30.2, minZ: rz - 0.35, maxZ: rz + 0.35, bottomY: 0.42, topY: 1.15 });
     } else {
       root.add(new Mesh3D(geoBox(21.5, 0.09, 0.09), ropeMat).setPos(19.5, 1.22, rz));
       root.add(new Mesh3D(geoBox(21.5, 0.07, 0.07), ropeMat).setPos(19.5, 0.82, rz));
-      obstacles.push({ minX: 9.0, maxX: 30.2, minZ: rz - 0.35, maxZ: rz + 0.35, bottomY: 0.42, topY: 1.28 });
+      obstacles.push({ minX: 9.0, maxX: 30.2, minZ: rz - 0.35, maxZ: rz + 0.35, bottomY: 0.42, topY: 1.15 });
     }
     for (let px = 10; px <= 29.5; px += 4.8) {
       if (sideZ < 0 && px > 22.0 && px < 28.0) continue;
@@ -688,6 +688,50 @@ export function buildWorld(root) {
       }
     }
   });
+
+  // Harbor Pier East Boat-Boarding Edge Railing (leaves 7m open boarding gate z=1076.5..1083.5 right at the Harbor Sailboat!)
+  [[1065.4, 1076.5], [1083.5, 1094.6]].forEach(([z0, z1]) => {
+    const len = z1 - z0;
+    const cz = (z0 + z1) * 0.5;
+    root.add(new Mesh3D(geoBox(0.09, 0.09, len), ropeMat).setPos(30.2, 1.22, cz));
+    root.add(new Mesh3D(geoBox(0.07, 0.07, len), ropeMat).setPos(30.2, 0.82, cz));
+    obstacles.push({ minX: 29.9, maxX: 30.5, minZ: z0, maxZ: z1, bottomY: 0.42, topY: 1.15 });
+    for (let pz = z0; pz <= z1 + 0.1; pz += 3.7) {
+      root.add(new Mesh3D(geoCylinder(0.11, 0.13, 1.05, 7), woodMat).setPos(30.2, 0.92, Math.min(z1, pz)));
+    }
+  });
+
+  // Continuous Harbor Bay Waterfront Seawall & Safety Railing marking where the water begins (z=890..1065.4 & z=1094.6..1270)
+  const seawallMat = createMaterial({ map: createConcreteTexture('#64748b', 6, 1), roughness: 0.82 });
+  const addShoreRailingZ = (rx, zStart, zEnd) => {
+    const len = zEnd - zStart;
+    const midZ = (zStart + zEnd) * 0.5;
+    root.add(new Mesh3D(geoBox(0.95, 0.42, len), seawallMat).setPos(rx, 0.12, midZ));
+    root.add(new Mesh3D(geoBox(0.10, 0.10, len), ropeMat).setPos(rx, 1.06, midZ));
+    root.add(new Mesh3D(geoBox(0.07, 0.07, len), ropeMat).setPos(rx, 0.66, midZ));
+    obstacles.push({ minX: rx - 0.32, maxX: rx + 0.32, minZ: zStart, maxZ: zEnd, bottomY: 0, topY: 1.08 });
+    for (let pz = zStart; pz <= zEnd + 0.1; pz += 7.5) {
+      const zp = Math.min(zEnd, pz);
+      root.add(new Mesh3D(geoCylinder(0.10, 0.12, 1.12, 6), woodMat).setPos(rx, 0.60, zp));
+    }
+  };
+  const addShoreRailingX = (rz, xStart, xEnd) => {
+    const len = xEnd - xStart;
+    const midX = (xStart + xEnd) * 0.5;
+    root.add(new Mesh3D(geoBox(len, 0.42, 0.95), seawallMat).setPos(midX, 0.12, rz));
+    root.add(new Mesh3D(geoBox(len, 0.10, 0.10), ropeMat).setPos(midX, 1.06, rz));
+    root.add(new Mesh3D(geoBox(len, 0.07, 0.07), ropeMat).setPos(midX, 0.66, rz));
+    obstacles.push({ minX: xStart, maxX: xEnd, minZ: rz - 0.32, maxZ: rz + 0.32, bottomY: 0, topY: 1.08 });
+    for (let px = xStart; px <= xEnd + 0.1; px += 7.5) {
+      const xp = Math.min(xEnd, px);
+      root.add(new Mesh3D(geoCylinder(0.10, 0.12, 1.12, 6), woodMat).setPos(xp, 0.60, rz));
+    }
+  };
+  // South water boundary (z = 890) -> West shoreline up to Harbor Pier (z = 890..1065.4) -> North of pier (z = 1094.6..1270) -> North boundary (z = 1270)
+  addShoreRailingX(890.0, 9.8, 72.0);
+  addShoreRailingZ(9.8, 890.0, 1065.4);
+  addShoreRailingZ(9.8, 1094.6, 1270.0);
+  addShoreRailingX(1270.0, 9.8, 72.0);
 
   // Walkable Timber Lighthouse Footbridge (L-shaped boardwalk from Pier South edge -> Harbor Lighthouse Door!)
   root.add(new Mesh3D(geoBox(4.8, 0.32, 13.0), pierWoodMat).setPos(25.2, 0.25, 1059.5)); // South span z: 1053..1066
@@ -1795,7 +1839,7 @@ export function buildWorld(root) {
   const addFenceRun = (cx, cz, lenX, lenZ) => {
     landmarksGroup.add(new Mesh3D(geoBox(lenX, 0.12, lenZ), warmTimberMat).setPos(cx, 1.05, cz));
     landmarksGroup.add(new Mesh3D(geoBox(lenX, 0.10, lenZ), warmTimberMat).setPos(cx, 0.56, cz));
-    buildingColliders.push({ minX: cx - lenX * 0.5 - 0.18, maxX: cx + lenX * 0.5 + 0.18, minZ: cz - lenZ * 0.5 - 0.18, maxZ: cz + lenZ * 0.5 + 0.18, maxY: 1.5 });
+    buildingColliders.push({ minX: cx - lenX * 0.5 - 0.18, maxX: cx + lenX * 0.5 + 0.18, minZ: cz - lenZ * 0.5 - 0.18, maxZ: cz + lenZ * 0.5 + 0.18, maxY: 1.15 });
   };
   addFenceRun(28.5, 695.0, 30.5, 0.22); // South fence
   addFenceRun(28.5, 745.0, 30.5, 0.22); // North fence
@@ -4740,7 +4784,7 @@ export function buildWorld(root) {
 
     for (let i = 0; i < count; i++) {
       const z = zStart + Math.random() * (zEnd - zStart);
-      // NEVER place trees in Harbor Bay, Downtown, Mountain Tunnels, Northstar City, Capybara Zoo, or Off-Station Clearings!
+      // NEVER place trees in Harbor Bay (z=890..1270), Aurora Bay (z=4020..4380), Downtown, Mountain Tunnels, Northstar City, Capybara Zoo, or Off-Station Clearings!
       const inOffStationClearing =
         (z >= -28 && z <= 28) ||
         (z >= 336 && z <= 388) ||
@@ -4748,7 +4792,7 @@ export function buildWorld(root) {
         (z >= 2120 && z <= 2200) ||
         (z >= 2480 && z <= 2564) ||
         (z >= 4158 && z <= 4244);
-      const forceWest = onlyWest || (z >= 895 && z <= 1275) || (z >= 1310 && z <= 1910) || (z >= 2580 && z <= 4520);
+      const forceWest = onlyWest || (z >= 870 && z <= 1290) || (z >= 1310 && z <= 1910) || (z >= 2580 && z <= 4520);
       const side = forceWest ? -1 : (Math.random() > 0.5 ? 1 : -1);
       const minDistX = inOffStationClearing ? 34.0 : 12.0;
       const x = side * (minDistX + Math.random() * 58);
