@@ -23,7 +23,7 @@ import {
   getNearestStation,
   getStationById,
   isInAnyTunnel
-} from './world.js?v=82';
+} from './world.js?v=83';
 
 const CAM_MODES = ['third', 'first'];
 
@@ -5484,9 +5484,27 @@ function detectInteractables() {
         } else if (act.kind === 'easter-egg' && state.foundEggs.has(act.eggId)) {
           actLabel = `Replay: ${act.label}`;
         } else if (['cider-press', 'yuzu-stand', 'lobster-roll', 'street-food', 'gelato', 'bonfire'].includes(act.kind)) {
+          const foodSlot = world.servedFoods?.[`outdoor-${act.kind}`];
           const stallClaimKey = `hp-boost-stall-${act.id || act.kind}`;
-          if (state.claimedRewards.has(stallClaimKey)) {
-            actLabel = `${act.label.replace(/\s*\([^)]*HP[^)]*\)/i, '')} (CLAIMED)`;
+          if (foodSlot && foodSlot.served) {
+            const dishLabel = {
+              'cider-press': 'Spiced Apple Cider & Donuts',
+              'yuzu-stand': 'Fresh Yuzu Lemonade',
+              'lobster-roll': 'Buttered Pier Lobster Roll',
+              'street-food': 'Street Tacos & Pretzel',
+              'gelato': 'Double Espresso Gelato',
+              'bonfire': 'Toasted Marshmallows & Cocoa'
+            }[act.kind];
+            actLabel = state.claimedRewards.has(stallClaimKey)
+              ? `Enjoy Served ${dishLabel}`
+              : `Enjoy Served ${dishLabel} (+100 HP)`;
+          } else if (state.claimedRewards.has(stallClaimKey)) {
+            actLabel = `${act.label.replace(/\s*\([^)]*HP[^)]*\)/i, '')} (SERVE SNACK)`;
+          }
+        } else if (act.kind === 'lemonade-shop') {
+          const lemSlot = world.servedFoods?.['outdoor-lemonade-shop'];
+          if (lemSlot && lemSlot.served) {
+            actLabel = 'Drink Served Crossing Lemonade';
           }
         }
         found = {
@@ -5616,6 +5634,19 @@ function detectInteractables() {
             } else if (act.kind === 'vinyl-dig') {
               playableModals.openVinyl();
             } else if (act.kind === 'lemonade-shop') {
+              const lemSlot = world.servedFoods?.['outdoor-lemonade-shop'];
+              if (lemSlot && lemSlot.served) {
+                lemSlot.served = false;
+                lemSlot.node.visible = false;
+                const pendingBoost = lemSlot.pendingBoost || 50;
+                const pendingLabel = lemSlot.pendingLabel || 'Fresh Crossing Lemonade';
+                state.energy = Math.min(200, Math.max(state.energy, 100) + pendingBoost);
+                state.exhausted = false;
+                updateEnergyUI();
+                saveGameProgress(false);
+                startLiveActivity('eat', { title: pendingLabel, msg: `Drank ${pendingLabel}! Energy overcharged to ${Math.round(state.energy)}!` });
+                return;
+              }
               quests.onTalkToPerson('vendor-crossing-lemonade');
               updateQuestTrackerUI();
               const buyLemonade = (cost, boost, label) => {
@@ -5625,13 +5656,22 @@ function detectInteractables() {
                   return;
                 }
                 quests.credits -= cost;
-                state.energy = Math.min(200, Math.max(state.energy, 100) + boost);
-                state.exhausted = false;
-                updateEnergyUI();
                 updateQuestTrackerUI();
                 saveGameProgress(false);
                 closeDialogue();
-                startLiveActivity('eat', { title: label, msg: `Drank ${label}! Energy overcharged to ${Math.round(state.energy)}!` });
+                if (lemSlot) {
+                  lemSlot.served = true;
+                  lemSlot.pendingBoost = boost;
+                  lemSlot.pendingLabel = label;
+                  lemSlot.node.visible = true;
+                  audio.playServiceBell();
+                  announcePA(`Clara poured a chilled glass of ${label} onto the counter! Press E to drink!`);
+                } else {
+                  state.energy = Math.min(200, Math.max(state.energy, 100) + boost);
+                  state.exhausted = false;
+                  updateEnergyUI();
+                  startLiveActivity('eat', { title: label, msg: `Drank ${label}! Energy overcharged to ${Math.round(state.energy)}!` });
+                }
               };
               openDialogue({
                 initials: 'CL',
@@ -5645,6 +5685,7 @@ function detectInteractables() {
               });
             } else if (act.kind === 'cider-press' || act.kind === 'yuzu-stand' || act.kind === 'lobster-roll' || act.kind === 'street-food' || act.kind === 'gelato' || act.kind === 'bonfire') {
               const stallClaimKey = `hp-boost-stall-${act.id || act.kind}`;
+              const foodSlot = world.servedFoods?.[`outdoor-${act.kind}`];
               const infoMap = {
                 'cider-press': { title: 'Warm Spiced Apple Cider', hpAdd: 100, msg: 'Pressed & sipped fresh Hit Avenue spiced apple cider!' },
                 'yuzu-stand': { title: 'Dream Alley Yuzu Lemonade', hpAdd: 100, msg: 'Sipped fresh yuzu lemonade beside the capybara sanctuary!' },
@@ -5654,6 +5695,19 @@ function detectInteractables() {
                 'bonfire': { title: 'Alpine Bonfire Marshmallows', hpAdd: 100, msg: 'Roasted golden marshmallows by the Alpine Bonfire!' }
               };
               const info = infoMap[act.kind];
+              // Step 1: Serve the real 3D food/drink asset onto the counter!
+              if (foodSlot && !foodSlot.served) {
+                foodSlot.served = true;
+                foodSlot.node.visible = true;
+                audio.playServiceBell();
+                announcePA(`Served fresh ${info.title} right onto the counter! Press E to enjoy!`);
+                return;
+              }
+              // Step 2: Eat / drink the served 3D asset!
+              if (foodSlot) {
+                foodSlot.served = false;
+                foodSlot.node.visible = false;
+              }
               if (!state.claimedRewards.has(stallClaimKey)) {
                 state.claimedRewards.add(stallClaimKey);
                 const newHp = Math.min(500, Math.round(state.hp) + info.hpAdd);
@@ -5665,8 +5719,12 @@ function detectInteractables() {
                 });
                 saveGameProgress(false);
               } else {
-                audio.playMetalClank();
-                announcePA(`Already claimed the one-time +${info.hpAdd} HP boost from ${info.title}.`);
+                startLiveActivity('eat', {
+                  title: info.title,
+                  hpAdd: 0,
+                  scoreText: 'ENJOYED SNACK',
+                  msg: `${info.msg} (One-time +${info.hpAdd} HP boost already claimed.)`
+                });
               }
             }
           }

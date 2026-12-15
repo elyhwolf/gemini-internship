@@ -2828,11 +2828,76 @@ export function buildWorld(root) {
         const ka = (ki / 7) * Math.PI * 2;
         g.add(new Mesh3D(geoSphere(0.055, 8, 6), foodButterMat).setPos(Math.cos(ka) * 0.08, 0.33 + (ki % 2) * 0.03, Math.sin(ka) * 0.08));
       }
+    } else if (kind === 'lemonade') {
+      // Frosted glass of golden citrus lemonade + lemon wheel + striped straw + coaster!
+      const lemLiquidMat = createMaterial({ color: '#facc15', emissive: '#eab308', emissiveIntensity: 0.22, roughness: 0.14 });
+      g.add(new Mesh3D(geoCylinder(0.14, 0.14, 0.02, 12), warmTimberMat).setPos(0, 0.01, 0));
+      g.add(new Mesh3D(geoCylinder(0.105, 0.082, 0.30, 14), lemLiquidMat).setPos(0, 0.17, 0));
+      g.add(new Mesh3D(geoCylinder(0.11, 0.11, 0.04, 14), foodPlateMat).setPos(0, 0.31, 0)); // Ice rim
+      g.add(new Mesh3D(geoCylinder(0.065, 0.065, 0.018, 12), foodButterMat).setPos(0.09, 0.32, 0).setRot(0, 0, 1.1)); // Lemon slice
+      g.add(new Mesh3D(geoCylinder(0.012, 0.012, 0.24, 6), foodTunaMat).setPos(-0.04, 0.36, 0.02).setRot(0, 0, 0.22)); // Straw
+    } else if (kind === 'lobster-roll') {
+      // Paper boat tray + toasted split-top brioche bun + buttered red lobster chunks + lemon wedge!
+      const bunMat = createMaterial({ color: '#d99142', roughness: 0.72 });
+      const lobsterMat = createMaterial({ color: '#ef4444', roughness: 0.28 });
+      const herbMat = createMaterial({ color: '#22c55e', roughness: 0.75 });
+      g.add(new Mesh3D(geoBox(0.56, 0.04, 0.30), foodPlateMat).setPos(0, 0.02, 0)); // Paper boat tray
+      g.add(new Mesh3D(geoBox(0.44, 0.13, 0.16), bunMat).setPos(0, 0.10, 0)); // Toasted brioche bun
+      [-0.14, -0.04, 0.06, 0.15].forEach((ox, li) => {
+        g.add(new Mesh3D(geoSphere(0.068, 9, 7), li % 2 === 0 ? lobsterMat : foodSalmonMat).setPos(ox, 0.18 + (li % 2) * 0.018, 0).setScale(1.15, 0.75, 0.9));
+      });
+      g.add(new Mesh3D(geoBox(0.28, 0.018, 0.06), herbMat).setPos(0, 0.22, 0)); // Chives garnish
+      g.add(new Mesh3D(geoSphere(0.055, 8, 6), foodButterMat).setPos(0.22, 0.07, 0.08).setScale(1.1, 0.65, 0.7)); // Lemon wedge
+    } else if (kind === 'street-tacos') {
+      // Foil street tray + 2 loaded golden corn tacos + salted soft pretzel!
+      const foilMat = createMaterial({ color: '#cbd5e1', metalness: 0.65, roughness: 0.28 });
+      const shellMat = createMaterial({ color: '#eab308', roughness: 0.72 });
+      const salsaMat = createMaterial({ color: '#dc2626', roughness: 0.4 });
+      const limeMat = createMaterial({ color: '#4ade80', roughness: 0.55 });
+      g.add(new Mesh3D(geoBox(0.66, 0.03, 0.40), foilMat).setPos(0, 0.02, 0));
+      [-0.14, 0.04].forEach((tx) => {
+        g.add(new Mesh3D(geoBox(0.11, 0.14, 0.24), shellMat).setPos(tx, 0.10, 0));
+        g.add(new Mesh3D(geoBox(0.08, 0.06, 0.22), salsaMat).setPos(tx, 0.17, 0));
+        g.add(new Mesh3D(geoBox(0.06, 0.03, 0.20), limeMat).setPos(tx, 0.20, 0));
+      });
+      // Soft pretzel next to the tacos
+      g.add(new Mesh3D(geoCylinder(0.10, 0.10, 0.045, 12), foodPancakeMat).setPos(0.21, 0.06, 0.04));
+      g.add(new Mesh3D(geoSphere(0.042, 8, 6), limeMat).setPos(0.22, 0.06, -0.12)); // Lime wedge
+    } else if (kind === 'gelato') {
+      // Waffle cone stand + 3 stacked scoops (espresso, cream, pistachio) + dark chocolate drizzle!
+      const coneMat = createMaterial({ color: '#c6833e', roughness: 0.78 });
+      const espressoMat = createMaterial({ color: '#5c3a21', roughness: 0.35 });
+      const pistachioMat = createMaterial({ color: '#86efac', roughness: 0.35 });
+      g.add(new Mesh3D(geoCylinder(0.12, 0.14, 0.03, 12), foodPlateMat).setPos(0, 0.02, 0));
+      g.add(new Mesh3D(geoCone(0.085, 0.24, 12), coneMat).setPos(0, 0.14, 0).setRot(Math.PI, 0, 0));
+      g.add(new Mesh3D(geoSphere(0.082, 10, 8), espressoMat).setPos(0, 0.29, 0));
+      g.add(new Mesh3D(geoSphere(0.074, 10, 8), foodPlateMat).setPos(0.01, 0.39, 0));
+      g.add(new Mesh3D(geoSphere(0.065, 10, 8), pistachioMat).setPos(-0.01, 0.48, 0));
+    } else if (kind === 'marshmallows') {
+      // Steaming alpine cocoa mug + 2 toasted marshmallow skewers on a log slab!
+      const cocoaMat = createMaterial({ color: '#451a03', roughness: 0.18 });
+      const toastMat = createMaterial({ color: '#fef3c7', roughness: 0.65 });
+      g.add(new Mesh3D(geoCylinder(0.32, 0.34, 0.05, 12), warmTimberMat).setPos(0, 0.03, 0));
+      g.add(new Mesh3D(geoCylinder(0.10, 0.09, 0.19, 12), foodCeramicRed).setPos(-0.12, 0.14, 0));
+      g.add(new Mesh3D(geoCylinder(0.085, 0.085, 0.02, 12), cocoaMat).setPos(-0.12, 0.23, 0));
+      [0.06, 0.16].forEach((mx, mi) => {
+        g.add(new Mesh3D(geoCylinder(0.012, 0.012, 0.34, 6), warmTimberMat).setPos(mx, 0.18, mi * 0.06 - 0.03).setRot(0, 0, -0.25));
+        g.add(new Mesh3D(geoCylinder(0.042, 0.042, 0.075, 10), toastMat).setPos(mx + 0.04, 0.32, mi * 0.06 - 0.03).setRot(0, 0, -0.25));
+      });
     }
     room.add(g);
     servedFoods[foodId] = { node: g, served: false };
     return g;
   }
+
+  // Mount real 3D served food & drink assets onto EVERY outdoor recharge station counter!
+  addServedFoodToRoom(landmarksGroup, 'outdoor-cider-press', 18.5, 1.31, 6.5, 'cider');
+  addServedFoodToRoom(root, 'outdoor-lemonade-shop', 11.75, 1.18, 184.35, 'lemonade');
+  addServedFoodToRoom(landmarksGroup, 'outdoor-yuzu-stand', 14.5, 1.07, 706.0, 'lemonade');
+  addServedFoodToRoom(landmarksGroup, 'outdoor-lobster-roll', 16.5, 1.28, 1068.0, 'lobster-roll');
+  addServedFoodToRoom(landmarksGroup, 'outdoor-street-food', 30.5, 1.53, 1435.0, 'street-tacos');
+  addServedFoodToRoom(landmarksGroup, 'outdoor-gelato', 31.5, 1.36, 1814.0, 'gelato');
+  addServedFoodToRoom(landmarksGroup, 'outdoor-bonfire', -15.0, 0.14, 2530.4, 'marshmallows');
 
   // 1. Apex Coffee Roasters Interior (z = 0) — + Walk-in Elevator + Real 3D Served Latte & Croissant!
   buildInteriorRoom('coffee', 0, 'APEX COFFEE ROASTERS', {
