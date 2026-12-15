@@ -653,7 +653,8 @@ export function buildWorld(root) {
      HARBOR PIER LANDMARK: REFLECTIVE BAY, WOODEN PIER, SAILBOATS & LIGHTHOUSE
      ========================================================================= */
   const waterMat = createMaterial({ map: createWaterTexture(), roughness: 0.07, metalness: 0.35, wetness: 0.95, doubleSided: true, castShadow: false });
-  root.add(new Mesh3D(geoPlane(280, 380), waterMat).setPos(142, -0.1, 1080).setRot(-Math.PI / 2, 0, 0));
+  // Harbor Bay water aligned strictly to the seawall & railing edges: x ∈ [9.8, 289.8], z ∈ [908, 1268] (ZERO water past the railing!)
+  root.add(new Mesh3D(geoPlane(280, 360), waterMat).setPos(149.8, -0.1, 1088).setRot(-Math.PI / 2, 0, 0));
 
   // Walkable wooden pier extending from Harbor Pier right platform out over the bay!
   const pierDeck = new Mesh3D(geoBox(24, 0.35, 30), pierWoodMat).setPos(18.5, 0.25, 1080);
@@ -727,11 +728,11 @@ export function buildWorld(root) {
       root.add(new Mesh3D(geoCylinder(0.10, 0.12, 1.12, 6), woodMat).setPos(xp, 0.60, rz));
     }
   };
-  // South water boundary (z = 890) -> West shoreline up to Harbor Pier (z = 890..1065.4) -> North of pier (z = 1094.6..1270) -> North boundary (z = 1270)
-  addShoreRailingX(890.0, 9.8, 72.0);
-  addShoreRailingZ(9.8, 890.0, 1065.4);
-  addShoreRailingZ(9.8, 1094.6, 1270.0);
-  addShoreRailingX(1270.0, 9.8, 72.0);
+  // South water boundary (z = 908, clear of the z=900 road crossing!) -> West shoreline up to Harbor Pier (z = 908..1065.4) -> North of pier (z = 1094.6..1268) -> North boundary (z = 1268)
+  addShoreRailingX(908.0, 9.8, 120.0);
+  addShoreRailingZ(9.8, 908.0, 1065.4);
+  addShoreRailingZ(9.8, 1094.6, 1268.0);
+  addShoreRailingX(1268.0, 9.8, 120.0);
 
   // Walkable Timber Lighthouse Footbridge (L-shaped boardwalk from Pier South edge -> Harbor Lighthouse Door!)
   root.add(new Mesh3D(geoBox(4.8, 0.32, 13.0), pierWoodMat).setPos(25.2, 0.25, 1059.5)); // South span z: 1053..1066

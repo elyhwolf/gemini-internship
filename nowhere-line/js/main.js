@@ -23,7 +23,7 @@ import {
   getNearestStation,
   getStationById,
   isInAnyTunnel
-} from './world.js?v=83';
+} from './world.js?v=86';
 
 const CAM_MODES = ['third', 'first'];
 
