@@ -537,11 +537,11 @@ function triggerGameOver(reason) {
 
 function applyDamage(amount, reason) {
   if (state.dead || state.hitCooldown > 0) return;
-  // Guarding during a brawl cuts incoming damage (tougher against brutal neighborhood brawlers!)
+  // Guarding during a brawl cuts incoming damage cleanly!
   if (state.encounter.mode === 'fight' && state.encounter.blockTimer > 0) {
     if (state.encounter.isCivilian) {
-      amount = Math.max(6, Math.round(amount * 0.38));
-      state.energy = Math.max(0, state.energy - 6);
+      amount = Math.max(3, Math.round(amount * 0.25));
+      state.energy = Math.max(0, state.energy - 4);
       updateEnergyUI();
     } else {
       amount = Math.max(3, Math.round(amount * 0.22));
@@ -549,7 +549,7 @@ function applyDamage(amount, reason) {
     audio.playPunch(true);
   }
   state.hp = Math.max(0, state.hp - amount);
-  state.hitCooldown = state.encounter.mode === 'fight' ? (state.encounter.isCivilian ? 0.24 : 0.45) : 0.9;
+  state.hitCooldown = state.encounter.mode === 'fight' ? (state.encounter.isCivilian ? 0.42 : 0.45) : 0.9;
   updateHealthUI();
   flashDamageVignette();
   if (state.encounter.mode !== 'fight') audio.playRailClack(1.0);
@@ -706,9 +706,9 @@ function startCivilianBrawl(npc) {
   if (npc.homeX === undefined) npc.homeX = npc.x;
   if (npc.homeZ === undefined) npc.homeZ = npc.z;
   npc.brawlState = 'fighting';
-  npc.maxHp = isThug ? 380 : 360;
+  npc.maxHp = isThug ? 220 : 175;
   npc.hp = npc.maxHp;
-  npc.attackCooldown = isThug ? 0.42 : 0.50;
+  npc.attackCooldown = isThug ? 0.65 : 0.72;
   npc.whiffWindow = 0;
   npc.comboStep = 0;
   state.encounter.mode = 'fight';
@@ -783,28 +783,27 @@ function throwPlayerPunch() {
   const maxHp = insp.maxHp || 100;
   const d = Math.hypot(state.player.pos.x - insp.x, state.player.pos.z - insp.z);
   if (d < 3.1) {
-    // Brutal neighborhood brawlers reflex-block & counter-hook 48% of the time unless caught in their post-whiff window!
-    if (isCiv && (insp.whiffWindow || 0) <= 0 && Math.random() < 0.48) {
-      insp.hp = Math.max(1, insp.hp - 5);
+    // Neighborhood brawlers reflex-block & counter-hook 22% of the time unless caught in their post-whiff window!
+    if (isCiv && (insp.whiffWindow || 0) <= 0 && Math.random() < 0.22) {
+      insp.hp = Math.max(1, insp.hp - 6);
       audio.playMetalClank();
       insp.rig.leftArm.pivot.rotation.x = -1.65;
       insp.rig.rightArm.pivot.rotation.x = -1.45;
       const pct = Math.round((insp.hp / maxHp) * 100);
       document.getElementById('encHpFill').style.width = `${pct}%`;
       document.getElementById('encHpLabel').textContent = `${fName.toUpperCase()} HP ${insp.hp} / ${maxHp}`;
-      state.hitCooldown = 0;
-      applyDamage(30, `Counter-hooked cold in a street brawl by ${fName}.`);
-      if (!state.dead) announcePA(`${fName} slipped your punch and blasted you with a counter-hook! (-30 HP)`);
+      applyDamage(16, `Counter-hooked in a street brawl by ${fName}.`);
+      if (!state.dead) announcePA(`${fName} blocked your punch and fired a counter-hook! (-16 HP)`);
       return;
     }
 
-    const dmg = isCiv ? (16 + Math.floor(Math.random() * 7)) : (22 + Math.floor(Math.random() * 8));
+    const dmg = isCiv ? (20 + Math.floor(Math.random() * 7)) : (22 + Math.floor(Math.random() * 8));
     insp.hp = Math.max(0, insp.hp - dmg);
     audio.playPunch(false);
     // Knockback
     const nx = (insp.x - state.player.pos.x) / Math.max(d, 0.1);
     const nz = (insp.z - state.player.pos.z) / Math.max(d, 0.1);
-    const kb = isCiv ? 0.28 : 0.55;
+    const kb = isCiv ? 0.42 : 0.55;
     insp.x += nx * kb;
     insp.z += nz * kb;
     const pct = Math.round((insp.hp / maxHp) * 100);
@@ -6696,7 +6695,7 @@ function animate(now) {
     } else {
       const targetYaw = Math.atan2(dx, dz);
       insp.yaw = targetYaw;
-      const chaseSpd = isThug ? (dist > 12 ? 10.5 : 7.8) : (isCiv ? 7.1 : (state.encounter.mode === 'chase' ? 6.15 : 4.6));
+      const chaseSpd = isThug ? (dist > 12 ? 7.6 : 6.1) : (isCiv ? 5.6 : (state.encounter.mode === 'chase' ? 6.15 : 4.6));
       if (dist > 1.38) {
         insp.x += (dx / dist) * chaseSpd * dt;
         insp.z += (dz / dist) * chaseSpd * dt;
@@ -6722,37 +6721,37 @@ function animate(now) {
         insp.attackCooldown -= dt;
         if (insp.whiffWindow > 0) insp.whiffWindow = Math.max(0, insp.whiffWindow - dt);
         if (isCiv) {
-          if (dist < 2.8 && insp.attackCooldown <= 0) {
+          if (dist < 2.65 && insp.attackCooldown <= 0) {
             insp.comboStep = ((insp.comboStep || 0) + 1) % 3;
             const isHeavy = insp.comboStep === 0;
-            insp.attackCooldown = isHeavy ? 0.68 : 0.42;
+            insp.attackCooldown = isHeavy ? 1.15 : 0.78;
             // Forward lunge step on heavy haymaker!
-            if (isHeavy && dist > 1.1) {
-              insp.x += (dx / dist) * 1.15;
-              insp.z += (dz / dist) * 1.15;
+            if (isHeavy && dist > 1.15) {
+              insp.x += (dx / dist) * 0.82;
+              insp.z += (dz / dist) * 0.82;
               insp.rig.root.setPos(insp.x, insp.y || 0, insp.z);
             }
             insp.rig.rightArm.pivot.rotation.x = isHeavy ? -1.85 : -1.45;
             insp.rig.leftArm.pivot.rotation.x = isHeavy ? -1.25 : -0.85;
             const hitDist = Math.hypot(state.player.pos.x - insp.x, state.player.pos.z - insp.z);
-            if (hitDist < 2.45) {
+            if (hitDist < 2.30) {
               audio.playPunch(false);
               if (isHeavy) {
                 const kDist = Math.max(hitDist, 0.1);
                 const solvedKb = solveHorizontalCollision(
                   state.player.pos.x, state.player.pos.z,
-                  state.player.pos.x + ((state.player.pos.x - insp.x) / kDist) * 1.5,
-                  state.player.pos.z + ((state.player.pos.z - insp.z) / kDist) * 1.5,
+                  state.player.pos.x + ((state.player.pos.x - insp.x) / kDist) * 0.95,
+                  state.player.pos.z + ((state.player.pos.z - insp.z) / kDist) * 0.95,
                   state.player.pos.y
                 );
                 state.player.pos.x = solvedKb.x;
                 state.player.pos.z = solvedKb.z;
               }
-              applyDamage(isHeavy ? 44 : 24, `Knocked out cold in a neighborhood street brawl by ${fName}.`);
+              applyDamage(isHeavy ? 24 : 13, `Knocked out in a neighborhood street brawl by ${fName}.`);
             } else {
-              // Player dodged out of range — brief whiff opening!
+              // Player dodged out of range — clean whiff opening to counter-punch!
               audio.playPunch(true);
-              insp.whiffWindow = 0.38;
+              insp.whiffWindow = 0.65;
             }
           }
         } else if (dist < 2.25 && insp.attackCooldown <= 0) {
