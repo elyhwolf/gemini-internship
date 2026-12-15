@@ -573,7 +573,7 @@ export function initPlayableActivityModals({ audio, announcePA }) {
           <strong>${rec.title}</strong>
           <span>${rec.artist} &middot; 33 RPM Mint Vinyl</span>
         </div>
-        <button type="button" class="btn-primary" data-vinyl-idx="${i}">Spin Record</button>
+        <button type="button" class="act-btn is-primary" data-vinyl-idx="${i}">Spin Record</button>
       </div>
     `).join('');
     vinylList.addEventListener('click', (e) => {

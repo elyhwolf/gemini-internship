@@ -1,4 +1,4 @@
-import { initPlayableActivityModals } from './activities.js?v=78';
+import { initPlayableActivityModals } from './activities.js?v=85';
 import { TransitAudio } from './audio.js?v=79';
 import { OUTFIT_PRESETS, PLAYER_PROFILES, createCommuterCrowd, createHumanRig } from './characters.js?v=80';
 import { PIECE_SVGS, ParkChessGame } from './chess.js?v=58';
