@@ -32,6 +32,8 @@
     { "source": "/nowhere-line/(.*)", "destination": "/nowhere-line/index.html" },
     { "source": "/wolfguessr", "destination": "/wolfguessr/index.html" },
     { "source": "/wolfguessr/", "destination": "/wolfguessr/index.html" },
+    { "source": "/chess-2253", "destination": "/chess-2253/index.html" },
+    { "source": "/chess-2253/", "destination": "/chess-2253/index.html" },
     { "source": "/", "destination": "/yt2mp3/index.html" }
   ]
 }

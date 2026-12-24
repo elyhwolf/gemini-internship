@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>2253 Engine — National Master Chess</title>
+  <link rel="stylesheet" href="/chess-2253/style.css?v=1" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="elo-badge">2253 ELO</span>
+        <div class="brand-text">
+          <h1>NM-2253 CHESS ENGINE</h1>
+          <span class="subtitle">0x88 PVS · PeSTO Tapered Eval · Transposition Table · Web Worker</span>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <label class="ctrl-select-wrap">
+          <span>PLAY AS</span>
+          <select id="sideSelect" aria-label="Play as color">
+            <option value="w" selected>White</option>
+            <option value="b">Black</option>
+          </select>
+        </label>
+        <label class="ctrl-select-wrap">
+          <span>CLOCK</span>
+          <select id="clockSelect" aria-label="Time control">
+            <option value="300:3" selected>5 + 3 Blitz</option>
+            <option value="600:0">10 + 0 Rapid</option>
+            <option value="180:2">3 + 2 Blitz</option>
+            <option value="0:0">Unlimited</option>
+          </select>
+        </label>
+        <button type="button" class="btn is-accent" id="newGameBtn">New Game</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="board-stage" aria-label="Chessboard">
+        <!-- Vertical Evaluation Bar -->
+        <div class="eval-bar-wrap" aria-label="Position evaluation">
+          <div class="eval-bar-white" id="evalBarWhite"></div>
+          <span class="eval-label is-top" id="evalLabelTop"></span>
+          <span class="eval-label is-bottom" id="evalLabelBottom">0.0</span>
+        </div>
+
+        <div class="board-column">
+          <!-- Top Player Strip -->
+          <div class="player-strip" id="topPlayerStrip">
+            <div class="player-meta">
+              <span class="player-avatar is-engine" id="topAvatar">NM</span>
+              <div>
+                <div class="player-name" id="topName">Engine 2253 <span class="tag">2253</span></div>
+                <div class="captured-row" id="topCaptured"></div>
+              </div>
+            </div>
+            <div class="clock-box" id="topClock">05:00</div>
+          </div>
+
+          <!-- 8x8 Interactive Board -->
+          <div class="board-frame">
+            <div class="chessboard" id="chessboard" role="grid" aria-label="8 by 8 chess board"></div>
+            <div class="status-banner" id="statusBanner" hidden>
+              <strong id="statusTitle">Checkmate</strong>
+              <span id="statusSub">1-0 · White wins</span>
+            </div>
+          </div>
+
+          <!-- Bottom Player Strip -->
+          <div class="player-strip" id="bottomPlayerStrip">
+            <div class="player-meta">
+              <span class="player-avatar" id="bottomAvatar">YOU</span>
+              <div>
+                <div class="player-name" id="bottomName">Player</div>
+                <div class="captured-row" id="bottomCaptured"></div>
+              </div>
+            </div>
+            <div class="clock-box" id="bottomClock">05:00</div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="sidebar">
+        <!-- Live Engine Telemetry -->
+        <div class="panel telemetry-panel">
+          <div class="panel-head">
+            <span>ENGINE TELEMETRY</span>
+            <span class="engine-state" id="engineState">READY</span>
+          </div>
+          <div class="telemetry-grid">
+            <div class="metric">
+              <span class="m-label">EVAL</span>
+              <strong class="m-val" id="metricEval">+0.00</strong>
+            </div>
+            <div class="metric">
+              <span class="m-label">DEPTH</span>
+              <strong class="m-val" id="metricDepth">—</strong>
+            </div>
+            <div class="metric">
+              <span class="m-label">NODES/S</span>
+              <strong class="m-val" id="metricNps">—</strong>
+            </div>
+          </div>
+          <div class="pv-line" id="pvLine">Opening book ready · Make a move to begin.</div>
+        </div>
+
+        <!-- Move History -->
+        <div class="panel moves-panel">
+          <div class="panel-head">
+            <span>MOVE LIST (SAN)</span>
+            <span class="move-count" id="moveCount">0 moves</span>
+          </div>
+          <div class="move-list" id="moveList"></div>
+        </div>
+
+        <!-- Controls -->
+        <div class="panel controls-panel">
+          <div class="btn-grid">
+            <button type="button" class="btn" id="hintBtn">2253 Hint</button>
+            <button type="button" class="btn" id="undoBtn">Takeback</button>
+            <button type="button" class="btn" id="flipBtn">Flip Board</button>
+            <button type="button" class="btn" id="autoPlayBtn">2253 vs 2253</button>
+            <button type="button" class="btn" id="copyPgnBtn">Copy PGN</button>
+            <button type="button" class="btn" id="copyFenBtn">Copy FEN</button>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Promotion Picker Dialog -->
+  <dialog class="promo-dialog" id="promoDialog" aria-label="Choose promotion piece">
+    <div class="promo-title">PROMOTE PAWN</div>
+    <div class="promo-choices" id="promoChoices"></div>
+  </dialog>
+
+  <script type="module" src="/chess-2253/app.js?v=1"></script>
+</body>
+</html>
