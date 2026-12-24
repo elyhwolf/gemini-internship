@@ -3,139 +3,189 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>2253 Engine — National Master Chess</title>
-  <link rel="stylesheet" href="/chess-2253/style.css?v=1" />
+  <title>ChessMaster 2253 — Openings, Gambits, Drills &amp; Lessons</title>
+  <link rel="stylesheet" href="/chess-2253/style.css?v=2" />
 </head>
 <body>
-  <div class="app-shell">
-    <header class="topbar">
-      <div class="brand">
-        <span class="elo-badge">2253 ELO</span>
-        <div class="brand-text">
-          <h1>NM-2253 CHESS ENGINE</h1>
-          <span class="subtitle">0x88 PVS · PeSTO Tapered Eval · Transposition Table · Web Worker</span>
+  <div class="chesscom-shell">
+    <!-- Chess.com-Style Left Navigation Rail -->
+    <nav class="nav-rail" aria-label="Academy navigation">
+      <div class="nav-logo">
+        <svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true">
+          <path d="M14 3c-2.5 0-4.5 2-4.5 4.5 0 1.4.6 2.6 1.6 3.5-2.6 1.2-4.6 4-5.1 9.5h16c-.5-5.5-2.5-8.3-5.1-9.5 1-.9 1.6-2.1 1.6-3.5C18.5 5 16.5 3 14 3z" fill="#81b64c"/>
+          <rect x="5" y="21.5" width="18" height="3.2" rx="1.2" fill="#81b64c"/>
+        </svg>
+        <span class="nav-brand">Chess<span>2253</span></span>
+      </div>
+
+      <div class="nav-links" role="tablist">
+        <button type="button" class="nav-item is-active" data-mode="openings" role="tab" aria-selected="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          <span>Openings &amp; Gambits</span>
+        </button>
+        <button type="button" class="nav-item" data-mode="tactics" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          <span>Tactic Drills</span>
+        </button>
+        <button type="button" class="nav-item" data-mode="endgames" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg>
+          <span>Endgame Drills</span>
+        </button>
+        <button type="button" class="nav-item" data-mode="lessons" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/></svg>
+          <span>Master Lessons</span>
+        </button>
+        <button type="button" class="nav-item" data-mode="play" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/></svg>
+          <span>Play 2253 Bot</span>
+        </button>
+      </div>
+
+      <div class="nav-stats">
+        <div class="stat-pill">
+          <span class="stat-k">DRILL RATING</span>
+          <strong class="stat-v" id="statRating">1450</strong>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-k">STREAK</span>
+          <strong class="stat-v is-green" id="statStreak">0</strong>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-k">COMPLETED</span>
+          <strong class="stat-v" id="statDone">0 / 26</strong>
         </div>
       </div>
-      <div class="topbar-actions">
-        <label class="ctrl-select-wrap">
-          <span>PLAY AS</span>
-          <select id="sideSelect" aria-label="Play as color">
-            <option value="w" selected>White</option>
-            <option value="b">Black</option>
-          </select>
-        </label>
-        <label class="ctrl-select-wrap">
-          <span>CLOCK</span>
-          <select id="clockSelect" aria-label="Time control">
-            <option value="300:3" selected>5 + 3 Blitz</option>
-            <option value="600:0">10 + 0 Rapid</option>
-            <option value="180:2">3 + 2 Blitz</option>
-            <option value="0:0">Unlimited</option>
-          </select>
-        </label>
-        <button type="button" class="btn is-accent" id="newGameBtn">New Game</button>
-      </div>
-    </header>
+    </nav>
 
-    <main class="workspace">
-      <section class="board-stage" aria-label="Chessboard">
-        <!-- Vertical Evaluation Bar -->
-        <div class="eval-bar-wrap" aria-label="Position evaluation">
+    <!-- Main Chess.com Board & Coach Workspace -->
+    <main class="main-stage">
+      <!-- Board Stage with Eval Bar & Player Strips -->
+      <section class="board-area" aria-label="Interactive Chessboard">
+        <div class="eval-bar-wrap" aria-label="Engine evaluation">
           <div class="eval-bar-white" id="evalBarWhite"></div>
           <span class="eval-label is-top" id="evalLabelTop"></span>
           <span class="eval-label is-bottom" id="evalLabelBottom">0.0</span>
         </div>
 
-        <div class="board-column">
-          <!-- Top Player Strip -->
-          <div class="player-strip" id="topPlayerStrip">
-            <div class="player-meta">
-              <span class="player-avatar is-engine" id="topAvatar">NM</span>
+        <div class="board-col">
+          <div class="player-row">
+            <div class="player-id">
+              <span class="avatar is-bot" id="topAvatar">NM</span>
               <div>
-                <div class="player-name" id="topName">Engine 2253 <span class="tag">2253</span></div>
-                <div class="captured-row" id="topCaptured"></div>
+                <div class="p-name" id="topName">Coach 2253 <span class="elo-chip">2253</span></div>
+                <div class="p-sub" id="topSub">Opening Theory &amp; Tactics</div>
               </div>
             </div>
-            <div class="clock-box" id="topClock">05:00</div>
+            <div class="clock-pill" id="topClock" hidden>05:00</div>
           </div>
 
-          <!-- 8x8 Interactive Board -->
           <div class="board-frame">
-            <div class="chessboard" id="chessboard" role="grid" aria-label="8 by 8 chess board"></div>
-            <div class="status-banner" id="statusBanner" hidden>
-              <strong id="statusTitle">Checkmate</strong>
-              <span id="statusSub">1-0 · White wins</span>
-            </div>
+            <div class="chessboard" id="chessboard" role="grid" aria-label="Chessboard"></div>
+            <svg class="arrow-layer" id="arrowLayer" viewBox="0 0 800 800" aria-hidden="true"></svg>
+            <div class="board-toast" id="boardToast" hidden></div>
           </div>
 
-          <!-- Bottom Player Strip -->
-          <div class="player-strip" id="bottomPlayerStrip">
-            <div class="player-meta">
-              <span class="player-avatar" id="bottomAvatar">YOU</span>
+          <div class="player-row">
+            <div class="player-id">
+              <span class="avatar is-you" id="bottomAvatar">YOU</span>
               <div>
-                <div class="player-name" id="bottomName">Player</div>
-                <div class="captured-row" id="bottomCaptured"></div>
+                <div class="p-name" id="bottomName">You <span class="elo-chip is-you" id="youRatingChip">1450</span></div>
+                <div class="p-sub" id="bottomSub">Your turn to move</div>
               </div>
             </div>
-            <div class="clock-box" id="bottomClock">05:00</div>
+            <div class="clock-pill" id="bottomClock" hidden>05:00</div>
           </div>
         </div>
       </section>
 
-      <aside class="sidebar">
-        <!-- Live Engine Telemetry -->
-        <div class="panel telemetry-panel">
-          <div class="panel-head">
-            <span>ENGINE TELEMETRY</span>
-            <span class="engine-state" id="engineState">READY</span>
+      <!-- Right Chess.com-Style Coach & Curriculum Panel -->
+      <aside class="coach-panel">
+        <div class="panel-header">
+          <div>
+            <span class="panel-kicker" id="panelKicker">OPENINGS &amp; GAMBITS THAT WORK</span>
+            <h1 class="panel-title" id="panelTitle">Fried Liver Attack</h1>
           </div>
-          <div class="telemetry-grid">
-            <div class="metric">
-              <span class="m-label">EVAL</span>
-              <strong class="m-val" id="metricEval">+0.00</strong>
-            </div>
-            <div class="metric">
-              <span class="m-label">DEPTH</span>
-              <strong class="m-val" id="metricDepth">—</strong>
-            </div>
-            <div class="metric">
-              <span class="m-label">NODES/S</span>
-              <strong class="m-val" id="metricNps">—</strong>
-            </div>
-          </div>
-          <div class="pv-line" id="pvLine">Opening book ready · Make a move to begin.</div>
+          <span class="mode-badge" id="modeBadge">C57</span>
         </div>
 
-        <!-- Move History -->
-        <div class="panel moves-panel">
-          <div class="panel-head">
-            <span>MOVE LIST (SAN)</span>
-            <span class="move-count" id="moveCount">0 moves</span>
+        <!-- Coach Speech Bubble -->
+        <div class="coach-card" id="coachCard">
+          <div class="coach-avatar-col">
+            <div class="coach-badge">NM</div>
           </div>
-          <div class="move-list" id="moveList"></div>
+          <div class="coach-bubble">
+            <div class="coach-verdict" id="coachVerdict" hidden>BEST MOVE</div>
+            <p class="coach-text" id="coachText">Play e4 to claim the center and open lines for your queen and bishop.</p>
+            <ul class="lesson-bullets" id="lessonBullets" hidden></ul>
+          </div>
         </div>
 
-        <!-- Controls -->
-        <div class="panel controls-panel">
-          <div class="btn-grid">
-            <button type="button" class="btn" id="hintBtn">2253 Hint</button>
-            <button type="button" class="btn" id="undoBtn">Takeback</button>
-            <button type="button" class="btn" id="flipBtn">Flip Board</button>
-            <button type="button" class="btn" id="autoPlayBtn">2253 vs 2253</button>
-            <button type="button" class="btn" id="copyPgnBtn">Copy PGN</button>
-            <button type="button" class="btn" id="copyFenBtn">Copy FEN</button>
+        <!-- Primary Action Bar (Chess.com signature green buttons) -->
+        <div class="action-bar" id="actionBar">
+          <button type="button" class="cc-btn is-green" id="primaryActionBtn">Show Hint Arrow</button>
+          <button type="button" class="cc-btn" id="secondaryActionBtn">Restart Line</button>
+          <button type="button" class="cc-btn" id="sparFromHereBtn">Play vs 2253</button>
+        </div>
+
+        <!-- Play Mode Controls (visible only in Play 2253 mode) -->
+        <div class="play-controls" id="playControls" hidden>
+          <div class="play-select-row">
+            <label>PLAY AS
+              <select id="sideSelect">
+                <option value="w" selected>White</option>
+                <option value="b">Black</option>
+              </select>
+            </label>
+            <label>CLOCK
+              <select id="clockSelect">
+                <option value="300:3" selected>5 + 3</option>
+                <option value="600:0">10 + 0</option>
+                <option value="180:2">3 + 2</option>
+                <option value="0:0">Unlimited</option>
+              </select>
+            </label>
           </div>
+          <div class="telemetry-strip">
+            <span>EVAL <strong id="metricEval">+0.0</strong></span>
+            <span>DEPTH <strong id="metricDepth">—</strong></span>
+            <span>NPS <strong id="metricNps">—</strong></span>
+          </div>
+          <div class="pv-box" id="pvLine">2253 National Master engine ready.</div>
+          <div class="play-btn-row">
+            <button type="button" class="cc-btn is-green" id="newGameBtn">New Game</button>
+            <button type="button" class="cc-btn" id="undoBtn">Takeback</button>
+            <button type="button" class="cc-btn" id="flipBtn">Flip Board</button>
+            <button type="button" class="cc-btn" id="playHintBtn">2253 Hint</button>
+          </div>
+        </div>
+
+        <!-- Curriculum Selector List (Openings / Tactics / Endgames / Lessons) -->
+        <div class="catalog-wrap" id="catalogWrap">
+          <div class="catalog-head">
+            <span id="catalogTitle">SELECT OPENING OR GAMBIT</span>
+            <span id="catalogProgress">0 / 8</span>
+          </div>
+          <div class="catalog-list" id="catalogList"></div>
+        </div>
+
+        <!-- Compact SAN Move Strip -->
+        <div class="moves-wrap">
+          <div class="moves-head">
+            <span>MOVES</span>
+            <button type="button" class="link-btn" id="copyFenBtn">Copy FEN</button>
+          </div>
+          <div class="move-strip" id="moveStrip"></div>
         </div>
       </aside>
     </main>
   </div>
 
-  <!-- Promotion Picker Dialog -->
-  <dialog class="promo-dialog" id="promoDialog" aria-label="Choose promotion piece">
-    <div class="promo-title">PROMOTE PAWN</div>
+  <!-- Promotion Picker -->
+  <dialog class="promo-dialog" id="promoDialog" aria-label="Promote pawn">
+    <div class="promo-title">CHOOSE PROMOTION</div>
     <div class="promo-choices" id="promoChoices"></div>
   </dialog>
 
-  <script type="module" src="/chess-2253/app.js?v=1"></script>
+  <script type="module" src="/chess-2253/app.js?v=2"></script>
 </body>
 </html>
