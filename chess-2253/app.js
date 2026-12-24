@@ -126,6 +126,7 @@ let lastTick = performance.now();
 // DOM
 const boardEl = document.getElementById('chessboard');
 const boardFrame = document.getElementById('boardFrame');
+const glideLayer = document.getElementById('glideLayer');
 const arrowLayer = document.getElementById('arrowLayer');
 const boardToast = document.getElementById('boardToast');
 const stepProgressWrap = document.getElementById('stepProgressWrap');
@@ -259,7 +260,7 @@ function renderMoveStrip() {
   moveStrip.scrollTop = moveStrip.scrollHeight;
 }
 
-function renderBoard() {
+function renderBoard(glideInfo = null) {
   boardEl.innerHTML = '';
   const last = moveLog.length ? moveLog[moveLog.length - 1] : null;
   const checkKing = board.inCheck() ? board.kingSq[board.turn] : -1;
@@ -282,6 +283,7 @@ function renderBoard() {
       const sq = (r << 4) | f;
       const div = document.createElement('div');
       div.className = `sq ${(r + f) % 2 === 0 ? 'is-light' : 'is-dark'}`;
+      div.dataset.sq = String(sq);
       if (last && (last.from === sq || last.to === sq)) div.classList.add('is-last');
       if (selectedSq === sq) div.classList.add('is-selected');
       if (checkKing === sq) div.classList.add('is-check');
@@ -303,7 +305,7 @@ function renderBoard() {
       const p = board.board[sq];
       if (p) {
         const w = document.createElement('div');
-        w.className = 'piece-svg';
+        w.className = 'piece-svg' + (glideInfo && glideInfo.to === sq ? ' is-hidden-for-glide' : '');
         w.innerHTML = PIECE_SVGS[p];
         div.appendChild(w);
       }
@@ -316,8 +318,56 @@ function renderBoard() {
       boardEl.appendChild(div);
     }
   }
+
+  // Smooth 220ms GPU piece-glide animation from origin -> destination square!
+  if (glideInfo && glideLayer) {
+    glideLayer.innerHTML = '';
+    const r1 = glideInfo.from >>> 4, f1 = glideInfo.from & 7;
+    const r2 = glideInfo.to >>> 4, f2 = glideInfo.to & 7;
+    const vx1 = flipped ? 7 - f1 : f1;
+    const vy1 = flipped ? 7 - r1 : r1;
+    const vx2 = flipped ? 7 - f2 : f2;
+    const vy2 = flipped ? 7 - r2 : r2;
+    const gp = document.createElement('div');
+    gp.className = 'glide-piece';
+    gp.innerHTML = `<div class="piece-svg">${PIECE_SVGS[glideInfo.piece]}</div>`;
+    gp.style.transform = `translate3d(${vx1 * 100}%, ${vy1 * 100}%, 0)`;
+    glideLayer.appendChild(gp);
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        gp.style.transform = `translate3d(${vx2 * 100}%, ${vy2 * 100}%, 0)`;
+      });
+    });
+    setTimeout(() => {
+      gp.remove();
+      const destPiece = boardEl.querySelector(`.sq[data-sq="${glideInfo.to}"] .piece-svg`);
+      if (destPiece) destPiece.classList.remove('is-hidden-for-glide');
+    }, 225);
+  }
+
   renderArrows();
   updateClocksUI();
+}
+
+function updateHighlightsOnly() {
+  const targetMap = new Map();
+  if (selectedSq !== -1) {
+    for (const m of legalMoves) {
+      if (moveFrom(m) === selectedSq) {
+        const to = moveTo(m);
+        if (!targetMap.has(to)) targetMap.set(to, []);
+        targetMap.get(to).push(m);
+      }
+    }
+  }
+  boardEl.querySelectorAll('.sq').forEach((div) => {
+    const sq = Number(div.dataset.sq);
+    div.classList.toggle('is-selected', selectedSq === sq);
+    div.classList.remove('is-legal', 'is-legal-cap');
+    if (targetMap.has(sq)) {
+      div.classList.add(moveCap(targetMap.get(sq)[0]) ? 'is-legal-cap' : 'is-legal');
+    }
+  });
 }
 
 function formatClock(ms) {
@@ -343,20 +393,21 @@ function updateClocksUI() {
   botEl.classList.toggle('is-low', baseMs > 0 && clocks[botColor] < 30000);
 }
 
-function applyBoardMove(m) {
+function applyBoardMove(m, skipGlide = false) {
   const san = board.moveToSan(m, legalMoves);
   const from = moveFrom(m);
   const to = moveTo(m);
   const cap = moveCap(m);
   const uci = moveToUci(m);
   const mover = board.turn;
+  const movedPiece = movePromo(m) || board.board[from];
   board.makeMove(m);
   if (mode === 'play' && baseMs > 0 && moveLog.length >= 2) clocks[mover] += incMs;
   moveLog.push({ san, uci, from, to });
   selectedSq = -1;
   legalMoves = board.generateLegalMoves();
   playSfx(cap ? 'capture' : 'move');
-  renderBoard();
+  renderBoard(skipGlide ? null : { from, to, piece: movedPiece });
   renderMoveStrip();
   return san;
 }
@@ -524,7 +575,7 @@ function showOpeningHintArrow(op, subtle = false) {
   arrows = [{
     fromSq: moveFrom(m),
     toSq: moveTo(m),
-    color: subtle ? 'rgba(129, 182, 76, 0.72)' : 'rgba(255, 170, 0, 0.88)'
+    color: subtle ? 'rgba(217, 155, 67, 0.78)' : 'rgba(56, 189, 248, 0.88)'
   }];
   renderArrows();
 }
@@ -833,9 +884,9 @@ boardEl.addEventListener('pointerdown', (e) => {
   if (selectedSq !== -1 && tryUserMove(selectedSq, sq)) return;
   const p = board.board[sq];
   const isOurs = p !== 0 && (playerColor === WHITE ? p < 8 : p >= 8);
-  if (!isOurs) { selectedSq = -1; renderBoard(); return; }
+  if (!isOurs) { selectedSq = -1; updateHighlightsOnly(); return; }
   selectedSq = sq;
-  renderBoard();
+  updateHighlightsOnly();
   const ghost = document.createElement('div');
   ghost.className = 'drag-ghost';
   ghost.innerHTML = PIECE_SVGS[p];
