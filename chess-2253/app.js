@@ -109,6 +109,7 @@ let selectedSq = -1;
 let legalMoves = board.generateLegalMoves();
 let moveLog = [];
 let arrows = []; // [{ fromSq, toSq, color }]
+let sqBadge = null; // { sq, symbol, cls }
 let thinking = false;
 let gameOver = false;
 let reqId = 0;
@@ -124,8 +125,13 @@ let lastTick = performance.now();
 
 // DOM
 const boardEl = document.getElementById('chessboard');
+const boardFrame = document.getElementById('boardFrame');
 const arrowLayer = document.getElementById('arrowLayer');
 const boardToast = document.getElementById('boardToast');
+const stepProgressWrap = document.getElementById('stepProgressWrap');
+const stepGoalPill = document.getElementById('stepGoalPill');
+const stepCounter = document.getElementById('stepCounter');
+const stepFill = document.getElementById('stepFill');
 const evalBarWhite = document.getElementById('evalBarWhite');
 const evalLabelTop = document.getElementById('evalLabelTop');
 const evalLabelBottom = document.getElementById('evalLabelBottom');
@@ -153,8 +159,26 @@ function showToast(text, isError = false, ms = 1600) {
   boardToast.textContent = text;
   boardToast.classList.toggle('is-error', isError);
   boardToast.hidden = false;
+  if (isError && boardFrame) {
+    boardFrame.classList.remove('is-shake');
+    void boardFrame.offsetWidth;
+    boardFrame.classList.add('is-shake');
+  }
   if (toastTimer) clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { boardToast.hidden = true; }, ms);
+}
+
+function updateStepProgress(goalText, current, total) {
+  if (!stepProgressWrap) return;
+  if (mode === 'play' || total <= 0) {
+    stepProgressWrap.hidden = true;
+    return;
+  }
+  stepProgressWrap.hidden = false;
+  stepGoalPill.textContent = goalText;
+  const clamped = Math.min(current, total);
+  stepCounter.textContent = clamped >= total ? 'COMPLETE' : `Step ${clamped} / ${total}`;
+  stepFill.style.width = `${Math.round((clamped / total) * 100)}%`;
 }
 
 function setCoach(text, verdict = null, verdictKind = 'is-good', bullets = null) {
@@ -283,6 +307,12 @@ function renderBoard() {
         w.innerHTML = PIECE_SVGS[p];
         div.appendChild(w);
       }
+      if (sqBadge && sqBadge.sq === sq) {
+        const bd = document.createElement('span');
+        bd.className = `move-badge-dot ${sqBadge.cls}`;
+        bd.textContent = sqBadge.symbol;
+        div.appendChild(bd);
+      }
       boardEl.appendChild(div);
     }
   }
@@ -361,13 +391,17 @@ function renderCatalog() {
 
   catalogList.innerHTML = list.map((it, idx) => {
     const done = progress.completed.has(it.id);
-    const sub = mode === 'openings' ? `${it.side === 'w' ? 'White' : 'Black'} · ${it.tag} · ${it.winRate}`
-      : (mode === 'tactics' ? `${it.theme} · ${it.elo} ELO`
+    const sub = mode === 'openings' ? `${it.side === 'w' ? 'Play as White' : 'Play as Black'} · ${it.winRate}`
+      : (mode === 'tactics' ? `${it.theme}`
         : (mode === 'endgames' ? `${it.tag} · ${it.elo} ELO` : it.level));
+    const dotCls = mode === 'openings' ? (it.side === 'w' ? 'is-w' : 'is-b') : 'is-t';
     return `<button type="button" class="cat-item${idx === activeIdx ? ' is-selected' : ''}" data-idx="${idx}">
-      <div>
-        <span class="cat-item-title">${it.name || it.title}</span>
-        <span class="cat-item-sub">${sub}</span>
+      <div class="cat-item-left">
+        <span class="side-dot ${dotCls}"></span>
+        <div>
+          <span class="cat-item-title">${it.name || it.title}</span>
+          <span class="cat-item-sub">${sub}</span>
+        </div>
       </div>
       <span class="cat-pill${done ? ' is-done' : ''}">${done ? 'DONE' : (it.eco || it.elo || 'GO')}</span>
     </button>`;
@@ -388,6 +422,7 @@ function loadCurrentItem() {
   selectedSq = -1;
   moveLog = [];
   arrows = [];
+  sqBadge = null;
   stepIdx = 0;
   wrongAttempts = 0;
   boardToast.hidden = true;
@@ -408,6 +443,7 @@ function loadCurrentItem() {
     sparFromHereBtn.hidden = false;
     sparFromHereBtn.textContent = 'Play vs 2253';
     updateEvalBar(0);
+    updateStepProgress('Follow the green arrow on the board', 0, Math.ceil(op.steps.length / 2));
     setCoach(op.summary, 'YOUR TURN', 'is-good');
     renderBoard();
     renderMoveStrip();
@@ -431,6 +467,7 @@ function loadCurrentItem() {
     sparFromHereBtn.hidden = false;
     sparFromHereBtn.textContent = 'Retry';
     updateEvalBar(playerColor === WHITE ? 250 : -250);
+    updateStepProgress('Find the winning move (no hint shown)', 0, Math.ceil(puz.solution.length / 2));
     setCoach(puz.prompt, 'FIND THE BEST MOVE', 'is-brilliant');
     renderBoard();
     renderMoveStrip();
@@ -448,6 +485,7 @@ function loadCurrentItem() {
     secondaryActionBtn.textContent = 'Reset Drill';
     sparFromHereBtn.hidden = true;
     updateEvalBar(200);
+    updateStepProgress('Beat the 2253 Engine from here', 0, 1);
     setCoach(`${eg.goal} Tip: ${eg.tip}`, 'LIVE VS 2253', 'is-good');
     renderBoard();
     renderMoveStrip();
@@ -469,6 +507,7 @@ function loadCurrentItem() {
     secondaryActionBtn.textContent = 'Show Quiz Hint';
     sparFromHereBtn.hidden = true;
     updateEvalBar(0);
+    updateStepProgress('Read the 3 rules, then play the quiz move', 0, 1);
     setCoach(les.quizPrompt, 'INTERACTIVE LESSON', 'is-brilliant', les.bullets);
     renderBoard();
     renderMoveStrip();
@@ -513,6 +552,7 @@ function finishOpening(op) {
   playSfx('correct');
   arrows = [];
   renderArrows();
+  updateStepProgress('Line mastered! Ready to spar vs 2253', 1, 1);
   setCoach(`${op.steps[op.steps.length - 1].coach} Line mastered! Click "Play vs 2253" to practice navigating this exact position live!`, 'LINE MASTERED!!', 'is-brilliant');
   primaryActionBtn.textContent = 'Next Opening';
   showToast(`${op.name} Mastered!`, false, 2000);
@@ -527,7 +567,8 @@ function handleUserMoveInMode(m) {
     const expected = op.steps[stepIdx];
     if (uci !== expected.uci) {
       playSfx('wrong');
-      showToast('Not the main line — follow the green arrow!', true, 1200);
+      sqBadge = { sq: moveTo(m), symbol: '✕', cls: 'is-wrong' };
+      showToast('Follow the arrow for this opening line', true, 1200);
       setCoach(`Try the sharpest opening move! Hint: ${expected.coach}`, 'TRY AGAIN', 'is-wrong');
       showOpeningHintArrow(op, false);
       selectedSq = -1;
@@ -535,9 +576,13 @@ function handleUserMoveInMode(m) {
       return;
     }
     arrows = [];
+    sqBadge = { sq: moveTo(m), symbol: stepIdx >= op.steps.length - 2 ? '!!' : '✓', cls: stepIdx >= op.steps.length - 2 ? 'is-brilliant' : 'is-best' };
     applyBoardMove(m);
     playSfx('correct');
     stepIdx++;
+    const playerDone = Math.ceil(stepIdx / 2);
+    const playerTotal = Math.ceil(op.steps.length / 2);
+    updateStepProgress('Keep following the line', playerDone, playerTotal);
     if (stepIdx >= op.steps.length) {
       finishOpening(op);
     } else {
@@ -556,6 +601,7 @@ function handleUserMoveInMode(m) {
       progress.rating = Math.max(800, progress.rating - 10);
       saveProgress();
       playSfx('wrong');
+      sqBadge = { sq: moveTo(m), symbol: '✕', cls: 'is-wrong' };
       showToast('Inaccurate — try again!', true, 1100);
       setCoach(`Not quite! Scan Checks, Captures, and Threats (CCT) again, or click "Show Hint Arrow".`, 'BLUNDER · -10', 'is-wrong');
       selectedSq = -1;
@@ -563,9 +609,12 @@ function handleUserMoveInMode(m) {
       return;
     }
     arrows = [];
+    const isFinal = stepIdx + 1 >= puz.solution.length;
+    sqBadge = { sq: moveTo(m), symbol: isFinal ? '!!' : '✓', cls: isFinal ? 'is-brilliant' : 'is-best' };
     applyBoardMove(m);
     playSfx('correct');
     stepIdx++;
+    updateStepProgress(isFinal ? 'Tactic solved!' : 'Finish the combination!', Math.ceil(stepIdx / 2), Math.ceil(puz.solution.length / 2));
     if (stepIdx >= puz.solution.length) {
       progress.completed.add(puz.id);
       progress.streak++;
@@ -594,6 +643,7 @@ function handleUserMoveInMode(m) {
     const les = LESSONS[activeIdx];
     if (!les.quizAnswer.includes(uci)) {
       playSfx('wrong');
+      sqBadge = { sq: moveTo(m), symbol: '✕', cls: 'is-wrong' };
       showToast('Try the move shown in the lesson!', true, 1200);
       setCoach(`Look at the lesson principle again: ${les.quizPrompt}`, 'TRY AGAIN', 'is-wrong', les.bullets);
       selectedSq = -1;
@@ -601,8 +651,10 @@ function handleUserMoveInMode(m) {
       return;
     }
     arrows = [];
+    sqBadge = { sq: moveTo(m), symbol: '!!', cls: 'is-brilliant' };
     applyBoardMove(m);
     playSfx('correct');
+    updateStepProgress('Lesson mastered!', 1, 1);
     progress.completed.add(les.id);
     progress.streak++;
     saveProgress();
@@ -668,6 +720,8 @@ function startPlayModeGame(fen = START_FEN, keepColor = false) {
   panelKicker.textContent = 'NATIONAL MASTER SPARRING';
   panelTitle.textContent = 'Play Engine 2253';
   modeBadge.textContent = '2253 ELO';
+  sqBadge = null;
+  updateStepProgress('', 0, 0);
   updateEvalBar(0);
   setCoach('Test your openings, gambits, and tactics against our 2253-strength Web Worker engine.', 'LIVE GAME', 'is-good');
   renderBoard();
